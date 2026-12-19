@@ -19,6 +19,8 @@ RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 
 # İç klasörlere ve gizli dosyalara doğrudan erişim yok
 RewriteRule ^(core|config|database|storage/(logs|cache|backups|tmp|imports|invoices|private)|tests|bin|docs|modules/[^/]+/(src|migrations|views|data))(/|$) - [F,L]
+# SSL sertifikası doğrulaması (cPanel AutoSSL / Let's Encrypt) için .well-known açık kalır
+RewriteRule ^\.well-known/ - [L]
 RewriteRule (^|/)\. - [F,L]
 RewriteRule \.(md|json|lock|sql|log|dist|sh)$ - [F,L]
 # Yüklenen dosyalar ve tema/modül varlıklarında PHP çalışmaz
