@@ -1,0 +1,8 @@
+{
+    "slug": "export",
+    "name": "Mikro ihracat",
+    "version": "1.0.0",
+    "description": "Yurt dışı satış altyapısı: ürünlere GTİP kodu, menşe ülke, net ağırlık, ölçü ve lityum pil bilgisi; İngilizce ürün adı ve açıklaması; ülke bölgeleri ve ağırlığa göre uluslararası kargo tarifesi; döviz gösterimi; AB için IOSS numarası ve ihracatta KDV istisnası kuralı; siparişten ETGB'ye hazır gümrük bilgisi (CSV).",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0", "shop": ">=1.0.0" } },
+    "permissions": { "export.manage": "Mikro ihracat ayarlarını yönet" }
+}
