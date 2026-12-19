@@ -92,7 +92,7 @@ return [
             ['Ürünler', 'Parça robotuma uymazsa ne olur?', '<p>Uymazsa ücretsiz değişim garantimiz var. Ürünü kullanmadan geri gönderin, doğru parçayı ek ücret almadan gönderelim.</p>'],
             ['Ürünler', 'İkinci el robotlar nasıl kontrol ediliyor?', '<p>Her ikinci el ilanın kondisyonu, kutu içeriği ve garanti durumu ürün sayfasında belirtilir. Sorunuz olursa WhatsApp hattımızdan bize yazın.</p>'],
             ['Siparişler', 'Siparişim ne zaman kargoya verilir?', '<p>Kargoya veriliş süresi her ürünün sayfasında yazar. Siparişiniz kargoya verildiğinde takip numarası e-postayla gönderilir.</p>'],
-            ['Siparişler', 'Hangi ödeme yöntemlerini kullanabilirim?', '<p>Kredi kartı, banka kartı ve havale/EFT ile ödeme yapabilirsiniz. Kart ödemeleri 3D Secure ile korunur.</p>'],
+            ['Siparişler', 'Hangi ödeme yöntemlerini kullanabilirim?', '<p>Kredi kartı ve banka kartıyla ödeme yapabilirsiniz. Kart ödemeleri 3D Secure ile korunur.</p>'],
             ['Siparişler', 'Siparişimi nasıl takip ederim?', '<p>Sipariş takip sayfasından sipariş numaranız ve e-posta adresinizle kargo durumunu görebilirsiniz.</p>'],
         ];
         foreach ($faqs as $i => [$g, $q, $a]) {

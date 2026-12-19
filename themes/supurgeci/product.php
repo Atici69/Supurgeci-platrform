@@ -98,7 +98,8 @@ if ($p['brand_name']) {
                 </div>
                 <div class="buy-2">
                     <button class="btn btn-navy" type="submit" name="buy_now" value="1" <?= $inStock ? '' : 'disabled' ?>>Hemen al</button>
-                    <?php if ($wa): ?><a class="btn btn-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener"><?= ic('wa', 18) ?> WhatsApp'tan sor</a><?php else: ?><button class="btn btn-light" type="button" data-fav="<?= (int) $p['id'] ?>"><?= ic('heart', 18) ?> Favorilere ekle</button><?php endif; ?>
+                    <?php if ($wa): ?><a class="btn btn-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener"><?= ic('wa', 18) ?> WhatsApp'tan sor</a><?php endif; ?>
+                    <button class="btn btn-light" type="button" data-fav="<?= (int) $p['id'] ?>"><?= ic('heart', 18) ?> <span>Favorilere ekle</span></button>
                 </div>
             </form>
 

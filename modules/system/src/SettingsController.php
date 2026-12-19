@@ -84,6 +84,17 @@ final class SettingsController extends AdminController
                 ['key' => 'seo.google_verification', 'label' => 'Google Search Console doğrulama kodu', 'type' => 'text'],
                 ['key' => 'seo.ga4', 'label' => 'Google Analytics 4 ölçüm kimliği', 'type' => 'text', 'help' => 'G-XXXXXXX'],
             ]],
+            ['title' => 'E-posta gönderimi', 'fields' => [
+                ['key' => 'mail.driver', 'label' => 'Gönderim yöntemi', 'type' => 'select', 'options' => ['log' => 'Gönderme, yalnızca kayda yaz (kurulum/test)', 'smtp' => 'SMTP (önerilen)', 'mail' => 'Sunucunun mail() işlevi']],
+                ['key' => 'mail.host', 'label' => 'SMTP sunucusu', 'type' => 'text', 'help' => 'Natro için genellikle mail.alanadiniz.com'],
+                ['key' => 'mail.port', 'label' => 'SMTP portu', 'type' => 'number', 'help' => '587 (TLS) veya 465 (SSL)'],
+                ['key' => 'mail.encryption', 'label' => 'Şifreleme', 'type' => 'select', 'options' => ['tls' => 'TLS (587)', 'ssl' => 'SSL (465)', 'none' => 'Yok']],
+                ['key' => 'mail.username', 'label' => 'SMTP kullanıcı adı', 'type' => 'text'],
+                ['key' => 'mail.password', 'label' => 'SMTP şifresi', 'type' => 'secret'],
+                ['key' => 'mail.from_email', 'label' => 'Gönderen adresi', 'type' => 'text', 'help' => 'ör. siparis@supurgeci.com.tr'],
+                ['key' => 'mail.from_name', 'label' => 'Gönderen adı', 'type' => 'text'],
+                ['key' => 'mail.admin_to', 'label' => 'Yeni sipariş bildirimlerinin gideceği adres', 'type' => 'text'],
+            ]],
         ];
         return (array) $this->app->events()->filter('admin.settings.sections', $base);
     }

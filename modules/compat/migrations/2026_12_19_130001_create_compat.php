@@ -27,7 +27,6 @@ return [
             $t->boolean('rejected');
             $t->dateTime('created_at')->nullable();
             $t->addIndex(['product_id', 'model_id'], true, 'product_models_pm_uq');
-            $t->addIndex(['model_id'], false, 'product_models_model_idx');
         });
     },
     'down' => function (Schema $schema) {

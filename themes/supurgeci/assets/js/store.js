@@ -135,4 +135,21 @@
       if (!model.disabled) model.focus();
     });
   });
+
+  // Ödeme: yeni adres ve fatura alanlarını aç/kapat
+  $$('input[name="address_id"]').forEach((r) => r.addEventListener('change', () => {
+    const box = $('.new-address'); if (box) box.hidden = !$('[data-new-address]')?.checked;
+  }));
+  $$('[data-toggle]').forEach((c) => c.addEventListener('change', () => { const t = $(c.dataset.toggle); if (t) t.hidden = c.checked; }));
+  // Favori düğmesi
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+  $$('[data-fav]').forEach((b) => b.addEventListener('click', async () => {
+    try {
+      const body = new URLSearchParams({ _csrf: csrf });
+      const r = await fetch((document.querySelector('base')?.href || '') + 'favoriler/' + b.dataset.fav, { method: 'POST', body, headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      if (r.status === 401) { location.href = (await r.json()).login; return; }
+      const j = await r.json(); b.classList.toggle('is-on', !!j.favorite);
+      const s = $('span', b); if (s) s.textContent = j.favorite ? 'Favorilerde' : 'Favorilere ekle';
+    } catch (err) { /* sessiz */ }
+  }));
 })();

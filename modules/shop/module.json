@@ -1,0 +1,14 @@
+{
+    "slug": "shop",
+    "name": "Satış",
+    "version": "1.0.0",
+    "description": "Sepet, üyeli ve misafir alışveriş, ödeme altyapısı (iyzico ve PayTR modülleri), sipariş yönetimi, müşteri hesabı, adres defteri, favoriler, Süpürgeci puanı, iade/değişim talepleri, sipariş takibi ve e-posta bildirimleri.",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0", "storefront": ">=1.0.0" } },
+    "required": true,
+    "permissions": {
+        "shop.orders": "Siparişleri görüntüle ve yönet",
+        "shop.customers": "Müşterileri görüntüle ve yönet",
+        "shop.returns": "İade ve değişim taleplerini yönet",
+        "shop.payments": "Ödeme yöntemlerini ayarla"
+    }
+}

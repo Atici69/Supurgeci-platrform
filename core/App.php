@@ -52,6 +52,7 @@ final class App
         $c->set('auth', fn(Container $c) => new Auth($c->get('db'), $c->get('session')));
         $c->set('logger', fn() => new Logger($this->path('storage/logs')));
         $c->set('cache', fn() => new Cache((string) ($config->get('paths.cache') ?: $this->path('storage/cache'))));
+        $c->set('mailer', fn(Container $c) => new \Sp\Core\Mail\Mailer($c->get('settings'), $c->get('logger')));
         $c->set('queue', fn(Container $c) => new Queue($c->get('db')));
         $c->set('scheduler', fn(Container $c) => new Scheduler($c->get('db')));
         $c->set('view', fn() => new View($this->path('themes'), 'default'));
@@ -83,6 +84,7 @@ final class App
     public function cache(): Cache { return $this->container->get('cache'); }
     public function queue(): Queue { return $this->container->get('queue'); }
     public function scheduler(): Scheduler { return $this->container->get('scheduler'); }
+    public function mailer(): \Sp\Core\Mail\Mailer { return $this->container->get('mailer'); }
 
     public function installed(): bool
     {
@@ -129,8 +131,12 @@ final class App
     {
         $this->boot();
         try {
-            $this->session()->start($request->isSecure());
             [$route, $params, $wrongMethod] = $this->router()->match($request->method, $request->path);
+            // Ödeme sağlayıcılarının siteler arası POST dönüşlerinde oturum açılmaz: tarayıcı oturum çerezini
+            // göndermediği için yeni bir oturum çerezi yazılıp müşterinin oturumu ezilmesin ('nosession').
+            if (!$route || !in_array('nosession', $route->middleware, true)) {
+                $this->session()->start($request->isSecure());
+            }
             if (!$route) {
                 $redirect = $this->events()->filter('http.not_found', null, ['request' => $request]);
                 if ($redirect instanceof Response) {
@@ -187,6 +193,7 @@ final class App
     private function registerCoreMiddleware(): void
     {
         $this->middleware('nocsrf', fn(Request $r, callable $next) => $next($r));
+        $this->middleware('nosession', fn(Request $r, callable $next) => $next($r));
         $this->middleware('csrf', function (Request $r, callable $next) {
             if (in_array($r->method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
                 && !$this->session()->validCsrf($r->post['_csrf'] ?? $r->header('X-CSRF-Token'))) {

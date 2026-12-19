@@ -103,7 +103,17 @@ final class Session
     public function old(string $key, string $default = ''): string
     {
         $o = (array) $this->get('_old', []);
-        return isset($o[$key]) && is_scalar($o[$key]) ? (string) $o[$key] : $default;
+        if (isset($o[$key])) {
+            return is_scalar($o[$key]) ? (string) $o[$key] : $default;
+        }
+        // iç içe alanlar: "ship.full_name"
+        foreach (explode('.', $key) as $part) {
+            if (!is_array($o) || !array_key_exists($part, $o)) {
+                return $default;
+            }
+            $o = $o[$part];
+        }
+        return is_scalar($o) ? (string) $o : $default;
     }
 
     public function clearOld(): void
