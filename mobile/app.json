@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "Süpürgeci",
+    "slug": "supurgeci",
+    "scheme": "supurgeci",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#ffffff" },
+    "ios": {
+      "bundleIdentifier": "tr.com.supurgeci.app",
+      "supportsTablet": true,
+      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "tr.com.supurgeci.app",
+      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#ffffff" },
+      "permissions": ["POST_NOTIFICATIONS"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      ["expo-notifications", { "color": "#1d5fd1" }]
+    ],
+    "experiments": { "typedRoutes": false },
+    "extra": {
+      "apiUrl": "https://supurgeci.com.tr/api/app/v1"
+    }
+  }
+}

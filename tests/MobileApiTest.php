@@ -62,6 +62,11 @@ final class MobileApiTest extends TestCase
         [, $detail] = $this->api('GET', '/products/' . $p1);
         $this->assertSame('Roborock', $detail['data']['brand']);
         $this->assertFalse($detail['data']['is_favorite']);
+        [, $bySlug] = $this->api('GET', '/products/slug/' . $app->db()->value('SELECT slug FROM products WHERE id = ?', [$p1]));
+        $this->assertSame($p1, $bySlug['data']['id']);
+        $this->assertSame('http://test.local/urun/', substr($bySlug['data']['url'], 0, 23));
+        [, $byBrand] = $this->api('GET', '/products?brand_slug=roborock');
+        $this->assertSame([$p1], array_column($byBrand['data'], 'id'));
 
         // parça bulucu: marka > model > uyumlu ürünler
         $compat = $app->container->get('compat');

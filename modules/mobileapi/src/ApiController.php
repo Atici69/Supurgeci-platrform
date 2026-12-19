@@ -87,7 +87,7 @@ final class ApiController
             'in_stock' => !(int) $p['track_stock'] || (int) $p['stock'] > 0 || (int) ($p['allow_backorder'] ?? 0),
             'condition' => (string) ($p['item_condition'] ?? 'new'), 'rating' => (float) ($p['rating'] ?? 0), 'review_count' => (int) ($p['review_count'] ?? 0),
             'image' => !empty($p['image']) ? $this->sf()->productImg((string) $p['image'], 'medium') : null,
-            'url' => url(Catalog::productUrl($p)),
+            'url' => Catalog::productUrl($p),
         ];
     }
 
@@ -166,7 +166,10 @@ final class ApiController
     public function products(Request $r): Response
     {
         $this->bind($r);
-        $f = ['q' => mb_substr($r->str('q'), 0, 80), 'category' => $r->int('category'), 'brand' => $r->int('brand') ?: null,
+        $db = $this->app->db();
+        $category = $r->int('category') ?: (int) $db->value('SELECT id FROM categories WHERE slug = ? AND active = 1', [$r->str('category_slug')]);
+        $brand = $r->int('brand') ?: (int) $db->value('SELECT id FROM brands WHERE slug = ? AND active = 1', [$r->str('brand_slug')]);
+        $f = ['q' => mb_substr($r->str('q'), 0, 80), 'category' => $category, 'brand' => $brand ?: null,
             'sort' => isset(Catalog::SORTS[$r->str('sort')]) ? $r->str('sort') : 'onerilen', 'min' => (float) $r->str('min'), 'max' => (float) $r->str('max'),
             'in_stock' => $r->str('in_stock') === '1', 'condition' => $r->str('condition'), 'discounted' => $r->str('discounted') === '1'];
         $res = $this->sf()->catalog()->query(array_filter($f, fn($v) => $v !== null && $v !== '' && $v !== 0 && $v !== 0.0 && $v !== false), max(1, $r->int('page', 1)), 20);
@@ -176,7 +179,8 @@ final class ApiController
     public function product(Request $r): Response
     {
         $this->bind($r);
-        $p = $this->sf()->catalog()->find((int) $r->param('id'));
+        $slug = $r->param('slug');
+        $p = $slug !== '' ? $this->sf()->catalog()->findBySlug($slug) : $this->sf()->catalog()->find((int) $r->param('id'));
         if (!$p || !$p['active']) {
             throw new HttpException(404, 'Ürün bulunamadı.');
         }

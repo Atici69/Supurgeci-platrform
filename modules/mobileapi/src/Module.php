@@ -59,6 +59,7 @@ final class Module extends BaseModule
             $r->get('/home', [ApiController::class, 'home']);
             $r->get('/products', [ApiController::class, 'products']);
             $r->get('/products/{id:int}', [ApiController::class, 'product']);
+            $r->get('/products/slug/{slug}', [ApiController::class, 'product']);
             $r->get('/categories', [ApiController::class, 'categories']);
             $r->get('/brands', [ApiController::class, 'brands']);
             $r->get('/finder/brands', [ApiController::class, 'finderBrands']);
