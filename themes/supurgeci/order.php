@@ -30,7 +30,7 @@ $reasons = ['Robotuma uymadı', 'Yanlış ürün geldi', 'Hasarlı / kusurlu gel
         </section>
     <?php endif; ?>
     <?php if ($o['tracking_number']): ?>
-        <section class="box"><h2>Kargo</h2><p><?= e($o['carrier']) ?> · Takip no: <strong><?= e($o['tracking_number']) ?></strong>
+        <section class="box"><h2>Kargo</h2><p><?= e($o['carrier_label']) ?> · Takip no: <strong><?= e($o['tracking_number']) ?></strong>
             <?php if ($o['tracking_url']): ?> · <a href="<?= e($o['tracking_url']) ?>" target="_blank" rel="noopener" style="color:var(--action);font-weight:600">Kargonu takip et</a><?php endif; ?></p></section>
     <?php endif; ?>
 

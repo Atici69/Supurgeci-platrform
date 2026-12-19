@@ -55,6 +55,7 @@ final class Orders
         $g = $this->app->container->get('payments')->get((string) $o['payment_method']);
         $o['payment_method_label'] = $g ? $g->label() : (string) $o['payment_method'];
         $o['tracking_url'] = (string) $this->app->events()->filter('shop.tracking_url', '', ['order' => $o]);
+        $o['carrier_label'] = (string) $this->app->events()->filter('shop.carrier_label', (string) $o['carrier'], ['code' => (string) $o['carrier']]);
         return $o;
     }
 

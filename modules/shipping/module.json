@@ -1,0 +1,8 @@
+{
+    "slug": "shipping",
+    "name": "Kargo",
+    "version": "1.0.0",
+    "description": "Kargo firmaları, sipariş ekranında firma seçimi, müşteriye kargo takip bağlantısı ve desi/ağırlığa göre kargo ücreti kuralları. Kargo firması API entegrasyonları için 'shipping.providers' kancası.",
+    "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0" } },
+    "permissions": {}
+}
