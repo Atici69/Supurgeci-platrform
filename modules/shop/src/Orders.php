@@ -281,7 +281,7 @@ final class Orders
         if (!$o || (int) $o['points_earned'] > 0 || !(int) $o['customer_id'] || setting('shop.points_enabled', '1') !== '1') {
             return;
         }
-        $pct = (float) setting('shop.points_percent', '1');
+        $pct = (float) $this->app->events()->filter('shop.points_percent', (float) setting('shop.points_percent', '1'), ['customer_id' => (int) $o['customer_id'], 'order' => $o]);
         $base = (float) $o['subtotal'] - (float) $o['discount_total'] - (int) $o['points_used'];
         $earn = (int) floor(max(0, $base) * $pct / 100);
         if ($earn > 0) {

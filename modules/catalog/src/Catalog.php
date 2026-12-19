@@ -433,6 +433,12 @@ final class Catalog
         if (!$p) {
             return;
         }
+        // Silmeden önce tam kopya: çöp kutusundan geri getirmek isteyen modüller kullanır
+        $snapshot = ['products' => [$db->first('SELECT * FROM products WHERE id = ?', [$id])]];
+        foreach (['product_categories', 'product_images', 'product_options', 'product_variants'] as $t) {
+            $snapshot[$t] = $db->all("SELECT * FROM $t WHERE product_id = ?", [$id]);
+        }
+        $this->app->events()->dispatch('product.deleting', ['id' => $id, 'snapshot' => $snapshot]);
         $db->transaction(function (Database $db) use ($id) {
             foreach (['product_categories', 'product_images', 'product_options', 'product_variants'] as $t) {
                 $db->delete($t, ['product_id' => $id]);

@@ -154,6 +154,7 @@ final class App
                 throw new HttpException($wrongMethod ? 405 : 404);
             }
             $request->params = $params;
+            $this->events()->dispatch('http.request', ['request' => $request, 'route' => $route]);
             $middleware = $route->middleware;
             $isApi = (bool) array_filter($middleware, fn($m) => $m === 'api' || str_starts_with($m, 'api:'));
             if (!$isApi && !in_array('nocsrf', $middleware, true)) {

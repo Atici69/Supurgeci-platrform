@@ -42,6 +42,7 @@ final class ReturnsController extends AdminController
                 ['rr' => $rr, 'label' => self::STATUSES[$status], 'note' => $r->str('admin_note')]);
         }
         Activity::log('return.update', 'return', $id, ['status' => [$rr['status'], $status]]);
+        $this->app->events()->dispatch('return.updated', ['id' => $id, 'from' => $rr['status'], 'to' => $status, 'request' => $rr, 'input' => $r->post]);
         return $this->redirect('/yonetim/iadeler', 'Talep güncellendi.');
     }
 }

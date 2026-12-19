@@ -49,4 +49,5 @@ $this->extend('layout', ['title' => $title, 'canonical' => $canonical, 'noindex'
             </aside>
         </div>
     <?php endif; ?>
+    <?php foreach ((array) app()->events()->filter('storefront.cart_after', [], ['items' => $items, 'customer' => $customer]) as $block): ?><?= $block ?><?php endforeach; ?>
 </div>

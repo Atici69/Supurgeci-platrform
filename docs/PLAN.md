@@ -1,0 +1,116 @@
+# Süpürgeci platformu: plan ve durum
+
+Son güncelleme: 20 Aralık 2026, 01:00 (İstanbul)
+
+Bu dosya projenin tek kaynağıdır: Yakup'un istekleri, ne bittiği, ne kaldığı ve nasıl devam edileceği.
+Kod `develop` dalındadır. Eski depo `Atici69/supurgecim` kullanılmıyor, ona dokunulmuyor.
+
+## Hedef
+
+supurgeci.com.tr, FriSay'e bağlı olmadan çalışan, tamamen bize ait, modüler bir e-ticaret yazılımıyla çalışacak.
+Kapsam yalnızca supurgeci.com.tr (Rafımda ve diğer projeler dahil değil).
+
+Çalışma kuralları (Yakup'un mesajından):
+- Önce mevcut projeyi incele, tahminle dosya değiştirme.
+- Uygulanabilir kod geliştir, yalnızca taslakla yetinme.
+- Her aşamada değişiklikleri, test sonuçlarını ve kalan işleri raporla.
+- Canlı sistemde onay olmadan yıkıcı değişiklik yok. Canlıya geçiş yalnızca tam yedek ve geri dönüş planıyla.
+- Çalışan özellikleri bozmadan ilerle, kodu belgelenmiş tut, tasarımı ikinci plana atma.
+
+İş bilgileri: ürünler Robogil'den (robogil.com, XML yok, %40 kâr, ürün adları "Süpürgeci" ile başlar);
+ikinci el robot alım satımı öne çıkar; teknik servis yok; araç/şasi içeriği yok.
+Farklılaştırıcılar: uymazsa ücretsiz değişim, düşük ücretsiz kargo eşiği, Süpürgeci puanı, WhatsApp destek.
+
+## Durum özeti
+
+| Adım | Durum |
+|---|---|
+| Denetim (mevcut kod, FriSay, lisans) | Bitti, `docs/AUDIT.md` |
+| Çekirdek, modül sistemi, REST API, webhook, rol/yetki, zamanlanmış görevler, testler | Bitti |
+| Yönetim paneli, katalog, medya, vitrin, tasarım | Bitti |
+| Parça bulucu (marka/model) ve resimli marka sayfası | Bitti |
+| Sepet, sipariş, müşteri hesabı, iade/değişim talebi | Bitti |
+| Ödeme: iyzico ve PayTR (kapıda ödeme ve havale istenmedi) | Bitti |
+| Kargo: Aras, Yurtiçi, PTT, MNG, DHL; panelde API alanları ve aktif düğmesi | Bitti (firma bağlantıları teknik belge bekliyor) |
+| SSL yönlendirme, ETBİS logosu alanı | Bitti |
+| XML, Excel, CSV ve tedarikçi sitesinden aktarım: otomatik alan eşleştirme, kâr marjı, döviz, varyant, görsel | Bitti |
+| E-fatura (Paraşüt, BiFatura, EDM, Uyumsoft, Nilvera alanları) | Bitti (entegratör bağlantısı teknik belge bekliyor) |
+| Kâr-zarar raporu | Bitti |
+| Pazaryeri: Trendyol (belgeye göre yazıldı, canlı denenmedi); Hepsiburada, N11, Amazon TR, Çiçeksepeti, Pazarama, PttAVM, İdefix iskeleti | Bitti |
+| Pazaryerinden kendi mağazanın ürünlerini siteye çekme | Bitti (Trendyol) |
+| Buybox (otomatik fiyat, en düşük marj korunur) | Bitti |
+| Mikro ihracat altyapısı (GTİP, menşe, ölçü, pil uyarısı, bölge kargo tablosu, IOSS, gümrük CSV) | Bitti |
+| Pazarlama 1: kupon, yorum, stok/fiyat alarmı, saatlik fırsat (geri sayım), İYS izinleri, Google/TikTok/Akakçe feed | Bitti |
+| Pazarlama 2: satıcıya sor, takım ürün, affiliate + koleksiyon, sepet önerileri, sepette favoriler, sepetten çıkarılanlar, ürün çöp kutusu, süreli pop-up, sadakat seviyeleri, iade kargo kodu | Yazılıyor (modül `growth`) |
+| Yapay zeka destekli pazarlama (ürün açıklaması, kampanya metni; anahtar panelden) | Sırada |
+| CRM segmentleri, kurye paneli, toplu e-posta ve SMS (İYS'li), GA4 ve Google Ads dönüşüm, TikTok piksel, paylaş butonları, ürün özel alanları (not ve dosya) | Sırada |
+| Robotunu sat formu | Sırada |
+| FriSay'den veri taşıma | Sırada: cPanel dosya yedeği ve `.sql` veritabanı yedeği gerekiyor (henüz gelmedi) |
+| Kurulum ve güncelleme belgeleri, zip paketi | Sırada |
+| Android ve iOS uygulaması | Web bittikten sonra |
+| Canlıya geçiş | Yedek ve geri dönüş planıyla, Yakup onaylayınca |
+
+Testler: 87 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
+
+## Yakup'un istekleri (tarih sırasıyla, 19-20 Aralık 2026)
+
+1. Proje tanımı: FriSay bağımlılığı kalkacak, kendi çekirdek, panel, veritabanı, modül sistemi, tasarım.
+2. Yeni kod yeni depoda: `Atici69/Supurgeci-platrform`.
+3. "Hızlı ama dikkatli gidelim."
+4. Tasarım ilhamı: robotyedek.com (düzen ve vitrin yapısı; logo, metin, görsel kopyalanmadı). Logo gönderildi, yatay ve favicon sürümleri hazırlandı.
+5. Ana sayfa slider modülü; 8 slider görseli gönderildi ve yerleştirildi.
+6. Robotunuza uygun parçayı bulma modülü (marka + model seç, Bul).
+7. Bütün markalar için resimli kategori sayfası.
+8. "Bir plan dahilinde sırasıyla yap, en son zipi paylaş, onayıma ihtiyacın yok."
+9. Ödeme yalnızca PayTR ve iyzico.
+10. XML modülü çok detaylı ve otomatik; kâr marjı modülden; farklı XML yapıları otomatik uyarlansın. Excel de aynı şekilde.
+11. Kargo: Aras, Yurtiçi, PTT, MNG, DHL. Tam otomatik olsun; API anlaşması yapılınca yönetici panelden bilgileri girip aktif eder.
+12. Bundan sonra native Android ve iOS uygulaması.
+13. E-fatura entegrasyonu, kâr-zarar, buybox.
+14. Detaylı pazaryeri entegrasyonu (neredeyse tüm pazaryerleri); pazaryerinden siteye ürün çekme.
+15. Saatlik fırsat ürünü modülü, sayaçlı.
+16. Google feed (faydalı mı diye sordu, evet).
+17. SSL koruması ve ETBİS logosu.
+18. Mikro ihracat için yazılım tarafında ne gerekiyorsa.
+19. İYS entegrasyonu.
+20. Satıcıya sor, takım parçaları, affiliate ve koleksiyon, yapay zeka destekli pazarlama, sepette satış artırma, sepette favoriler, silinen ürünleri geri getirme, süreli pop-up, sadakat programları, kargo iade kodu.
+21. CRM ve müşteri zekası, kurye ile teslimat paneli, toplu mail, toplu SMS, "Openal Ads" (Google Ads mı Meta mı, cevap bekleniyor), TikTok, Google Analytics ve e-ticaret, paylaş butonları, seçenek/varyant özel alanları (not ve dosya yükleme).
+22. "Her şeyi GitHub'a kaydet, telefondan devam edeceğim."
+
+## Bekleyen sorular ve dışarıdan gerekenler
+
+- "Openal Ads": Google Ads mı, Meta reklamları mı?
+- Canlı sitenin cPanel dosya yedeği ve `.sql` veritabanı yedeği (FriSay'den taşıma için). Gönderilen zip FriSay'in genel 3.2.0 paketi, site yedeği değil.
+- Kargo, e-fatura, İYS, SMS ve diğer pazaryerleri için hesap ve teknik belge. Bunlar gelene kadar panelde alanlar hazır, sistem elle girilen bilgiyle otomatik çalışıyor.
+- Yapay zeka metinleri için Yakup'un kendi API anahtarı (kullandıkça ücretli).
+- 5. slider görselindeki "%50'ye varan indirimler" yazısı: gerçek kampanya yoksa yayına çıkmadan değişmeli.
+
+## Modüller
+
+| Modül | İçerik |
+|---|---|
+| system | Panel, kullanıcılar, roller, ayarlar, sistem kayıtları, API anahtarları, webhook'lar, yönlendirmeler |
+| media | Güvenli görsel yükleme, boyutlandırma |
+| catalog | Ürün, kategori, marka, varyant, teknik özellik, toplu işlem, eksik görsel raporu, REST API |
+| storefront | Vitrin teması, ana sayfa düzenleyici, slider/banner, sayfalar, SSS, site haritası, ETBİS |
+| compat | Parça bulucu, marka/model eşleştirme |
+| shop | Sepet, sipariş, müşteri, iade/değişim, Süpürgeci puanı |
+| iyzico, paytr | Ödeme sağlayıcıları |
+| shipping | Kargo firmaları, gönderi ve takip otomasyonu |
+| importer | XML/Excel/CSV/tedarikçi sitesi aktarımı, fiyat kuralları, döviz |
+| invoice | E-fatura |
+| profit | Kâr-zarar |
+| marketplace | Pazaryerleri ve buybox |
+| export | Mikro ihracat |
+| marketing | Kupon, yorum, alarm, saatlik fırsat, İYS izinleri, feed'ler |
+| growth | Satıcıya sor, takım ürün, affiliate, koleksiyon, sepet önerileri, çöp kutusu, pop-up, sadakat, iade kodu (yazılıyor) |
+
+## Tasarım önizlemesi
+
+https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek fotoğraflar Robogil aktarımı sunucuda çalışınca gelecek)
+
+## Devam etmek için
+
+1. `git clone` sonrası `develop` dalına geçin.
+2. Testler: `php tests/run.php` (MariaDB ile: `SP_TEST_MYSQL="host;db;kullanıcı;şifre" php tests/run.php`).
+3. Sıradaki iş bu dosyadaki tabloda "Yazılıyor" ve "Sırada" satırları.

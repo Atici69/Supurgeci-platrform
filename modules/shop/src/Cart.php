@@ -130,8 +130,12 @@ final class Cart
     public function remove(int $itemId): void
     {
         if ($row = $this->row()) {
+            $item = $this->app->db()->first('SELECT product_id, variant_id, qty FROM cart_items WHERE id = ? AND cart_id = ?', [$itemId, $row['id']]);
             $this->app->db()->delete('cart_items', ['id' => $itemId, 'cart_id' => $row['id']]);
             $this->touch();
+            if ($item) {
+                $this->app->events()->dispatch('cart.item_removed', ['product_id' => (int) $item['product_id'], 'variant_id' => (int) $item['variant_id'], 'qty' => (int) $item['qty']]);
+            }
         }
     }
 

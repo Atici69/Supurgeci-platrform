@@ -145,5 +145,6 @@ $primary = setting('theme.primary');
 <?php if ($wa): ?><a class="wa-float" href="<?= e($wa) ?>" target="_blank" rel="noopener" aria-label="WhatsApp ile yaz"><?= ic('wa', 26) ?><span>WhatsApp destek</span></a><?php endif; ?>
 <script src="<?= e(asset('themes/supurgeci/assets/js/store.js')) ?>" defer></script>
 <?= $this->section('scripts') ?>
+<?= implode('', (array) app()->events()->filter('storefront.body_end', [], ['path' => (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH)])) ?>
 </body>
 </html>
