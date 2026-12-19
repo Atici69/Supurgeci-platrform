@@ -155,6 +155,7 @@ class StoreController extends Controller
         if (!$this->app->db()->value('SELECT id FROM newsletter_subscribers WHERE email = ?', [$email])) {
             $this->app->db()->insert('newsletter_subscribers', ['email' => $email, 'ip' => $r->ip(), 'active' => 1, 'created_at' => $this->app->db()->now()]);
         }
+        $this->app->events()->dispatch('consent.given', ['email' => $email, 'phone' => '', 'email_ok' => true, 'sms_ok' => false, 'source' => 'bulten', 'ip' => $r->ip()]);
         $this->app->session()->flash('Teşekkürler, e-bültene kaydoldunuz.');
         return $this->back($r);
     }

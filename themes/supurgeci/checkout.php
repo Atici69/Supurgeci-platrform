@@ -86,6 +86,8 @@ $citySelect = function (string $prefix) use ($cities, $o) {
             <label class="check terms"><input type="checkbox" name="accept_terms" value="1" required>
                 <span><a href="<?= e(url('/sayfa/on-bilgilendirme-formu')) ?>" target="_blank" rel="noopener">Ön bilgilendirme formunu</a> ve <a href="<?= e(url('/sayfa/mesafeli-satis-sozlesmesi')) ?>" target="_blank" rel="noopener">mesafeli satış sözleşmesini</a> okudum, onaylıyorum.</span></label>
             <p class="muted small">Kişisel verileriniz <a href="<?= e(url('/sayfa/gizlilik-ve-kvkk')) ?>" target="_blank" rel="noopener">aydınlatma metninde</a> anlatıldığı şekilde siparişinizi teslim etmek için işlenir.</p>
+            <label class="check small"><input type="checkbox" name="consent_email" value="1" <?= old('consent_email') ? 'checked' : '' ?>> <span>Kampanyalardan e-posta ile haberdar olmak istiyorum.</span></label>
+            <label class="check small"><input type="checkbox" name="consent_sms" value="1" <?= old('consent_sms') ? 'checked' : '' ?>> <span>Kampanyalardan SMS ile haberdar olmak istiyorum.</span></label>
             <button class="btn btn-primary btn-lg btn-block" type="submit" <?= $gateways ? '' : 'disabled' ?>><?= ic('lock', 18) ?> Siparişi onayla</button>
             <p class="checkout-ssl"><?= ic('lock', 14) ?> Bilgileriniz 256 bit SSL ile şifrelenir, kart bilgileri ödeme kuruluşunun güvenli sayfasında girilir.</p>
         </aside>

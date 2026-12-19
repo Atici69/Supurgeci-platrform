@@ -81,4 +81,119 @@ final class AdminController extends BaseAdmin
             WHERE a.notified_at IS NULL GROUP BY a.product_id, a.type, p.name, p.stock, p.price ORDER BY n DESC LIMIT 200');
         return $this->page('marketing::admin/alerts', 'Stok ve fiyat alarmları', ['rows' => $rows]);
     }
+
+    /* ------------------------------------------------------------ saatlik fırsat */
+
+    public function deals(Request $r): Response
+    {
+        $deals = $this->app->container->get('deals');
+        $deals->tick(true);
+        $db = $this->app->db();
+        return $this->page('marketing::admin/deals', 'Saatlik fırsatlar', [
+            'rows' => $db->all('SELECT d.*, p.name, p.sku, p.price AS current_price FROM deals d JOIN products p ON p.id = d.product_id
+                ORDER BY CASE d.status WHEN \'running\' THEN 0 WHEN \'scheduled\' THEN 1 ELSE 2 END, d.starts_at DESC LIMIT 200'),
+            'edit' => $r->int('id') ? $db->first('SELECT d.*, p.name, p.sku FROM deals d JOIN products p ON p.id = d.product_id WHERE d.id = ?', [$r->int('id')]) : null,
+            'product' => $r->int('urun') ? $db->first('SELECT id, name, sku, price FROM products WHERE id = ?', [$r->int('urun')]) : null,
+        ]);
+    }
+
+    public function saveDeal(Request $r): Response
+    {
+        $db = $this->app->db();
+        $pid = $r->int('product_id');
+        if (!$pid && ($q = trim($r->str('product'))) !== '') {
+            $pid = (int) $db->value('SELECT id FROM products WHERE sku = ? OR barcode = ? ORDER BY id LIMIT 1', [$q, $q]);
+        }
+        $err = $this->app->container->get('deals')->save([
+            'product_id' => $pid, 'deal_price' => (float) self::num($r->str('deal_price')),
+            'starts_at' => $r->str('starts_at'), 'ends_at' => $r->str('ends_at'), 'stock_limit' => $r->int('stock_limit'), 'title' => $r->str('title'),
+        ], $r->int('id'));
+        return $err ? $this->redirect('/yonetim/firsatlar' . ($r->int('id') ? '?id=' . $r->int('id') : ''), $err, 'error')
+            : $this->redirect('/yonetim/firsatlar', 'Fırsat kaydedildi. Başlangıç saatinde fiyat kendiliğinden değişecek.');
+    }
+
+    public function cancelDeal(Request $r): Response
+    {
+        $this->app->container->get('deals')->cancel((int) $r->param('id'));
+        return $this->redirect('/yonetim/firsatlar', 'Fırsat iptal edildi, ürünün eski fiyatı geri yüklendi.');
+    }
+
+    /** "1.299,90" ve "1299.90" biçimlerini sayıya çevirir. */
+    private static function num(string $v): string
+    {
+        $v = trim(str_replace(['₺', 'TL', ' '], '', $v));
+        if (str_contains($v, ',')) {
+            $v = str_replace(',', '.', str_replace('.', '', $v));
+        }
+        return is_numeric($v) ? $v : '0';
+    }
+
+    /* ------------------------------------------------------------ ileti izinleri */
+
+    public function consents(Request $r): Response
+    {
+        $db = $this->app->db();
+        $q = trim($r->str('q'));
+        $where = '1 = 1';
+        $p = [];
+        if ($q !== '') {
+            $where .= ' AND recipient LIKE ?';
+            $p[] = '%' . mb_strtolower($q) . '%';
+        }
+        if (isset(Consents::CHANNELS[$r->str('kanal')])) {
+            $where .= ' AND channel = ?';
+            $p[] = $r->str('kanal');
+        }
+        $cs = $this->app->container->get('consents');
+        return $this->page('marketing::admin/consents', 'İleti izinleri (İYS)', [
+            'rows' => $db->all("SELECT * FROM consents WHERE $where ORDER BY updated_at DESC, id DESC LIMIT 300", $p),
+            'counts' => $cs->counts(), 'pending' => (int) $db->value("SELECT COUNT(*) FROM consents WHERE iys_status = 'pending'"),
+            'iys' => array_map(fn($k) => $k === 'password' ? '' : setting('iys.' . $k), array_combine(array_keys(Consents::IYS_FIELDS), array_keys(Consents::IYS_FIELDS))),
+            'hasPassword' => $this->app->settings()->secret('iys.password') !== '', 'active' => $cs->iysActive(), 'test' => $r->str('dene') === '1' ? $cs->iysTest() : null,
+        ]);
+    }
+
+    public function saveConsent(Request $r): Response
+    {
+        $ok = $this->app->container->get('consents')->record($r->str('channel'), $r->str('recipient'), $r->str('status') === 'ON', 'panel', $r->ip());
+        Activity::log('consent.manual', 'consents', 0, ['channel' => $r->str('channel'), 'status' => $r->str('status')]);
+        return $ok ? $this->redirect('/yonetim/ileti-izinleri', 'İzin kaydedildi.') : $this->redirect('/yonetim/ileti-izinleri', 'Geçerli bir e-posta veya cep telefonu girin.', 'error');
+    }
+
+    public function saveIys(Request $r): Response
+    {
+        $st = $this->app->settings();
+        foreach (array_keys(Consents::IYS_FIELDS) as $k) {
+            if ($k === 'password') {
+                if ($r->str('password') !== '') {
+                    $st->setSecret('iys.password', $r->str('password'));
+                }
+                continue;
+            }
+            $st->set('iys.' . $k, mb_substr(trim($r->str($k)), 0, 120));
+        }
+        $st->set('iys.active', $r->input('active') ? '1' : '0');
+        Activity::log('iys.settings', 'settings');
+        return $this->redirect('/yonetim/ileti-izinleri?dene=1', 'İYS bilgileri kaydedildi.');
+    }
+
+    public function exportConsents(Request $r): Response
+    {
+        $out = "\xEF\xBB\xBFkanal;alici;durum;kaynak;tarih;ip;iys\n";
+        foreach ($this->app->db()->all('SELECT * FROM consents ORDER BY id') as $c) {
+            $out .= implode(';', [$c['channel'], $c['recipient'], $c['status'] === 'ON' ? 'ONAY' : 'RET', $c['source'], $c['given_at'], $c['ip'], $c['iys_status']]) . "\n";
+        }
+        return new Response($out, 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="ileti-izinleri-' . date('Y-m-d') . '.csv"']);
+    }
+
+    /* ------------------------------------------------------------ feed'ler */
+
+    public function feeds(Request $r): Response
+    {
+        $db = $this->app->db();
+        $total = (int) $db->value('SELECT COUNT(*) FROM products WHERE active = 1 AND price > 0');
+        $withImg = (int) $db->value('SELECT COUNT(DISTINCT p.id) FROM products p JOIN product_images pi ON pi.product_id = p.id WHERE p.active = 1 AND p.price > 0');
+        return $this->page('marketing::admin/feeds', 'Ürün feed\'leri', ['total' => $total, 'withImg' => $withImg, 'enabled' => setting('feed.enabled', '1') === '1',
+            'noGtin' => (int) $db->value("SELECT COUNT(*) FROM products WHERE active = 1 AND price > 0 AND (barcode = '' OR barcode IS NULL)")]);
+    }
 }

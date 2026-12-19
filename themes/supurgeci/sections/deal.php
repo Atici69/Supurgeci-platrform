@@ -1,0 +1,38 @@
+<?php
+/** Saatlik fırsat ürünü: geri sayım ve kalan adet. @var array $section @var \Sp\Modules\Storefront\Storefront $store */
+require_once dirname(__DIR__) . '/icons.php';
+use Sp\Modules\Catalog\Catalog;
+
+if (!app()->container->has('deals')) {
+    return;
+}
+$deals = app()->container->get('deals')->showcase((int) ($section['config']['limit'] ?? 2));
+if (!$deals) {
+    return;
+}
+?>
+<section class="container section deal-sec">
+    <div class="section-head"><h2><?= e($section['title'] ?: 'Saatlik fırsat') ?></h2></div>
+    <div class="deal-grid deal-n<?= count($deals) ?>">
+    <?php foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
+        <article class="deal">
+            <a class="deal-media" href="<?= e($url) ?>">
+                <?php if ($d['image']): ?><img src="<?= e($store->img($d['image'], 'medium')) ?>" alt="<?= e($d['name']) ?>" loading="lazy" width="400" height="400"><?php else: ?><span class="noimg-p">Ürün fotoğrafı hazırlanıyor</span><?php endif; ?>
+                <?php if ($disc >= 1): ?><span class="badge b-sale">%<?= $disc ?> indirim</span><?php endif; ?>
+            </a>
+            <div class="deal-body">
+                <span class="deal-kicker"><?= e($d['title'] !== '' ? $d['title'] : 'Fırsat bitimine') ?></span>
+                <div class="countdown deal-clock" data-end="<?= e(date('c', (int) $d['ends_ts'])) ?>" aria-label="Kalan süre"><span>--</span>:<span>--</span>:<span>--</span></div>
+                <?php if (!empty($d['brand_name'])): ?><span class="card-brand"><?= e($d['brand_name']) ?></span><?php endif; ?>
+                <a class="deal-title" href="<?= e($url) ?>"><?= e($d['name']) ?></a>
+                <div class="price sale"><s><?= e(money((float) $d['original_price'])) ?></s> <b><?= e(money((float) $d['deal_price'])) ?></b></div>
+                <?php if ($d['left'] !== null): $cap = (int) $d['stock_limit'] > 0 ? (int) $d['stock_limit'] : max((int) $d['left'] + (int) $d['sold'], 1); ?>
+                    <div class="deal-left"><span>Son <b><?= (int) $d['left'] ?></b> ürün</span><i style="--p:<?= max(4, min(100, (int) round(100 * (int) $d['left'] / max(1, $cap)))) ?>%"></i></div>
+                <?php endif; ?>
+                <form method="post" action="<?= e(url('/sepet/ekle')) ?>"><?= csrf_field() ?><input type="hidden" name="product_id" value="<?= (int) $d['product_id'] ?>">
+                    <button class="btn btn-primary" type="submit" <?= $d['left'] === 0 ? 'disabled' : '' ?>><?= ic('cart', 18) ?> <?= $d['left'] === 0 ? 'Tükendi' : 'Sepete ekle' ?></button></form>
+            </div>
+        </article>
+    <?php endforeach; ?>
+    </div>
+</section>

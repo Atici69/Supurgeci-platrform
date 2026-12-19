@@ -126,4 +126,138 @@ final class MarketingTest extends TestCase
         $this->assertContains('"aggregateRating"', $page->body);
         $this->assertContains('Teşekkür ederiz!', $page->body);
     }
+
+    public function testHourlyDealStartsEndsAndRestoresPrice(): void
+    {
+        $app = $this->app2();
+        $this->loginAsAdmin();
+        $db = $app->db();
+        $catalog = $app->container->get('catalog');
+        $pid = $catalog->save(['name' => 'Süpürgeci Roborock S7 Yan Fırça', 'price' => 400, 'compare_price' => 0, 'stock' => 20]);
+        $deals = $app->container->get('deals');
+        $this->assertContains('düşük', (string) $deals->save(['product_id' => $pid, 'deal_price' => 450, 'starts_at' => date('Y-m-d H:i', time() - 60), 'ends_at' => date('Y-m-d H:i', time() + 3600)]));
+
+        // panelden: hemen başlayan, 3 adet sınırlı fırsat
+        $this->assertSame(200, $this->request('GET', '/yonetim/firsatlar?urun=' . $pid)->status);
+        $this->request('POST', '/yonetim/firsatlar', ['product_id' => $pid, 'deal_price' => '299,90', 'starts_at' => date('Y-m-d\TH:i', time() - 60),
+            'ends_at' => date('Y-m-d\TH:i', time() + 3600), 'stock_limit' => '3']);
+        $d = $db->first('SELECT * FROM deals');
+        $this->assertSame('running', $d['status']);
+        $p = $catalog->find($pid);
+        $this->assertSame(299.9, (float) $p['price']);
+        $this->assertSame(400.0, (float) $p['compare_price'], 'eski fiyat üstü çizili');
+        $this->assertSame(400.0, $deals->basePrice(299.9, $pid, 0), 'pazaryerine normal fiyat');
+        $this->assertContains('aynı saatlerde', (string) $deals->save(['product_id' => $pid, 'deal_price' => 350, 'starts_at' => date('Y-m-d H:i', time() + 600), 'ends_at' => date('Y-m-d H:i', time() + 1200)]));
+
+        // ana sayfada geri sayım, ürün sayfasında fırsat satırı
+        $home = $this->request('GET', '/')->body;
+        $this->assertContains('countdown', $home);
+        $this->assertContains('Son <b>3</b> ürün', $home);
+        $this->assertContains('Fırsat bitimine', $this->request('GET', '/urun/' . $p['slug'])->body);
+
+        // 3 adet satılınca fırsat kapanır ve eski fiyat döner
+        $now = $db->now();
+        $oid = $db->insert('orders', ['number' => 'SPG9', 'track_token' => str_repeat('b', 40), 'email' => 'a@test.local', 'status' => 'pending', 'shipping_address' => '{}',
+            'billing_address' => '{}', 'payment_data' => '', 'customer_note' => '', 'admin_note' => '', 'created_at' => $now, 'updated_at' => $now]);
+        $db->insert('order_items', ['order_id' => $oid, 'product_id' => $pid, 'variant_id' => 0, 'name' => 'x', 'sku' => 'x', 'variant_label' => '', 'unit_price' => 299.9, 'qty' => 3, 'vat_rate' => 20, 'line_total' => 899.7, 'image' => '']);
+        $deals->recordOrder($oid);
+        $d = $db->first('SELECT * FROM deals');
+        $this->assertSame('ended', $d['status']);
+        $this->assertSame('fırsat stoğu bitti', $d['end_reason']);
+        $p = $catalog->find($pid);
+        $this->assertSame(400.0, (float) $p['price']);
+        $this->assertSame(0.0, (float) $p['compare_price']);
+        $this->assertNotContains('deal-clock', $this->request('GET', '/')->body);
+
+        // süresi dolan fırsat; bu arada fiyatı elle değişen ürüne dokunulmaz
+        $this->assertSame(null, $deals->save(['product_id' => $pid, 'deal_price' => 350, 'starts_at' => date('Y-m-d H:i', time() - 120), 'ends_at' => date('Y-m-d H:i', time() + 600)]));
+        $id2 = (int) $db->value("SELECT id FROM deals WHERE status = 'running'");
+        $this->assertTrue($id2 > 0);
+        $db->update('deals', ['ends_at' => date('Y-m-d H:i:s', time() - 5)], ['id' => $id2]);
+        $db->update('products', ['price' => 360], ['id' => $pid]);
+        $deals->tick(true);
+        $this->assertSame('ended', $db->value('SELECT status FROM deals WHERE id = ?', [$id2]));
+        $this->assertSame(360.0, (float) $catalog->find($pid)['price'], 'yöneticinin elle girdiği fiyat korunur');
+
+        // iptal
+        $deals->save(['product_id' => $pid, 'deal_price' => 300, 'starts_at' => date('Y-m-d H:i', time() - 60), 'ends_at' => date('Y-m-d H:i', time() + 600)]);
+        $id3 = (int) $db->value("SELECT id FROM deals WHERE status = 'running'");
+        $this->request('POST', '/yonetim/firsatlar/' . $id3 . '/iptal');
+        $this->assertSame('cancelled', $db->value('SELECT status FROM deals WHERE id = ?', [$id3]));
+        $this->assertSame(360.0, (float) $catalog->find($pid)['price']);
+    }
+
+    public function testConsentsFromFormsOptOutAndAdmin(): void
+    {
+        $app = $this->app2();
+        $db = $app->db();
+        $cs = $app->container->get('consents');
+        $this->assertSame('+905321234567', \Sp\Modules\Marketing\Consents::normalize('sms', '0532 123 45 67'));
+        $this->assertSame('+905321234567', \Sp\Modules\Marketing\Consents::normalize('sms', '+90 (532) 123-4567'));
+        $this->assertSame('', \Sp\Modules\Marketing\Consents::normalize('sms', '0212 123 45 67'));
+
+        // üyelik: yalnız e-posta onayı işaretli
+        $this->request('POST', '/hesabim/kayit', ['first_name' => 'Ayşe', 'last_name' => 'Kaya', 'email' => 'Ayse@Test.local', 'phone' => '05321234567', 'accept_kvkk' => '1',
+            'password' => 'gizli-sifre-123', 'password_confirm' => 'gizli-sifre-123', 'accept_terms' => '1', 'consent_email' => '1']);
+        $this->assertTrue($cs->allowed('email', 'ayse@test.local'));
+        $this->assertFalse($cs->allowed('sms', '05321234567'), 'işaretlenmeyen kanal onaylı sayılmaz');
+        $this->assertSame('uyelik', $db->value("SELECT source FROM consents WHERE channel = 'email'"));
+
+        // e-bülten
+        $this->request('POST', '/bulten', ['email' => 'bulten@test.local', 'consent' => '1']);
+        $this->assertTrue($cs->allowed('email', 'bulten@test.local'));
+
+        // abonelikten çıkış: GET yalnızca sorar, POST kapatır
+        $token = $cs->unsubscribeToken('email', 'bulten@test.local');
+        $page = $this->request('GET', '/ileti-iptal/' . $token);
+        $this->assertContains('durdurmak istiyor musunuz', $page->body);
+        $this->assertTrue($cs->allowed('email', 'bulten@test.local'));
+        $this->request('POST', '/ileti-iptal/' . $token);
+        $this->assertFalse($cs->allowed('email', 'bulten@test.local'));
+        $this->assertContains('geçersiz', $this->request('GET', '/ileti-iptal/' . $token . 'x')->body);
+        $this->assertSame(3, (int) $db->value('SELECT COUNT(*) FROM consent_logs'), 'her değişiklik kayıt altında');
+
+        // panel
+        $this->loginAsAdmin();
+        $this->assertSame(200, $this->request('GET', '/yonetim/ileti-izinleri')->status);
+        $this->request('POST', '/yonetim/ileti-izinleri/iys', ['iys_code' => '123456', 'brand_code' => '654321', 'username' => 'api', 'password' => 'gizli', 'active' => '1']);
+        $this->assertSame('1', $app->settings()->get('iys.active'));
+        $this->assertSame('gizli', $app->settings()->secret('iys.password'));
+        $this->assertContains('Bilgiler kayıtlı', $this->request('GET', '/yonetim/ileti-izinleri?dene=1')->body);
+        $csv = $this->request('GET', '/yonetim/ileti-izinleri/disa-aktar');
+        $this->assertContains('ayse@test.local;ONAY;uyelik', $csv->body);
+        $this->assertContains('bulten@test.local;RET;iptal', $csv->body);
+    }
+
+    public function testGoogleAndPlainFeeds(): void
+    {
+        $app = $this->app2();
+        $db = $app->db();
+        $catalog = $app->container->get('catalog');
+        $brand = $db->insert('brands', ['name' => 'Roborock', 'slug' => 'roborock', 'description' => '', 'active' => 1, 'created_at' => $db->now(), 'updated_at' => $db->now()]);
+        $with = $catalog->save(['name' => 'Süpürgeci Roborock S7 Filtre & Fırça', 'price' => 250, 'compare_price' => 300, 'stock' => 5, 'brand_id' => $brand, 'barcode' => '8691234567890',
+            'description' => '<p>HEPA filtre</p><ul><li>2 adet</li></ul>']);
+        $without = $catalog->save(['name' => 'Fotoğrafsız ürün', 'price' => 100, 'stock' => 5]);
+        $mid = $db->insert('media', ['path' => '2026/12/test.jpg', 'original_name' => 't.jpg', 'mime' => 'image/jpeg', 'size' => 1, 'width' => 800, 'height' => 800, 'alt' => '',
+            'checksum' => 'x', 'source_url' => '', 'user_id' => 0, 'created_at' => $db->now(), 'updated_at' => $db->now()]);
+        $db->insert('product_images', ['product_id' => $with, 'media_id' => $mid, 'alt' => '', 'sort' => 0]);
+        $g = $this->request('GET', '/feed/google.xml');
+        $this->assertSame(200, $g->status);
+        $xml = simplexml_load_string($g->body);
+        $this->assertTrue($xml !== false, 'geçerli XML');
+        $this->assertContains('Filtre &amp; Fırça', $g->body);
+        $this->assertContains('<g:price>300.00 TRY</g:price>', $g->body);
+        $this->assertContains('<g:sale_price>250.00 TRY</g:sale_price>', $g->body);
+        $this->assertContains('<g:gtin>8691234567890</g:gtin>', $g->body);
+        $this->assertContains('<g:brand>Roborock</g:brand>', $g->body);
+        $this->assertContains('HEPA filtre 2 adet', $g->body);
+        $this->assertNotContains('Fotoğrafsız', $g->body);
+        $plain = $this->request('GET', '/feed/urunler.xml');
+        $this->assertTrue(simplexml_load_string($plain->body) !== false);
+        $this->assertContains('<old_price>300.00</old_price>', $plain->body);
+        $this->assertContains('<shipping_price>50.00</shipping_price>', $plain->body);
+        $this->loginAsAdmin();
+        $this->assertContains('1 ürün feed', $this->request('GET', '/yonetim/feedler')->body);
+        unset($without);
+    }
 }

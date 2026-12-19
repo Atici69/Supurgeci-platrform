@@ -8,7 +8,10 @@
         <label>Cep telefonu (isteğe bağlı)<input type="tel" name="phone" value="<?= e(old('phone')) ?>" autocomplete="tel"></label>
         <div class="grid-2"><label>Şifre (en az 8 karakter)<input type="password" name="password" required minlength="8" autocomplete="new-password"></label><label>Şifre tekrar<input type="password" name="password_confirm" required minlength="8" autocomplete="new-password"></label></div>
         <label class="check"><input type="checkbox" name="accept_kvkk" value="1" required> <span><a href="<?= e(url('/sayfa/gizlilik-ve-kvkk')) ?>" target="_blank" rel="noopener">Aydınlatma metnini</a> okudum.</span></label>
-        <label class="check"><input type="checkbox" name="marketing_consent" value="1" <?= old('marketing_consent') ? 'checked' : '' ?>> <span>Kampanya ve fırsatlardan e-posta/SMS ile haberdar olmak istiyorum (isteğe bağlı).</span></label>
+        <fieldset class="consents"><legend class="small">Kampanya ve fırsatlardan haberdar olmak istiyorum (isteğe bağlı):</legend>
+            <label class="check"><input type="checkbox" name="consent_email" value="1" <?= old('consent_email') ? 'checked' : '' ?>> <span>E-posta ile</span></label>
+            <label class="check"><input type="checkbox" name="consent_sms" value="1" <?= old('consent_sms') ? 'checked' : '' ?>> <span>SMS ile</span></label>
+        </fieldset>
         <button class="btn btn-primary btn-block">Üye ol</button>
         <p class="muted small">Zaten üye misiniz? <a href="<?= e(url('/hesabim/giris')) ?>">Giriş yapın</a></p>
     </form>

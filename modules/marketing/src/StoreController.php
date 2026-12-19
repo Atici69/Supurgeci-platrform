@@ -66,6 +66,34 @@ final class StoreController extends Controller
         return $this->redirect('/', 'Alarm iptal edildi.');
     }
 
+    /** Kampanya iletisinden çıkış: önce onay sayfası (bağlantı önizleyicileri izni yanlışlıkla kapatmasın). */
+    public function optOut(Request $r): Response
+    {
+        $t = $this->app->container->get('consents')->readToken((string) $r->param('token'));
+        return $this->view('marketing-optout', ['title' => 'Kampanya iletileri', 'canonical' => url('/'), 'noindex' => true, 'valid' => $t !== null,
+            'channel' => $t ? (Consents::CHANNELS[$t[0]] ?? $t[0]) : '', 'recipient' => $t ? self::mask($t[1]) : '', 'token' => (string) $r->param('token'), 'done' => false]);
+    }
+
+    public function optOutConfirm(Request $r): Response
+    {
+        $cs = $this->app->container->get('consents');
+        $t = $cs->readToken((string) $r->param('token'));
+        if ($t) {
+            $cs->record($t[0], $t[1], false, 'iptal', $r->ip());
+        }
+        return $this->view('marketing-optout', ['title' => 'Kampanya iletileri', 'canonical' => url('/'), 'noindex' => true, 'valid' => $t !== null,
+            'channel' => $t ? (Consents::CHANNELS[$t[0]] ?? $t[0]) : '', 'recipient' => $t ? self::mask($t[1]) : '', 'token' => '', 'done' => true]);
+    }
+
+    private static function mask(string $v): string
+    {
+        if (str_contains($v, '@')) {
+            [$u, $d] = explode('@', $v, 2);
+            return mb_substr($u, 0, 2) . str_repeat('*', max(1, mb_strlen($u) - 2)) . '@' . $d;
+        }
+        return substr($v, 0, 5) . '*****' . substr($v, -2);
+    }
+
     private function redirectTo(string $absolute): Response
     {
         return new Response('', 302, ['Location' => $absolute]);

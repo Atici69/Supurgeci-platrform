@@ -48,7 +48,7 @@ $f = fn(string $k) => (string) ($filters[$k] ?? '');
                     <td><a href="<?= e(url('/yonetim/urunler/' . $p['id'])) ?>"><strong><?= e($p['name']) ?></strong></a>
                         <div class="small muted"><?= e($p['brand_name'] ?? '') ?><?= $p['item_condition'] !== 'new' ? ' · ' . e(\Sp\Modules\Catalog\Catalog::CONDITIONS[$p['item_condition']] ?? '') : '' ?><?= $p['price_locked'] ? ' · 🔒 fiyat kilitli' : '' ?></div></td>
                     <td><code><?= e($p['sku']) ?></code></td>
-                    <td class="right nowrap"><?= e(money($p['price'])) ?><?php if ($disc): ?><div class="small muted"><s><?= e(money($p['compare_price'])) ?></s> −%<?= $disc ?></div><?php endif; ?></td>
+                    <td class="right nowrap"><?= e(money($p['price'])) ?><?php if ($disc): ?><div class="small muted"><s><?= e(money($p['compare_price'])) ?></s> −%<?= $disc ?></div><?php endif; ?><?php if (app()->container->has('deals')): ?><div class="small"><a href="<?= e(url('/yonetim/firsatlar?urun=' . $p['id'])) ?>">Fırsat yap</a></div><?php endif; ?></td>
                     <td class="right <?= $p['track_stock'] && $p['stock'] <= 0 ? 'err' : '' ?>"><?= $p['track_stock'] ? (int) $p['stock'] : '∞' ?></td>
                     <td><span class="badge badge-<?= $p['active'] ? 'ok' : 'muted' ?>"><?= $p['active'] ? 'Yayında' : 'Kapalı' ?></span><?= $p['featured'] ? ' <span class="badge badge-info">Öne çıkan</span>' : '' ?></td>
                 </tr>

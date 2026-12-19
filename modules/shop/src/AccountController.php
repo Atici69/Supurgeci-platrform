@@ -79,6 +79,10 @@ final class AccountController extends StoreController
         $this->customers()->login($c);
         $this->app->container->get('shop.mail')->send($c['email'], 'Hoş geldiniz', 'welcome', ['c' => $c]);
         $this->app->session()->clearOld();
+        if ($r->input('consent_email') || $r->input('consent_sms')) {
+            $this->app->events()->dispatch('consent.given', ['email' => mb_strtolower($r->str('email')), 'phone' => $r->str('phone'), 'email_ok' => (bool) $r->input('consent_email'),
+                'sms_ok' => (bool) $r->input('consent_sms'), 'source' => 'uyelik', 'ip' => $r->ip()]);
+        }
         return $this->redirect('/hesabim', 'Üyeliğiniz oluşturuldu, hoş geldiniz.');
     }
 
@@ -193,8 +197,10 @@ final class AccountController extends StoreController
             return $this->redirect('/hesabim/bilgiler', 'Ad ve soyad gerekli.', 'error');
         }
         $db->update('customers', ['first_name' => mb_substr(trim($r->str('first_name')), 0, 80), 'last_name' => mb_substr(trim($r->str('last_name')), 0, 80),
-            'phone' => mb_substr(preg_replace('/[^\d+ ]/', '', $r->str('phone')), 0, 30), 'marketing_consent' => $r->input('marketing_consent') ? 1 : 0,
+            'phone' => mb_substr(preg_replace('/[^\d+ ]/', '', $r->str('phone')), 0, 30), 'marketing_consent' => ($r->input('consent_email') || $r->input('consent_sms')) ? 1 : 0,
             'updated_at' => $db->now()], ['id' => $c['id']]);
+        $this->app->events()->dispatch('consent.set', ['email' => (string) $c['email'], 'phone' => $r->str('phone'), 'email_on' => (bool) $r->input('consent_email'),
+            'sms_on' => (bool) $r->input('consent_sms'), 'source' => 'hesap', 'ip' => $r->ip()]);
         return $this->redirect('/hesabim/bilgiler', 'Bilgileriniz kaydedildi.');
     }
 

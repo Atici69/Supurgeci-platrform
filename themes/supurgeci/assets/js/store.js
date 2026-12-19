@@ -152,4 +152,18 @@
       const s = $('span', b); if (s) s.textContent = j.favorite ? 'Favorilerde' : 'Favorilere ekle';
     } catch (err) { /* sessiz */ }
   }));
+  // Geri sayım (saatlik fırsat). Süre bitince sayfayı bir kez yeniler, fiyat eski haline döner.
+  const clocks = $$('.countdown[data-end]');
+  if (clocks.length) {
+    const pad = (n) => String(n).padStart(2, '0');
+    const tick = () => clocks.forEach((c) => {
+      const left = Math.max(0, Math.floor((Date.parse(c.dataset.end) - Date.now()) / 1000));
+      const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
+      const parts = $$('span', c);
+      if (parts.length === 3) { parts[0].textContent = pad(h); parts[1].textContent = pad(m); parts[2].textContent = pad(s); }
+      else c.textContent = pad(h) + ':' + pad(m) + ':' + pad(s);
+      if (left === 0 && !c.dataset.done) { c.dataset.done = '1'; setTimeout(() => location.reload(), 4000); }
+    });
+    tick(); setInterval(tick, 1000);
+  }
 })();

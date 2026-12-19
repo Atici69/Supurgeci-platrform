@@ -141,6 +141,7 @@ final class Marketplaces
         $byBarcode = [];
         foreach ($rows as $l) {
             $base = $l['variant_id'] && (float) $l['v_price'] > 0 ? (float) $l['v_price'] : (float) $l['price'];
+            $base = (float) $this->app->events()->filter('marketplace.base_price', $base, ['product_id' => (int) $l['product_id'], 'variant_id' => (int) $l['variant_id']]);
             $cmp = $l['variant_id'] && (float) $l['v_compare'] > 0 ? (float) $l['v_compare'] : (float) $l['compare_price'];
             $stock = $l['variant_id'] ? (int) $l['v_stock'] : (int) $l['p_stock'];
             $on = (int) $l['p_active'] === 1 && (!$l['variant_id'] || (int) $l['v_active'] === 1);

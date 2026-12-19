@@ -70,7 +70,7 @@ final class Customers
             'email' => $email, 'password_hash' => password_hash((string) $data['password'], PASSWORD_DEFAULT),
             'first_name' => mb_substr(trim((string) $data['first_name']), 0, 80), 'last_name' => mb_substr(trim((string) $data['last_name']), 0, 80),
             'phone' => mb_substr(preg_replace('/[^\d+ ]/', '', (string) ($data['phone'] ?? '')), 0, 30),
-            'marketing_consent' => !empty($data['marketing_consent']) ? 1 : 0, 'points' => 0, 'active' => 1, 'reset_token_hash' => '',
+            'marketing_consent' => (!empty($data['marketing_consent']) || !empty($data['consent_email']) || !empty($data['consent_sms'])) ? 1 : 0, 'points' => 0, 'active' => 1, 'reset_token_hash' => '',
             'created_at' => $db->now(), 'updated_at' => $db->now(),
         ]);
         // aynı e-postayla verilmiş misafir siparişleri hesaba bağla

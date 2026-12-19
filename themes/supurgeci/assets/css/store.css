@@ -478,3 +478,24 @@ details.box summary{cursor:pointer}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .alert-box{margin:12px 0;font-size:14px}.alert-box summary{cursor:pointer;color:var(--action,#0877b8);font-weight:600;display:inline-flex;gap:6px;align-items:center}
 .alert-form{display:flex;gap:8px;margin-top:8px}.alert-form input[type=email]{flex:1;min-width:0}
+/* saatlik fırsat */
+.deal-grid{display:grid;gap:18px;grid-template-columns:1fr}
+@media(min-width:900px){.deal-grid.deal-n2,.deal-grid.deal-n3{grid-template-columns:repeat(2,1fr)}}
+.deal{display:grid;grid-template-columns:minmax(0,220px) 1fr;gap:20px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;align-items:center}
+.deal-media{position:relative;display:block;aspect-ratio:1;background:var(--sky);border-radius:var(--r-sm);overflow:hidden}
+.deal-media img{width:100%;height:100%;object-fit:contain}
+.deal-media .badge{position:absolute;left:10px;top:10px}
+.deal-body{display:flex;flex-direction:column;gap:8px;min-width:0}
+.deal-kicker{font-size:13px;font-weight:600;color:var(--sale);text-transform:uppercase;letter-spacing:.04em}
+.deal-clock{display:flex;gap:4px;align-items:center;font-weight:700;font-size:20px;color:var(--navy)}
+.deal-clock span{background:var(--navy);color:#fff;border-radius:8px;min-width:44px;padding:6px 0;text-align:center;font-variant-numeric:tabular-nums}
+.deal-title{font-weight:600;color:var(--ink);line-height:1.35}
+.deal-left{font-size:13px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+.deal-left i{display:block;height:6px;border-radius:99px;background:var(--line);position:relative;overflow:hidden}
+.deal-left i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--sale);border-radius:99px}
+.deal-body .btn{align-self:flex-start}
+.deal-inline{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff4f2;border:1px solid #f6d0c9;border-radius:var(--r-sm);padding:10px 12px;margin-bottom:10px;font-size:14px}
+.deal-inline .countdown{color:var(--sale);font-variant-numeric:tabular-nums}
+.consents{border:0;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:6px}
+.consents legend{margin-bottom:4px;color:var(--ink-2)}
+@media(max-width:560px){.deal{grid-template-columns:1fr}.deal-media{max-width:260px;margin:0 auto;width:100%}.deal-clock span{min-width:40px}}

@@ -15,7 +15,45 @@ final class Module extends BaseModule
         $c->set('coupons', fn() => new Coupons($app));
         $c->set('reviews', fn() => new Reviews($app));
         $c->set('alerts', fn() => new Alerts($app));
+        $c->set('deals', fn() => new Deals($app));
+        $c->set('consents', fn() => new Consents($app));
         $ev = $app->events();
+
+        // ---- saatlik fırsat
+        $app->scheduler()->every('marketing.deals', 1, fn() => $app->container->get('deals')->tick(true));
+        $ev->on('order.created', fn(array $p) => $app->container->get('deals')->recordOrder((int) $p['id']));
+        $ev->on('marketplace.base_price', fn(float $price, array $ctx) => $app->container->get('deals')->basePrice($price, (int) $ctx['product_id'], (int) $ctx['variant_id']));
+        $ev->on('storefront.section_types', function (array $types) {
+            $types['deal'] = 'Saatlik fırsat ürünü (geri sayım)';
+            return $types;
+        });
+        $ev->on('storefront.product_after_buy', function (array $blocks, array $ctx) use ($app) {
+            $d = $app->container->get('deals')->runningFor((int) $ctx['product']['id']);
+            if ($d) {
+                array_unshift($blocks, '<div class="deal-inline"><span>Fırsat bitimine</span> <b class="countdown" data-end="' . e(date('c', strtotime((string) $d['ends_at']))) . '">--:--:--</b>'
+                    . ((int) $d['stock_limit'] > 0 ? ' <span class="muted small">· son ' . max(0, (int) $d['stock_limit'] - (int) $d['sold']) . ' ürün</span>' : '') . '</div>');
+            }
+            return $blocks;
+        });
+
+        // ---- ileti izinleri (İYS)
+        $ev->on('consent.given', fn(array $p) => $app->container->get('consents')->fromForm($p));
+        $ev->on('consent.set', function (array $p) use ($app) {
+            $cs = $app->container->get('consents');
+            $cs->record('email', (string) $p['email'], (bool) $p['email_on'], (string) $p['source'], (string) ($p['ip'] ?? ''));
+            if (Consents::normalize('sms', (string) $p['phone']) !== '') {
+                $cs->record('sms', (string) $p['phone'], (bool) $p['sms_on'], (string) $p['source'], (string) ($p['ip'] ?? ''));
+            }
+        });
+        $app->queue()->handle('marketing.iys', function () use ($app) {
+            $n = $app->container->get('consents')->pushPending();
+            return \Sp\Core\Queue\JobResult::done("$n izin İYS'ye gönderildi");
+        });
+        $app->scheduler()->every('marketing.iys', 60, function () use ($app) {
+            if ($app->container->get('consents')->iysActive()) {
+                $app->container->get('consents')->pushPending();
+            }
+        });
 
         // ---- kupon: sepette indirim ve ücretsiz kargo
         $ev->on('shop.cart.discounts', function (array $discounts, array $ctx) use ($app) {
@@ -83,6 +121,9 @@ final class Module extends BaseModule
         });
 
         $ev->on('admin.settings.sections', function (array $sections) {
+            $sections[] = ['title' => 'Ürün feed\'leri', 'fields' => [
+                ['key' => 'feed.enabled', 'label' => 'Google, TikTok, Akakçe ve Cimri feed\'leri açık (1: evet, 0: kapalı)', 'type' => 'text'],
+            ]];
             $sections[] = ['title' => 'Yorumlar', 'fields' => [
                 ['key' => 'marketing.reviews_auto_approve', 'label' => 'Ürünü satın almış müşterinin yorumunu onaysız yayınla (1: evet)', 'type' => 'text'],
                 ['key' => 'marketing.reviews_guest', 'label' => 'Üye olmayanlar da yorum yazabilsin (1: evet)', 'type' => 'text'],
@@ -104,6 +145,10 @@ final class Module extends BaseModule
         $r->post('/urun/{id:int}/yorum', [StoreController::class, 'review'])->middleware('throttle:5,600');
         $r->post('/urun/{id:int}/alarm', [StoreController::class, 'alert'])->middleware('throttle:10,600');
         $r->get('/alarm/iptal/{token}', [StoreController::class, 'unsubscribe']);
+        $r->get('/feed/google.xml', [FeedController::class, 'google'])->middleware('nosession');
+        $r->get('/feed/urunler.xml', [FeedController::class, 'plain'])->middleware('nosession');
+        $r->get('/ileti-iptal/{token}', [StoreController::class, 'optOut']);
+        $r->post('/ileti-iptal/{token}', [StoreController::class, 'optOutConfirm']);
         $r->group('/yonetim', ['auth', 'perm:marketing.manage'], function (Router $r) {
             $r->get('/kuponlar', [AdminController::class, 'coupons'])->name('marketing.coupons');
             $r->post('/kuponlar', [AdminController::class, 'saveCoupon']);
@@ -111,7 +156,34 @@ final class Module extends BaseModule
             $r->get('/yorumlar', [AdminController::class, 'reviews'])->name('marketing.reviews');
             $r->post('/yorumlar/{id:int}', [AdminController::class, 'reviewAction']);
             $r->get('/alarmlar', [AdminController::class, 'alerts']);
+            $r->get('/firsatlar', [AdminController::class, 'deals'])->name('marketing.deals');
+            $r->post('/firsatlar', [AdminController::class, 'saveDeal']);
+            $r->post('/firsatlar/{id:int}/iptal', [AdminController::class, 'cancelDeal']);
+            $r->get('/ileti-izinleri', [AdminController::class, 'consents'])->name('marketing.consents');
+            $r->post('/ileti-izinleri', [AdminController::class, 'saveConsent']);
+            $r->post('/ileti-izinleri/iys', [AdminController::class, 'saveIys']);
+            $r->get('/ileti-izinleri/disa-aktar', [AdminController::class, 'exportConsents']);
+            $r->get('/feedler', [AdminController::class, 'feeds']);
         });
+    }
+
+    public function install(App $app): void
+    {
+        // Ana sayfaya fırsat bölümü: hizmet şeridinin altına. Çalışan fırsat yokken hiç görünmez.
+        $db = $app->db();
+        if (!$db->tableExists('home_sections') || $db->value("SELECT id FROM home_sections WHERE type = 'deal'")) {
+            return;
+        }
+        $sort = (int) $db->value("SELECT sort FROM home_sections WHERE type IN ('trust', 'hero') ORDER BY CASE type WHEN 'trust' THEN 0 ELSE 1 END, sort LIMIT 1");
+        $db->query('UPDATE home_sections SET sort = sort + 1 WHERE sort > ?', [$sort]);
+        $db->insert('home_sections', ['type' => 'deal', 'title' => 'Saatlik fırsat', 'config' => '{"limit":2}', 'sort' => $sort + 1, 'active' => 1]);
+    }
+
+    public function uninstall(App $app): void
+    {
+        if ($app->db()->tableExists('home_sections')) {
+            $app->db()->query("DELETE FROM home_sections WHERE type = 'deal'");
+        }
     }
 
     public function adminMenu(): array
@@ -120,6 +192,9 @@ final class Module extends BaseModule
             ['label' => 'Kuponlar', 'url' => '/yonetim/kuponlar', 'icon' => 'tag', 'permission' => 'marketing.manage', 'order' => 40, 'group' => 'Pazarlama'],
             ['label' => 'Yorumlar', 'url' => '/yonetim/yorumlar', 'icon' => 'chat', 'permission' => 'marketing.manage', 'order' => 41, 'group' => 'Pazarlama'],
             ['label' => 'Stok ve fiyat alarmları', 'url' => '/yonetim/alarmlar', 'icon' => 'bell', 'permission' => 'marketing.manage', 'order' => 42, 'group' => 'Pazarlama'],
+            ['label' => 'Saatlik fırsatlar', 'url' => '/yonetim/firsatlar', 'icon' => 'tag', 'permission' => 'marketing.manage', 'order' => 43, 'group' => 'Pazarlama'],
+            ['label' => 'İleti izinleri (İYS)', 'url' => '/yonetim/ileti-izinleri', 'icon' => 'chat', 'permission' => 'marketing.manage', 'order' => 44, 'group' => 'Pazarlama'],
+            ['label' => 'Ürün feed\'leri', 'url' => '/yonetim/feedler', 'icon' => 'globe', 'permission' => 'marketing.manage', 'order' => 45, 'group' => 'Pazarlama'],
         ];
     }
 }

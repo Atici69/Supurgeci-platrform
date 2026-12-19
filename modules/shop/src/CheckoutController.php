@@ -82,6 +82,10 @@ final class CheckoutController extends StoreController
         }
         $session->clearOld();
         $session->set('shop.last_order', $order['track_token']);
+        if ($r->input('consent_email') || $r->input('consent_sms')) {
+            $this->app->events()->dispatch('consent.given', ['email' => (string) $order['email'], 'phone' => (string) ($ship['phone'] ?? ''), 'email_ok' => (bool) $r->input('consent_email'),
+                'sms_ok' => (bool) $r->input('consent_sms'), 'source' => 'siparis', 'ip' => $r->ip()]);
+        }
         $g = $this->payments()->get($order['payment_method']);
         return Response::redirect(url('/siparis/' . $order['track_token'] . ($g && $g->online() ? '/ode' : '?yeni=1')));
     }
