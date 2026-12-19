@@ -1,0 +1,8 @@
+{
+    "slug": "invoice",
+    "name": "E-fatura / e-arşiv",
+    "version": "1.0.0",
+    "description": "E-fatura ve e-arşiv entegratörleri (Paraşüt, BiFatura, EDM, Uyumsoft, Nilvera) için panelden API bilgileri ve aktif düğmesi; ödenen siparişe otomatik fatura, PDF'in müşteri hesabına ve e-postasına eklenmesi, KDV dökümlü fatura verisi. Yeni entegratör için 'invoice.providers' kancası.",
+    "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0" } },
+    "permissions": { "invoice.manage": "E-fatura ayarlarını ve faturaları yönet" }
+}

@@ -13,7 +13,7 @@ use Sp\Core\Support\Crypto;
 final class Installer
 {
     /** Varsayılan kurulumla gelen modüller (bağımlılık sırası otomatik çözülür). */
-    public const DEFAULT_MODULES = ['system', 'media', 'catalog', 'storefront', 'shop', 'iyzico', 'paytr', 'shipping', 'compat', 'importer'];
+    public const DEFAULT_MODULES = ['system', 'media', 'catalog', 'storefront', 'shop', 'iyzico', 'paytr', 'shipping', 'compat', 'importer', 'invoice'];
 
     /**
      * @param array<string, mixed> $input url, db_*, admin_email, admin_pass, admin_name, site_name

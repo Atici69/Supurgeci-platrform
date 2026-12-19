@@ -34,6 +34,8 @@ $reasons = ['Robotuma uymadı', 'Yanlış ürün geldi', 'Hasarlı / kusurlu gel
             <?php if ($o['tracking_url']): ?> · <a href="<?= e($o['tracking_url']) ?>" target="_blank" rel="noopener" style="color:var(--action);font-weight:600">Kargonu takip et</a><?php endif; ?></p></section>
     <?php endif; ?>
 
+    <?php foreach ((array) app()->events()->filter('shop.order_page.boxes', [], ['order' => $o]) as $box): ?><?= $box ?><?php endforeach; ?>
+
     <section class="box">
         <h2>Ürünler</h2>
         <ul class="mini-items">
