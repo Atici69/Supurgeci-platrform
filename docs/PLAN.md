@@ -79,6 +79,9 @@ Testler: 96 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
 21. CRM ve müşteri zekası, kurye ile teslimat paneli, toplu mail, toplu SMS, "Openal Ads" (Google Ads mı Meta mı, cevap bekleniyor), TikTok, Google Analytics ve e-ticaret, paylaş butonları, seçenek/varyant özel alanları (not ve dosya yükleme).
 22. "Her şeyi GitHub'a kaydet, telefondan devam edeceğim."
 23. Robotunu sat: dünya genelindeki bütün marka ve model robotlar listelensin; sıfır fiyatı; durum şablonu (çok iyi, iyi, orta, kötü; kutulu, faturalı vb.); sıfıra göre %60-70 farkla ortalama alım fiyatı; müşteriye kesin değil aralık (ör. S7 sıfırı 35.000 TL ise iyi durum kutulu faturalı 13.000-15.000 TL), net fiyat teslim ve incelemeden sonra.
+24. **Robotunu sat ek (2026-12-19):** müşteri cihazın fotoğraf ve kısa videosunu yükleyebilsin; boyut ve sayı sınırlı (panelden ayarlı), fotoğraflar küçültülsün, yalnızca güvenli türler.
+25. **Filigran (2026-12-19):** ürün resimlerinin altına otomatik Süpürgeci filigranı, resmi bozmadan. Panelden aç/kapat, logo, konum, boyut, saydamlık. Orijinaller saklanır; Google feed ve pazaryerlerine filigransız orijinal gider.
+26. **Panel önizlemesi (2026-12-19):** tasarım önizlemesine panel ekranları eklendi (özet, ürünler, ürün düzenleme, siparişler, sipariş detayı, aktarım ve kâr marjı, ana sayfa ve slider).
 
 ## Bekleyen sorular ve dışarıdan gerekenler
 
