@@ -64,3 +64,11 @@ document.querySelectorAll('.adm-content table').forEach((tb) => {
     requestAnimationFrame(step);
   });
 })();
+
+// Menü grupları: biri açılınca diğerleri kapanır
+document.querySelectorAll('.adm-group').forEach((g) => {
+  g.addEventListener('toggle', () => {
+    if (!g.open) return;
+    document.querySelectorAll('.adm-group[open]').forEach((o) => { if (o !== g) o.open = false; });
+  });
+});

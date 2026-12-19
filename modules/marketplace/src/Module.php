@@ -100,6 +100,6 @@ final class Module extends BaseModule
 
     public function adminMenu(): array
     {
-        return [['label' => 'Pazaryerleri', 'url' => '/yonetim/pazaryeri', 'icon' => 'store', 'permission' => 'marketplace.manage', 'order' => 16, 'group' => 'Satış']];
+        return [['label' => 'Pazaryerleri', 'url' => '/yonetim/pazaryeri', 'icon' => 'store', 'permission' => 'marketplace.manage', 'order' => 16, 'group' => 'Entegrasyonlar']];
     }
 }

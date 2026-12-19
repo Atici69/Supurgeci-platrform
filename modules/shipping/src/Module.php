@@ -121,6 +121,6 @@ final class Module extends BaseModule
 
     public function adminMenu(): array
     {
-        return [['label' => 'Kargo entegrasyonu', 'url' => '/yonetim/kargo', 'icon' => 'box', 'permission' => 'shipping.manage', 'order' => 13, 'group' => 'Satış']];
+        return [['label' => 'Kargo entegrasyonu', 'url' => '/yonetim/kargo', 'icon' => 'box', 'permission' => 'shipping.manage', 'order' => 13, 'group' => 'Entegrasyonlar']];
     }
 }

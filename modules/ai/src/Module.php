@@ -35,6 +35,6 @@ final class Module extends BaseModule
 
     public function adminMenu(): array
     {
-        return [['label' => 'Yapay zeka metinleri', 'url' => '/yonetim/yapay-zeka', 'icon' => 'file', 'permission' => 'ai.use', 'order' => 51, 'group' => 'Pazarlama']];
+        return [['label' => 'Yapay zeka metinleri', 'url' => '/yonetim/yapay-zeka', 'icon' => 'file', 'permission' => 'ai.use', 'order' => 51, 'group' => 'Büyüme']];
     }
 }

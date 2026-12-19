@@ -9,3 +9,5 @@
 *.sqlite
 .DS_Store
 /vendor/
+/storage/private/*
+/storage/imports/*

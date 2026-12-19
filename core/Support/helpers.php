@@ -113,3 +113,16 @@ function tr_lower(string $s): string
 {
     return mb_strtolower(strtr($s, ['İ' => 'i', 'I' => 'ı']), 'UTF-8');
 }
+
+/** Etkin temanın logosu (panel ve e-postalar için). $light: koyu zemin için açık renkli sürüm. Logo yoksa boş döner. */
+function brand_logo(bool $light = false): string
+{
+    $app = App::get();
+    $theme = $app->view()->theme();
+    foreach ($light ? ['logo-light.svg', 'logo-light.png', 'logo.svg', 'logo.png'] : ['logo.svg', 'logo.png'] as $f) {
+        if (is_file($app->path("themes/$theme/assets/img/$f"))) {
+            return asset("themes/$theme/assets/img/$f");
+        }
+    }
+    return '';
+}

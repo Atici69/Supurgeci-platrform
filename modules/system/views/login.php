@@ -6,10 +6,16 @@
 <form class="login-card" method="post" action="<?= e(url('/yonetim/giris')) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="donus" value="<?= e($back) ?>">
-    <div class="adm-brand"><span class="adm-logo">S</span><span><?= e(setting('site.name', 'Süpürgeci')) ?><small>Yönetim paneli</small></span></div>
+    <?php $logo = brand_logo(); ?>
+    <div class="login-brand">
+        <?php if ($logo): ?><img src="<?= e($logo) ?>" alt="<?= e(setting('site.name', 'Süpürgeci')) ?>"><?php else: ?><span class="adm-logo">S</span><b><?= e(setting('site.name', 'Süpürgeci')) ?></b><?php endif; ?>
+        <h1>Yönetim paneline giriş</h1>
+        <p>E-posta adresiniz ve şifrenizle giriş yapın.</p>
+    </div>
     <?php foreach ($flash as $f): ?><div class="alert alert-<?= e($f['type']) ?>"><?= e($f['message']) ?></div><?php endforeach; ?>
     <label>E-posta<input type="email" name="email" autocomplete="username" required autofocus></label>
     <label>Şifre<input type="password" name="password" autocomplete="current-password" required></label>
     <button class="btn btn-primary btn-block" type="submit">Giriş yap</button>
+    <p class="login-foot"><a href="<?= e(url('/')) ?>">← Mağazaya dön</a></p>
 </form>
 </body></html>

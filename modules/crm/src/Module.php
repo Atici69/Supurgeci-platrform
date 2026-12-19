@@ -149,8 +149,8 @@ final class Module extends BaseModule
     public function adminMenu(): array
     {
         return [
-            ['label' => 'Müşteri segmentleri', 'url' => '/yonetim/musteri-segmentleri', 'icon' => 'users', 'permission' => 'crm.manage', 'order' => 52, 'group' => 'Pazarlama'],
-            ['label' => 'Toplu e-posta ve SMS', 'url' => '/yonetim/toplu-ileti', 'icon' => 'chat', 'permission' => 'crm.manage', 'order' => 53, 'group' => 'Pazarlama'],
+            ['label' => 'Müşteri segmentleri', 'url' => '/yonetim/musteri-segmentleri', 'icon' => 'users', 'permission' => 'crm.manage', 'order' => 52, 'group' => 'Müşteri iletişimi'],
+            ['label' => 'Toplu e-posta ve SMS', 'url' => '/yonetim/toplu-ileti', 'icon' => 'chat', 'permission' => 'crm.manage', 'order' => 53, 'group' => 'Müşteri iletişimi'],
             ['label' => 'Kuryeler', 'url' => '/yonetim/kuryeler', 'icon' => 'truck', 'permission' => 'crm.couriers', 'order' => 35, 'group' => 'Satış'],
         ];
     }

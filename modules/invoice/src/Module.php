@@ -91,6 +91,6 @@ final class Module extends BaseModule
 
     public function adminMenu(): array
     {
-        return [['label' => 'E-fatura', 'url' => '/yonetim/e-fatura', 'icon' => 'file', 'permission' => 'invoice.manage', 'order' => 14, 'group' => 'Satış']];
+        return [['label' => 'E-fatura', 'url' => '/yonetim/e-fatura', 'icon' => 'file', 'permission' => 'invoice.manage', 'order' => 14, 'group' => 'Entegrasyonlar']];
     }
 }

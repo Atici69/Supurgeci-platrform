@@ -189,12 +189,12 @@ final class Module extends BaseModule
     public function adminMenu(): array
     {
         return [
-            ['label' => 'Kuponlar', 'url' => '/yonetim/kuponlar', 'icon' => 'tag', 'permission' => 'marketing.manage', 'order' => 40, 'group' => 'Pazarlama'],
-            ['label' => 'Yorumlar', 'url' => '/yonetim/yorumlar', 'icon' => 'chat', 'permission' => 'marketing.manage', 'order' => 41, 'group' => 'Pazarlama'],
-            ['label' => 'Stok ve fiyat alarmları', 'url' => '/yonetim/alarmlar', 'icon' => 'bell', 'permission' => 'marketing.manage', 'order' => 42, 'group' => 'Pazarlama'],
-            ['label' => 'Saatlik fırsatlar', 'url' => '/yonetim/firsatlar', 'icon' => 'tag', 'permission' => 'marketing.manage', 'order' => 43, 'group' => 'Pazarlama'],
-            ['label' => 'İleti izinleri (İYS)', 'url' => '/yonetim/ileti-izinleri', 'icon' => 'chat', 'permission' => 'marketing.manage', 'order' => 44, 'group' => 'Pazarlama'],
-            ['label' => 'Ürün feed\'leri', 'url' => '/yonetim/feedler', 'icon' => 'globe', 'permission' => 'marketing.manage', 'order' => 45, 'group' => 'Pazarlama'],
+            ['label' => 'Kuponlar', 'url' => '/yonetim/kuponlar', 'icon' => 'tag', 'permission' => 'marketing.manage', 'order' => 40, 'group' => 'Kampanyalar'],
+            ['label' => 'Yorumlar', 'url' => '/yonetim/yorumlar', 'icon' => 'chat', 'permission' => 'marketing.manage', 'order' => 41, 'group' => 'Müşteri iletişimi'],
+            ['label' => 'Stok ve fiyat alarmları', 'url' => '/yonetim/alarmlar', 'icon' => 'bell', 'permission' => 'marketing.manage', 'order' => 42, 'group' => 'Müşteri iletişimi'],
+            ['label' => 'Saatlik fırsatlar', 'url' => '/yonetim/firsatlar', 'icon' => 'tag', 'permission' => 'marketing.manage', 'order' => 43, 'group' => 'Kampanyalar'],
+            ['label' => 'İleti izinleri (İYS)', 'url' => '/yonetim/ileti-izinleri', 'icon' => 'chat', 'permission' => 'marketing.manage', 'order' => 44, 'group' => 'Müşteri iletişimi'],
+            ['label' => 'Ürün feed\'leri', 'url' => '/yonetim/feedler', 'icon' => 'globe', 'permission' => 'marketing.manage', 'order' => 45, 'group' => 'Büyüme'],
         ];
     }
 }

@@ -41,14 +41,22 @@ $icon = fn(string $n) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="
 </head>
 <body class="adm">
 <aside class="adm-side" id="adm-side">
-    <a class="adm-brand" href="<?= e(url('/yonetim')) ?>"><span class="adm-logo">S</span><span><?= e(setting('site.name', 'Süpürgeci')) ?><small>Yönetim</small></span></a>
+    <?php $logo = brand_logo(true); ?>
+    <a class="adm-brand<?= $logo ? ' has-logo' : '' ?>" href="<?= e(url('/yonetim')) ?>">
+        <?php if ($logo): ?><img src="<?= e($logo) ?>" alt="<?= e(setting('site.name', 'Süpürgeci')) ?>" class="adm-brand-img"><small>Yönetim paneli</small>
+        <?php else: ?><span class="adm-logo">S</span><span><?= e(setting('site.name', 'Süpürgeci')) ?><small>Yönetim</small></span><?php endif; ?>
+    </a>
     <nav class="adm-nav">
-        <?php foreach ($menu as $group => $items): ?>
-            <?php if ($group !== ''): ?><div class="adm-nav-group"><?= e($group) ?></div><?php endif; ?>
-            <?php foreach ($items as $it):
-                $active = $it['url'] === '/yonetim' ? $current === '/yonetim' : str_starts_with($current, $it['url']); ?>
-                <a href="<?= e(url($it['url'])) ?>" class="<?= $active ? 'is-active' : '' ?>"><?= $icon($it['icon'] ?? 'dot') ?><span><?= e($it['label']) ?></span></a>
-            <?php endforeach; ?>
+        <?php $groupIcons = ['Satış' => 'cart', 'Katalog' => 'box', 'Kampanyalar' => 'percent', 'Müşteri iletişimi' => 'chat', 'Büyüme' => 'chart', 'Entegrasyonlar' => 'plug', 'Vitrin' => 'layout', 'Sistem' => 'settings'];
+        $isActive = fn(array $it) => $it['url'] === '/yonetim' ? $current === '/yonetim' : str_starts_with($current, $it['url']);
+        foreach ($menu as $group => $items):
+            $link = fn(array $it) => '<a href="' . e(url($it['url'])) . '" class="' . ($isActive($it) ? 'is-active' : '') . '">' . $icon($it['icon'] ?? 'dot') . '<span>' . e($it['label']) . '</span></a>';
+            if ($group === ''): foreach ($items as $it) { echo $link($it); } continue; endif;
+            $open = (bool) array_filter($items, $isActive); ?>
+            <details class="adm-group" <?= $open ? 'open' : '' ?>>
+                <summary><?= $icon($groupIcons[$group] ?? 'dot') ?><span><?= e($group) ?></span><em><?= count($items) ?></em></summary>
+                <div class="adm-group-items"><?php foreach ($items as $it) { echo $link($it); } ?></div>
+            </details>
         <?php endforeach; ?>
     </nav>
 </aside>

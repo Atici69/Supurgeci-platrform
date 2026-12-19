@@ -45,6 +45,9 @@ abstract class AdminController extends Controller
         foreach ($items as $i) {
             $grouped[$i['order'] === 0 ? '' : $i['group']][] = $i;
         }
+        // grupların sırası sabit; bilinmeyen gruplar (yeni modüller) sona eklenir
+        $rank = array_flip(['', 'Satış', 'Katalog', 'Kampanyalar', 'Müşteri iletişimi', 'Büyüme', 'Entegrasyonlar', 'Vitrin', 'Mağaza', 'Sistem']);
+        uksort($grouped, fn($a, $b) => ($rank[$a] ?? 50) <=> ($rank[$b] ?? 50) ?: strcmp((string) $a, (string) $b));
         return $grouped;
     }
 

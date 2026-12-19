@@ -52,6 +52,6 @@ final class Module extends BaseModule
 
     public function adminMenu(): array
     {
-        return [['label' => 'Mikro ihracat', 'url' => '/yonetim/ihracat', 'icon' => 'globe', 'permission' => 'export.manage', 'order' => 17, 'group' => 'Satış']];
+        return [['label' => 'Mikro ihracat', 'url' => '/yonetim/ihracat', 'icon' => 'globe', 'permission' => 'export.manage', 'order' => 17, 'group' => 'Entegrasyonlar']];
     }
 }

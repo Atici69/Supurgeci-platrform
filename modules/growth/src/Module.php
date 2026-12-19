@@ -193,11 +193,11 @@ final class Module extends BaseModule
     public function adminMenu(): array
     {
         return [
-            ['label' => 'Ürün soruları', 'url' => '/yonetim/sorular', 'icon' => 'chat', 'permission' => 'growth.manage', 'order' => 46, 'group' => 'Pazarlama'],
-            ['label' => 'Takım ürünler', 'url' => '/yonetim/takimlar', 'icon' => 'box', 'permission' => 'growth.manage', 'order' => 47, 'group' => 'Pazarlama'],
-            ['label' => 'Koleksiyonlar', 'url' => '/yonetim/koleksiyonlar', 'icon' => 'layout', 'permission' => 'growth.manage', 'order' => 48, 'group' => 'Pazarlama'],
-            ['label' => 'Satış ortakları', 'url' => '/yonetim/ortaklar', 'icon' => 'users', 'permission' => 'growth.manage', 'order' => 49, 'group' => 'Pazarlama'],
-            ['label' => 'Süreli pop-up', 'url' => '/yonetim/popuplar', 'icon' => 'bell', 'permission' => 'growth.manage', 'order' => 50, 'group' => 'Pazarlama'],
+            ['label' => 'Ürün soruları', 'url' => '/yonetim/sorular', 'icon' => 'chat', 'permission' => 'growth.manage', 'order' => 46, 'group' => 'Müşteri iletişimi'],
+            ['label' => 'Takım ürünler', 'url' => '/yonetim/takimlar', 'icon' => 'box', 'permission' => 'growth.manage', 'order' => 47, 'group' => 'Kampanyalar'],
+            ['label' => 'Koleksiyonlar', 'url' => '/yonetim/koleksiyonlar', 'icon' => 'layout', 'permission' => 'growth.manage', 'order' => 48, 'group' => 'Kampanyalar'],
+            ['label' => 'Satış ortakları', 'url' => '/yonetim/ortaklar', 'icon' => 'users', 'permission' => 'growth.manage', 'order' => 49, 'group' => 'Büyüme'],
+            ['label' => 'Süreli pop-up', 'url' => '/yonetim/popuplar', 'icon' => 'bell', 'permission' => 'growth.manage', 'order' => 50, 'group' => 'Kampanyalar'],
             ['label' => 'Çöp kutusu', 'url' => '/yonetim/cop-kutusu', 'icon' => 'folder', 'permission' => 'growth.manage', 'order' => 160, 'group' => 'Katalog'],
         ];
     }
