@@ -1,8 +1,8 @@
 {
     "slug": "shipping",
     "name": "Kargo",
-    "version": "1.0.0",
-    "description": "Kargo firmaları, sipariş ekranında firma seçimi, müşteriye kargo takip bağlantısı ve desi/ağırlığa göre kargo ücreti kuralları. Kargo firması API entegrasyonları için 'shipping.providers' kancası.",
+    "version": "1.1.0",
+    "description": "Kargo firmaları, sipariş ekranında firma seçimi, müşteriye kargo takip bağlantısı ve desi/ağırlığa göre kargo ücreti kuralları. Aras, Yurtiçi, PTT, MNG ve DHL için panelden API bilgileri ve aktif düğmesi; ödenen siparişe otomatik gönderi, takip numarası ve teslim durumu takibi. Yeni firma için 'shipping.providers' kancası.",
     "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0" } },
-    "permissions": {}
+    "permissions": { "shipping.manage": "Kargo firması bağlantılarını yönet" }
 }

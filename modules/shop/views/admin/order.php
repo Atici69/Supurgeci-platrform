@@ -78,5 +78,6 @@ $a = $o['shipping']; $b = $o['billing'];
             <h3>Fatura</h3>
             <p><?php if (($b['invoice_type'] ?? '') === 'corporate'): ?><?= e($b['company']) ?><br><?= e($b['tax_office']) ?> · <?= e($b['tax_number']) ?><br><?php else: ?><?= e($b['full_name'] ?? '') ?><br><?php endif; ?><?= e(Address::oneLine($b)) ?></p>
         </section>
+        <?php foreach ((array) app()->events()->filter('shop.admin.order_panels', [], ['order' => $o]) as $panel): ?><?= $panel ?><?php endforeach; ?>
     </aside>
 </div>

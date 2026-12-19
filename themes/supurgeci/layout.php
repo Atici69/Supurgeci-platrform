@@ -130,7 +130,15 @@ $primary = setting('theme.primary');
     </div>
     <div class="container ftr-bottom">
         <span>© <?= date('Y') ?> <?= e(setting('site.company', $siteName)) ?>. Tüm hakları saklıdır.<?php if ($v = setting('site.mersis')): ?> · MERSİS: <?= e($v) ?><?php endif; ?></span>
-        <div class="pay-logos" aria-label="Ödeme yöntemleri"><span>VISA</span><span>Mastercard</span><span>TROY</span><span>3D Secure</span></div>
+        <div class="ftr-trust">
+            <span class="ssl-badge" title="Bu sitedeki bağlantılar SSL ile şifrelenir"><?= ic('lock', 16) ?> 256 bit SSL ile güvenli alışveriş</span>
+            <div class="pay-logos" aria-label="Ödeme yöntemleri"><span>VISA</span><span>Mastercard</span><span>TROY</span><span>3D Secure</span></div>
+            <?php if ($etbis = \Sp\Modules\Storefront\Storefront::etbis(setting('store.etbis'))): ?>
+                <a class="etbis" href="<?= e($etbis['url']) ?>" target="_blank" rel="noopener" title="ETBİS'e kayıtlıdır">
+                    <?php if ($etbis['img'] !== ''): ?><img src="<?= e($etbis['img']) ?>" alt="ETBİS'e kayıtlıdır" width="70" height="84" loading="lazy"><?php else: ?><?= ic('shield', 16) ?> ETBİS'e kayıtlıdır<?php endif; ?>
+                </a>
+            <?php endif; ?>
+        </div>
     </div>
 </footer>
 

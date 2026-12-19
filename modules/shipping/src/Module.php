@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Sp\Modules\Shipping;
 
 use Sp\Core\App;
+use Sp\Core\Http\Router;
 use Sp\Core\Module\Module as BaseModule;
 
 /**
@@ -37,7 +38,34 @@ final class Module extends BaseModule
 
     public function register(App $app): void
     {
+        $app->container->set('shipments', fn() => new Shipments($app));
+        $app->queue()->handle('shipping.create', fn(array $p) => $app->container->get('shipments')->createJob($p));
         $ev = $app->events();
+        // Ödeme alınınca, API'si açık firmada gönderi kendiliğinden oluşturulur
+        $ev->on('order.paid', function (array $p) use ($app) {
+            $sh = $app->container->get('shipments');
+            if (setting('shipping.auto_create') === '1' && $sh->defaultCarrier() !== '') {
+                $sh->queueCreate((int) $p['id']);
+            }
+        });
+        $app->scheduler()->every('shipping.track', 60, fn() => $app->container->get('shipments')->trackDue());
+        // Sipariş ekranına kargo paneli
+        $ev->on('shop.admin.order_panels', function (array $panels, array $ctx) use ($app) {
+            $sh = $app->container->get('shipments');
+            $active = array_filter(array_map(fn($p) => $sh->active($p->code()) ? $p->label() : null, $sh->providers()));
+            $panels[] = $app->view()->render('shipping::admin/order-panel', [
+                'o' => $ctx['order'], 'active' => $active, 'default' => $sh->defaultCarrier(),
+                'shipments' => $app->db()->all('SELECT * FROM shipments WHERE order_id = ? ORDER BY id DESC', [(int) $ctx['order']['id']]),
+            ]);
+            return $panels;
+        });
+        $ev->on('admin.dashboard.cards', function (array $cards) use ($app) {
+            $failed = (int) $app->db()->value("SELECT COUNT(*) FROM shipments s JOIN orders o ON o.id = s.order_id WHERE s.status = 'failed' AND o.tracking_number = '' AND o.status = 'processing'");
+            if ($failed) {
+                $cards[] = ['label' => 'Oluşturulamayan kargo', 'value' => (string) $failed, 'url' => '/yonetim/kargo', 'tone' => 'warn', 'hint' => 'Elle oluşturun', 'order' => 3];
+            }
+            return $cards;
+        });
         $ev->on('shop.carriers', fn(array $c) => $c + self::carriers());
         $ev->on('shop.tracking_url', function (string $url, array $ctx) {
             $o = $ctx['order'];
@@ -78,5 +106,21 @@ final class Module extends BaseModule
         });
         // Sipariş e-postası ve sayfasında firma kodu yerine adı
         $ev->on('shop.carrier_label', fn(string $label, array $ctx) => self::label((string) $ctx['code']));
+    }
+
+    public function routes(Router $r, App $app): void
+    {
+        $r->group('/yonetim/kargo', ['auth', 'perm:shipping.manage'], function (Router $r) {
+            $r->get('', [AdminController::class, 'index'])->name('shipping.index');
+            $r->post('/ayarlar', [AdminController::class, 'settings']);
+            $r->post('/firma/{code}', [AdminController::class, 'save']);
+            $r->post('/firma/{code}/dene', [AdminController::class, 'test']);
+        });
+        $r->post('/yonetim/kargo/gonderi/{id:int}', [AdminController::class, 'create'])->middleware('auth')->middleware('perm:shop.orders');
+    }
+
+    public function adminMenu(): array
+    {
+        return [['label' => 'Kargo entegrasyonu', 'url' => '/yonetim/kargo', 'icon' => 'box', 'permission' => 'shipping.manage', 'order' => 13, 'group' => 'Satış']];
     }
 }

@@ -12,6 +12,40 @@ use Sp\Modules\Catalog\Catalog;
  */
 final class Storefront
 {
+    /**
+     * ETBİS logo kodundan yalnızca güvenli parçaları alır: gov.tr üzerindeki bağlantı ve görsel (data:image ya da https).
+     * Kodun geri kalanı (betik vb.) sayfaya basılmaz.
+     * @return array{url: string, img: string}|null
+     */
+    public static function etbis(string $code): ?array
+    {
+        $code = trim($code);
+        if ($code === '') {
+            return null;
+        }
+        $url = '';
+        if (preg_match('~href\s*=\s*["\']([^"\']+)["\']~i', $code, $m)) {
+            $url = html_entity_decode($m[1], ENT_QUOTES);
+        } elseif (preg_match('~^https://\S+$~', $code)) {
+            $url = $code;
+        }
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if (!str_starts_with($url, 'https://') || !($host === 'gov.tr' || str_ends_with($host, '.gov.tr'))) {
+            return null;
+        }
+        $img = '';
+        if (preg_match('~src\s*=\s*["\'](data:image/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]+|https://[^"\']+)["\']~i', $code, $m)) {
+            $img = preg_replace('/\s+/', '', $m[1]) ?? '';
+            if (str_starts_with($img, 'https://')) {
+                $ih = strtolower((string) parse_url($img, PHP_URL_HOST));
+                if (!($ih === 'gov.tr' || str_ends_with($ih, '.gov.tr'))) {
+                    $img = '';
+                }
+            }
+        }
+        return ['url' => $url, 'img' => $img];
+    }
+
     public function __construct(private App $app)
     {
     }

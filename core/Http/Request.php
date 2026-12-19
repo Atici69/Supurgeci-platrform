@@ -93,7 +93,11 @@ final class Request
 
     public function isSecure(): bool
     {
-        return ($this->server['HTTPS'] ?? '') === 'on' || ($this->server['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+        // Natro/cPanel önünde Cloudflare ya da vekil sunucu olabilir
+        return in_array(strtolower((string) ($this->server['HTTPS'] ?? '')), ['on', '1'], true)
+            || ($this->server['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https'
+            || ($this->server['HTTP_X_FORWARDED_SSL'] ?? '') === 'on'
+            || str_contains((string) ($this->server['HTTP_CF_VISITOR'] ?? ''), '"https"');
     }
 
     public function wantsJson(): bool

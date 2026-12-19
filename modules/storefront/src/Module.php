@@ -23,7 +23,9 @@ final class Module extends BaseModule
                 ['key' => 'store.instagram', 'label' => 'Instagram adresi', 'type' => 'text'],
                 ['key' => 'store.facebook', 'label' => 'Facebook adresi', 'type' => 'text'],
                 ['key' => 'store.youtube', 'label' => 'YouTube adresi', 'type' => 'text'],
-                ['key' => 'store.etbis', 'label' => 'ETBİS kayıt kodu/bağlantısı', 'type' => 'text'],
+                ['key' => 'store.etbis', 'label' => 'ETBİS logo kodu', 'type' => 'textarea',
+                    'help' => 'ETBİS kaydından sonra size verilen logo/karekod kodunu olduğu gibi yapıştırın; sayfanın altında görünür. Yalnızca ETBİS bağlantısı ve görseli alınır.'],
+                ['key' => 'security.force_https', 'label' => 'Siteyi her zaman https (SSL) ile aç (1: açık, 0: kapalı)', 'type' => 'text', 'help' => 'Varsayılan: açık'],
                 ['key' => 'store.footer_text', 'label' => 'Alt bilgi kısa tanıtım metni', 'type' => 'textarea'],
             ]];
             return $sections;

@@ -132,6 +132,13 @@ final class App
     public function handle(Request $request): Response
     {
         $this->boot();
+        // SSL: adres https ile tanımlıysa http istekleri kalıcı olarak https'e yönlendirilir (yönlendirme adresi ayardaki alan adından kurulur)
+        $base = (string) $this->config->get('app.url');
+        if (!$request->isSecure() && str_starts_with($base, 'https://') && in_array($request->method, ['GET', 'HEAD'], true)
+            && PHP_SAPI !== 'cli' && setting('security.force_https', '1') !== '0') {
+            $qs = (string) ($request->server['QUERY_STRING'] ?? '');
+            return new Response('', 301, ['Location' => rtrim($base, '/') . $request->path . ($qs !== '' ? '?' . $qs : '')]);
+        }
         try {
             [$route, $params, $wrongMethod] = $this->router()->match($request->method, $request->path);
             // Ödeme sağlayıcılarının siteler arası POST dönüşlerinde oturum açılmaz: tarayıcı oturum çerezini

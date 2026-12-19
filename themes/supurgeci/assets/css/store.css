@@ -459,3 +459,10 @@ details.box summary{cursor:pointer}
   .cart-img{grid-area:img;width:72px;height:72px}.cart-info{grid-area:info}.cart-row .qty{grid-area:qty}.cart-line{grid-area:line}.cart-del{grid-area:del}
   .box .grid-2{grid-template-columns:1fr}.box{padding:16px}.steps li{font-size:11.5px}.shop-page h1{font-size:23px}
 }
+/* alt bilgi güven alanı: SSL ve ETBİS */
+.ftr-trust{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.ssl-badge{display:inline-flex;gap:6px;align-items:center;font-size:13px;opacity:.9}
+.etbis{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:inherit;text-decoration:none}
+.etbis img{height:58px;width:auto;background:#fff;border-radius:6px;padding:2px}
+.checkout-ssl{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:10px;font-size:13px;color:var(--muted,#64748b)}
+@media (max-width:720px){.ftr-trust{justify-content:flex-start}}
