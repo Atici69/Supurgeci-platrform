@@ -7,6 +7,7 @@
         <p class="muted">E-posta: <?= e($customer['email']) ?></p>
         <div class="grid-2"><label>Ad<input name="first_name" value="<?= e($customer['first_name']) ?>" required></label><label>Soyad<input name="last_name" value="<?= e($customer['last_name']) ?>" required></label></div>
         <label>Telefon<input type="tel" name="phone" value="<?= e($customer['phone']) ?>"></label>
+        <?= implode('', (array) app()->events()->filter('shop.profile_fields', [], ['customer' => $customer])) ?>
         <?php $cs = app()->container->has('consents') ? app()->container->get('consents') : null;
         $emailOn = $cs ? $cs->allowed('email', (string) $customer['email']) : (bool) $customer['marketing_consent'];
         $smsOn = $cs ? $cs->allowed('sms', (string) $customer['phone']) : (bool) $customer['marketing_consent']; ?>

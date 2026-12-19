@@ -199,6 +199,7 @@ final class AccountController extends StoreController
         $db->update('customers', ['first_name' => mb_substr(trim($r->str('first_name')), 0, 80), 'last_name' => mb_substr(trim($r->str('last_name')), 0, 80),
             'phone' => mb_substr(preg_replace('/[^\d+ ]/', '', $r->str('phone')), 0, 30), 'marketing_consent' => ($r->input('consent_email') || $r->input('consent_sms')) ? 1 : 0,
             'updated_at' => $db->now()], ['id' => $c['id']]);
+        $this->app->events()->dispatch('customer.profile_saved', ['customer_id' => (int) $c['id'], 'input' => $r->post]);
         $this->app->events()->dispatch('consent.set', ['email' => (string) $c['email'], 'phone' => $r->str('phone'), 'email_on' => (bool) $r->input('consent_email'),
             'sms_on' => (bool) $r->input('consent_sms'), 'source' => 'hesap', 'ip' => $r->ip()]);
         return $this->redirect('/hesabim/bilgiler', 'Bilgileriniz kaydedildi.');

@@ -12,6 +12,7 @@
             <?= csrf_field() ?>
             <label>Durum<select name="status"><?php foreach ($statuses as $k => $l): ?><option value="<?= e($k) ?>" <?= $rr['status'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
             <label>Müşteriye not<input name="admin_note" value="<?= e($rr['admin_note']) ?>" placeholder="ör. Kargo kodu: 123456 ile ücretsiz gönderebilirsiniz"></label>
+            <?= implode('', (array) app()->events()->filter('shop.admin.return_fields', [], ['request' => $rr])) ?>
             <label class="check"><input type="checkbox" name="notify" value="1" checked> Müşteriye e-posta gönder</label>
             <div class="form-actions"><button class="btn btn-primary">Kaydet</button></div>
         </form>
