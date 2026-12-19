@@ -27,6 +27,7 @@ final class SeoController extends Controller
             foreach ($db->all('SELECT slug, updated_at FROM pages WHERE active = 1') as $p) {
                 $urls[] = [url('/sayfa/' . $p['slug']), substr((string) $p['updated_at'], 0, 10), '0.3'];
             }
+            $urls = (array) $this->app->events()->filter('storefront.sitemap_urls', $urls);   // modüller kendi sayfalarını ekler: [adres, tarih, öncelik]
             $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
             foreach ($urls as [$loc, $mod, $prio]) {
                 $out .= '<url><loc>' . e($loc) . '</loc>' . ($mod ? '<lastmod>' . e($mod) . '</lastmod>' : '') . '<priority>' . $prio . '</priority></url>' . "\n";

@@ -167,3 +167,9 @@
     tick(); setInterval(tick, 1000);
   }
 })();
+
+// onay isteyen düğmeler (ör. talep iptali)
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-confirm]');
+  if (c && !window.confirm(c.dataset.confirm)) { e.preventDefault(); }
+});

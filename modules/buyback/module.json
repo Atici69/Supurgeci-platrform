@@ -1,0 +1,8 @@
+{
+    "slug": "buyback",
+    "name": "Robotunu sat",
+    "version": "1.0.0",
+    "description": "İkinci el robot alım talepleri: marka ve model listesi, sıfır fiyatları, durum şablonu, panelden ayarlanan fiyat politikası, müşteriye tahmini (bağlayıcı olmayan) teklif aralığı, fotoğraf ve video yükleme, talep takibi.",
+    "requires": { "core": ">=0.1.0", "modules": { "storefront": ">=1.0.0", "shop": ">=1.0.0" } },
+    "permissions": { "buyback.manage": "Robot alım taleplerini, modelleri ve fiyat politikasını yönet" }
+}
