@@ -1,6 +1,6 @@
 # Süpürgeci platformu: plan ve durum
 
-Son güncelleme: 20 Aralık 2026, 01:40 (İstanbul)
+Son güncelleme: 20 Aralık 2026, 01:25 (İstanbul)
 
 Not: `wip-growth` dalı eski bir ara kayıttır; içeriği tamamlanıp `develop` dalına alındı, kullanılmasına gerek yok.
 
@@ -45,14 +45,14 @@ Farklılaştırıcılar: uymazsa ücretsiz değişim, düşük ücretsiz kargo e
 | Pazarlama 1: kupon, yorum, stok/fiyat alarmı, saatlik fırsat (geri sayım), İYS izinleri, Google/TikTok/Akakçe feed | Bitti |
 | Pazarlama 2: satıcıya sor, takım ürün, affiliate + koleksiyon, sepet önerileri, sepette favoriler, sepetten çıkarılanlar, ürün çöp kutusu, süreli pop-up, sadakat seviyeleri, iade kargo kodu | Bitti (modül `growth`; iade kodunu kargo firmasından otomatik alma, firma bağlantısı gelince) |
 | Yapay zeka destekli pazarlama (ürün açıklaması, SEO, kampanya metni; Claude, anahtar panelden) | Bitti (modül `ai`; anahtar girilince çalışır) |
-| CRM segmentleri, kurye paneli, toplu e-posta ve SMS (İYS'li), GA4 ve Google Ads dönüşüm, TikTok piksel, paylaş butonları, ürün özel alanları (not ve dosya) | Sırada |
-| Robotunu sat formu | Sırada |
+| CRM segmentleri, kurye paneli, toplu e-posta ve SMS (İYS'li), GA4 ve Google Ads dönüşüm, Meta ve TikTok piksel (çerez onayıyla), paylaş butonları, ürün özel alanları (not ve dosya) | Bitti (modül `crm`; SMS firması bağlantısı teknik belge bekliyor) |
+| Robotunu sat: dünya geneli marka/model listesi, durum şablonu, sıfır fiyatına göre alım aralığı | Yazılıyor |
 | FriSay'den veri taşıma | Sırada: cPanel dosya yedeği ve `.sql` veritabanı yedeği gerekiyor (henüz gelmedi) |
 | Kurulum ve güncelleme belgeleri, zip paketi | Sırada |
 | Android ve iOS uygulaması | Web bittikten sonra |
 | Canlıya geçiş | Yedek ve geri dönüş planıyla, Yakup onaylayınca |
 
-Testler: 93 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
+Testler: 96 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
 
 ## Yakup'un istekleri (tarih sırasıyla, 19-20 Aralık 2026)
 
@@ -78,6 +78,7 @@ Testler: 93 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
 20. Satıcıya sor, takım parçaları, affiliate ve koleksiyon, yapay zeka destekli pazarlama, sepette satış artırma, sepette favoriler, silinen ürünleri geri getirme, süreli pop-up, sadakat programları, kargo iade kodu.
 21. CRM ve müşteri zekası, kurye ile teslimat paneli, toplu mail, toplu SMS, "Openal Ads" (Google Ads mı Meta mı, cevap bekleniyor), TikTok, Google Analytics ve e-ticaret, paylaş butonları, seçenek/varyant özel alanları (not ve dosya yükleme).
 22. "Her şeyi GitHub'a kaydet, telefondan devam edeceğim."
+23. Robotunu sat: dünya genelindeki bütün marka ve model robotlar listelensin; sıfır fiyatı; durum şablonu (çok iyi, iyi, orta, kötü; kutulu, faturalı vb.); sıfıra göre %60-70 farkla ortalama alım fiyatı; müşteriye kesin değil aralık (ör. S7 sıfırı 35.000 TL ise iyi durum kutulu faturalı 13.000-15.000 TL), net fiyat teslim ve incelemeden sonra.
 
 ## Bekleyen sorular ve dışarıdan gerekenler
 
@@ -106,6 +107,7 @@ Testler: 93 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
 | export | Mikro ihracat |
 | marketing | Kupon, yorum, alarm, saatlik fırsat, İYS izinleri, feed'ler |
 | ai | Claude ile ürün açıklaması, SEO alanları, kampanya metni taslağı; kullanım ve maliyet kaydı |
+| crm | Müşteri segmentleri, toplu e-posta/SMS, kurye paneli, ürün özel alanları, ölçüm kodları, paylaş butonları |
 | growth | Satıcıya sor, takım ürün, affiliate, koleksiyon, sepet önerileri, çöp kutusu, pop-up, sadakat, iade kodu |
 
 ## Tasarım önizlemesi

@@ -41,7 +41,15 @@ final class CartController extends StoreController
         if ($p && !$variantId && array_filter($p['variants'], fn($v) => $v['active']) && !$r->wantsJson()) {
             return $this->redirect(parse_url(Catalog::productUrl($p), PHP_URL_PATH) ?: '/', 'Lütfen ürün seçeneğini seçin.', 'error');
         }
-        $error = $this->cart()->add($pid, $variantId, max(1, $r->int('qty', 1)));
+        $custom = (array) $this->app->events()->filter('cart.add_custom', ['error' => null, 'values' => []], ['product_id' => $pid, 'request' => $r]);
+        if (!empty($custom['error'])) {
+            if ($r->wantsJson()) {
+                return Response::json(['ok' => false, 'message' => $custom['error']], 422);
+            }
+            $this->app->session()->flash((string) $custom['error'], 'error');
+            return $this->back($r, '/sepet');
+        }
+        $error = $this->cart()->add($pid, $variantId, max(1, $r->int('qty', 1)), (array) ($custom['values'] ?? []));
         if ($r->wantsJson()) {
             return Response::json(['ok' => $error === null, 'message' => $error ?? 'Ürün sepete eklendi.', 'count' => $this->cart()->count()], $error ? 422 : 200);
         }

@@ -38,6 +38,7 @@ $primary = setting('theme.primary');
 <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'Organization', 'name' => $siteName, 'url' => url('/'),
     'logo' => url('themes/supurgeci/assets/img/logo-original.webp')], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script>
 <?= $this->section('head') ?>
+<?= implode('', (array) app()->events()->filter('storefront.head', [])) ?>
 </head>
 <body>
 <a class="sr-only" href="#icerik">İçeriğe geç</a>

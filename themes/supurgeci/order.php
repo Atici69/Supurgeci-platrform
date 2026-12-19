@@ -39,7 +39,7 @@ $reasons = ['Robotuma uymadı', 'Yanlış ürün geldi', 'Hasarlı / kusurlu gel
     <section class="box">
         <h2>Ürünler</h2>
         <ul class="mini-items">
-            <?php foreach ($o['items'] as $i): ?><li><span><?php if ($i['image']): ?><img src="<?= e($store->img($i['image'], 'thumb')) ?>" alt="" width="44" height="44"><?php endif; ?><?= e($i['name']) ?><?= $i['variant_label'] ? ' · ' . e($i['variant_label']) : '' ?> × <?= (int) $i['qty'] ?></span><b><?= e(money((float) $i['line_total'])) ?></b></li><?php endforeach; ?>
+            <?php foreach ($o['items'] as $i): ?><li><span><?php if ($i['image']): ?><img src="<?= e($store->img($i['image'], 'thumb')) ?>" alt="" width="44" height="44"><?php endif; ?><?= e($i['name']) ?><?= $i['variant_label'] ? ' · ' . e($i['variant_label']) : '' ?><?php foreach ((array) json_decode((string) ($i['custom'] ?? ''), true) as $cf): ?> · <?= e((string) ($cf['label'] ?? '')) ?>: <?= e((string) ($cf['value'] ?? '')) ?><?php endforeach; ?> × <?= (int) $i['qty'] ?></span><b><?= e(money((float) $i['line_total'])) ?></b></li><?php endforeach; ?>
         </ul>
         <dl class="totals">
             <div><dt>Ürünler</dt><dd><?= e(money((float) $o['subtotal'])) ?></dd></div>

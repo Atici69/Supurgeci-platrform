@@ -118,7 +118,7 @@ final class Orders
                     $db->insert('order_items', ['order_id' => $id, 'product_id' => (int) $i['product']['id'], 'variant_id' => (int) ($i['variant']['id'] ?? 0),
                         'sku' => (string) $i['sku'], 'name' => (string) $i['name'], 'variant_label' => (string) $i['variant_label'], 'unit_price' => $i['price'],
                         'qty' => $i['qty'], 'vat_rate' => $i['vat_rate'], 'line_total' => $i['line'], 'image' => (string) $i['image'],
-                        'unit_cost' => (float) ($i['product']['cost'] ?? 0)]);
+                        'unit_cost' => (float) ($i['product']['cost'] ?? 0)] + (!empty($i['custom']) ? ['custom' => (string) json_encode($i['custom'], JSON_UNESCAPED_UNICODE)] : []));
                     $catalog->adjustStock((int) $i['product']['id'], -$i['qty'], ((int) ($i['variant']['id'] ?? 0)) ?: null, "Sipariş $number");
                     $db->query('UPDATE products SET sold_count = sold_count + ? WHERE id = ?', [$i['qty'], (int) $i['product']['id']]);
                 }

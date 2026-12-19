@@ -78,7 +78,8 @@ $extraTabs = (array) app()->events()->filter('storefront.product_tabs', [], ['pr
                 <?php if ($inStock && ($d = setting('store.dispatch_text'))): ?><span class="muted" style="margin-left:12px;font-size:13.5px"><?= ic('truck', 16) ?> <?= e($d) ?></span><?php endif; ?>
             </div>
 
-            <form method="post" action="<?= e(url('/sepet/ekle')) ?>" id="buy-form">
+            <?php $formFields = (array) app()->events()->filter('storefront.product_form_fields', [], ['product' => $p]); ?>
+            <form method="post" action="<?= e(url('/sepet/ekle')) ?>" id="buy-form" <?= $formFields ? 'enctype="multipart/form-data"' : '' ?>>
                 <?= csrf_field() ?>
                 <input type="hidden" name="product_id" value="<?= (int) $p['id'] ?>">
                 <input type="hidden" name="variant_id" value="">
@@ -94,6 +95,7 @@ $extraTabs = (array) app()->events()->filter('storefront.product_tabs', [], ['pr
                 <?php endforeach; ?>
                 <?php if ($variants): ?><script type="application/json" id="variant-data"><?= json_encode($variantJson, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?></script><?php endif; ?>
 
+                <?= implode('', $formFields) ?>
                 <div class="buy">
                     <div class="qty"><button type="button" data-step="-" aria-label="Azalt">−</button><input name="qty" value="1" inputmode="numeric" aria-label="Adet"><button type="button" data-step="+" aria-label="Artır">+</button></div>
                     <button class="btn btn-primary btn-lg" type="submit" <?= $inStock ? '' : 'disabled' ?>><?= ic('cart', 20) ?> Sepete ekle</button>

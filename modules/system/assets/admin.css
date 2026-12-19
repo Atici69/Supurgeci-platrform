@@ -109,3 +109,4 @@ progress{width:90px;height:8px}
 .inline-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}.inline-form input{width:auto}.btn-sm{padding:3px 8px;font-size:12px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:8px 0 14px}
 .text-ok{color:#15803d}
+.stat.is-on{border-color:var(--blue);box-shadow:0 0 0 2px rgba(10,162,216,.15)}

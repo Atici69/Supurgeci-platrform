@@ -278,7 +278,7 @@ final class Growth
     /** Son 12 ayda teslim edilen siparişlerin toplamına göre seviye. @return array{name: string, min: float, multiplier: float, spent: float, next: array<string, mixed>|null} */
     public function tierFor(int $customerId): array
     {
-        $spent = (float) $this->db()->value("SELECT COALESCE(SUM(grand_total), 0) FROM orders WHERE customer_id = ? AND status IN ('delivered', 'shipped', 'processing') AND created_at >= ?",
+        $spent = (float) $this->db()->value("SELECT COALESCE(SUM(grand_total), 0) FROM orders WHERE customer_id = ? AND status IN ('delivered', 'shipped', 'processing', 'completed') AND created_at >= ?",
             [$customerId, date('Y-m-d H:i:s', time() - 365 * 86400)]);
         $tiers = self::tiers();
         $cur = $tiers[0] ?? ['name' => '', 'min' => 0.0, 'multiplier' => 1.0];

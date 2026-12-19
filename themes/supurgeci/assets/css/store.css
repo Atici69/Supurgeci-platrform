@@ -521,3 +521,11 @@ details.box summary{cursor:pointer}
 .tier p{margin:0 0 6px}
 .aff-stats .box{display:flex;flex-direction:column;gap:4px}.aff-stats b{font-size:22px}
 .code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--sky);padding:2px 8px;border-radius:6px}
+/* müşteri ilişkileri: paylaş, özel alanlar, çerez onayı */
+.share{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.share-btn{font-size:13px;padding:6px 10px;border:1px solid var(--line);border-radius:99px;background:#fff;color:var(--ink-2);cursor:pointer}
+.share-btn:hover{border-color:var(--blue);color:var(--action)}
+.pfields{display:flex;flex-direction:column;gap:8px;margin:10px 0}
+.pfields label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:500}
+.cookie-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:95;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-h);padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;max-width:900px;margin:0 auto}
+.cookie-bar[hidden]{display:none}.cookie-bar p{margin:0;font-size:14px;flex:1 1 320px}

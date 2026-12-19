@@ -16,7 +16,8 @@ $a = $o['shipping']; $b = $o['billing'];
             <table class="table"><thead><tr><th>Ürün</th><th>Stok kodu</th><th class="right">Birim</th><th class="right">Adet</th><th class="right">Tutar</th></tr></thead><tbody>
             <?php foreach ($o['items'] as $i): ?>
                 <tr><td><?php if ($i['product_id']): ?><a href="<?= e(url('/yonetim/urunler/' . $i['product_id'])) ?>"><?= e($i['name']) ?></a><?php else: ?><?= e($i['name']) ?><?php endif; ?>
-                    <?php if ($i['variant_label']): ?><br><span class="muted small"><?= e($i['variant_label']) ?></span><?php endif; ?></td>
+                    <?php if ($i['variant_label']): ?><br><span class="muted small"><?= e($i['variant_label']) ?></span><?php endif; ?>
+                    <?php foreach ((array) json_decode((string) ($i['custom'] ?? ''), true) as $ci => $cf): ?><br><span class="small"><b><?= e((string) ($cf['label'] ?? '')) ?>:</b> <?php if (!empty($cf['file'])): ?><a href="<?= e(url('/yonetim/siparis-dosyasi/' . $i['id'] . '/' . $ci)) ?>"><?= e((string) $cf['value']) ?></a><?php else: ?><?= e((string) ($cf['value'] ?? '')) ?><?php endif; ?></span><?php endforeach; ?></td>
                     <td><code><?= e($i['sku']) ?></code></td><td class="right"><?= e(money((float) $i['unit_price'])) ?></td><td class="right"><?= (int) $i['qty'] ?></td><td class="right"><?= e(money((float) $i['line_total'])) ?></td></tr>
             <?php endforeach; ?>
             </tbody><tfoot>

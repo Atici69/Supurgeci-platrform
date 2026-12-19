@@ -28,6 +28,7 @@ $this->extend('layout', ['title' => $title, 'canonical' => $canonical, 'noindex'
                         <div class="cart-info">
                             <a href="<?= e($p ? Catalog::productUrl($p) : '#') ?>"><strong><?= e($i['name']) ?></strong></a>
                             <?php if ($i['variant_label']): ?><span class="muted small"><?= e($i['variant_label']) ?></span><?php endif; ?>
+                            <?php foreach ((array) ($i['custom'] ?? []) as $cf): ?><span class="muted small"><?= e((string) ($cf['label'] ?? '')) ?>: <?= e((string) ($cf['value'] ?? '')) ?></span><?php endforeach; ?>
                             <?php if ($i['problem']): ?><span class="problem"><?= e($i['problem']) ?></span><?php endif; ?>
                             <span class="muted small">Birim: <?= e(money($i['price'])) ?></span>
                         </div>

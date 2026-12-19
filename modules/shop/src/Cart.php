@@ -61,7 +61,8 @@ final class Cart
      * Ürünü sepete ekle. Varyantlı ürünlerde varyant zorunlu.
      * @return string|null hata mesajı
      */
-    public function add(int $productId, int $variantId, int $qty = 1): ?string
+    /** @param list<array<string, string>> $custom ürün özel alanları (not, dosya); aynı ürün farklı notla ayrı satır olur */
+    public function add(int $productId, int $variantId, int $qty = 1, array $custom = []): ?string
     {
         $qty = max(1, min(99, $qty));
         $p = $this->catalog()->find($productId);
@@ -84,7 +85,16 @@ final class Cart
         }
         $row = $this->row(true);
         $db = $this->app->db();
-        $existing = $db->first('SELECT id, qty FROM cart_items WHERE cart_id = ? AND product_id = ? AND variant_id = ?', [$row['id'], $productId, $variantId]);
+        $hasCustom = $this->customColumn();
+        $customJson = $custom ? (string) json_encode(array_values($custom), JSON_UNESCAPED_UNICODE) : null;
+        if ($custom && !$hasCustom) {
+            $custom = [];
+            $customJson = null;
+        }
+        $existing = $hasCustom
+            ? $db->first('SELECT id, qty FROM cart_items WHERE cart_id = ? AND product_id = ? AND variant_id = ? AND ' . ($customJson === null ? "(custom IS NULL OR custom = '')" : 'custom = ?'),
+                array_merge([$row['id'], $productId, $variantId], $customJson === null ? [] : [$customJson]))
+            : $db->first('SELECT id, qty FROM cart_items WHERE cart_id = ? AND product_id = ? AND variant_id = ?', [$row['id'], $productId, $variantId]);
         $newQty = $qty + (int) ($existing['qty'] ?? 0);
         if (!Catalog::inStock($p, $variant, $newQty)) {
             $have = $variant ? (int) $variant['stock'] : (int) $p['stock'];
@@ -93,7 +103,8 @@ final class Cart
         if ($existing) {
             $db->update('cart_items', ['qty' => $newQty], ['id' => $existing['id']]);
         } else {
-            $db->insert('cart_items', ['cart_id' => $row['id'], 'product_id' => $productId, 'variant_id' => $variantId, 'qty' => $qty, 'created_at' => $db->now()]);
+            $db->insert('cart_items', ['cart_id' => $row['id'], 'product_id' => $productId, 'variant_id' => $variantId, 'qty' => $qty, 'created_at' => $db->now()]
+                + ($customJson !== null ? ['custom' => $customJson] : []));
         }
         $this->touch();
         $this->app->events()->dispatch('cart.added', ['product_id' => $productId, 'variant_id' => $variantId, 'qty' => $qty]);
@@ -125,6 +136,22 @@ final class Cart
         $this->app->db()->update('cart_items', ['qty' => $qty], ['id' => $itemId]);
         $this->touch();
         return null;
+    }
+
+    private ?bool $customCol = null;
+
+    /** Özel alan sütunu (müşteri ilişkileri modülü ekler) var mı? */
+    private function customColumn(): bool
+    {
+        if ($this->customCol === null) {
+            try {
+                $this->app->db()->value('SELECT custom FROM cart_items WHERE 1 = 0');
+                $this->customCol = true;
+            } catch (\Throwable) {
+                $this->customCol = false;
+            }
+        }
+        return $this->customCol;
     }
 
     public function remove(int $itemId): void
@@ -199,6 +226,7 @@ final class Cart
                 'name' => $p['name'] ?? 'Ürün', 'variant_label' => $variant ? ($variant['title'] ?: implode(' / ', array_values((array) $variant['options']))) : '',
                 'sku' => $variant['sku'] ?? ($p['sku'] ?? ''), 'price' => $price, 'line' => round($price * (int) $it['qty'], 2),
                 'vat_rate' => (int) ($p['vat_rate'] ?? 20), 'image' => $p['images'][0]['path'] ?? '', 'problem' => $problem,
+                'custom' => isset($it['custom']) && $it['custom'] !== '' ? (array) json_decode((string) $it['custom'], true) : [],
             ];
         }
         return $out;

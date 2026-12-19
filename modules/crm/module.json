@@ -1,0 +1,8 @@
+{
+    "slug": "crm",
+    "name": "Müşteri ilişkileri",
+    "version": "1.0.0",
+    "description": "Müşteri segmentleri (yeni, sadık, en çok harcayan, kaybedilmek üzere, kayıp, hiç sipariş vermeyen), toplu e-posta ve SMS kampanyaları (yalnızca ileti izni olanlara), kurye paneli, ürün özel alanları (not ve dosya), Google Analytics 4 / Google Ads / Meta / TikTok ölçüm kodları (çerez onayıyla), ürün paylaş butonları.",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0", "shop": ">=1.0.0", "storefront": ">=1.0.0" } },
+    "permissions": { "crm.manage": "Segmentleri ve toplu iletileri yönet", "crm.couriers": "Kuryeleri yönet ve sipariş ata" }
+}
