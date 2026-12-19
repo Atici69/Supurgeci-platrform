@@ -34,7 +34,7 @@ abstract class TestCase
         $cfg = new Config([
             'app' => ['url' => 'http://test.local', 'key' => str_repeat('k', 64), 'debug' => true],
             'db' => self::testDb(),
-            'paths' => ['cache' => $this->tmp . '/cache'],   // her test kendi önbelleğini kullanır
+            'paths' => ['cache' => $this->tmp . '/cache', 'imports' => $this->tmp . '/imports'],   // her test kendi önbelleğini kullanır
         ]);
         $app = new App($cfg, new Session(false));
         Installer::install($app, 'admin@test.local', 'cok-gizli-sifre-123', 'Test Yönetici', 'Test Mağaza', $modules);

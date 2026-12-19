@@ -31,7 +31,7 @@ return [
             $t->string('status', 12)->default('queued');   // queued | running | done | failed | cancelled
             $t->string('trigger', 12)->default('manual');  // manual | schedule | api
             $t->integer('total');
-            $t->integer('cursor');                         // işlenen ürün sayısı (kaldığı yer)
+            $t->integer('processed');                         // işlenen ürün sayısı (kaldığı yer)
             $t->integer('created');
             $t->integer('updated');
             $t->integer('unchanged');

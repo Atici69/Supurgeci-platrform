@@ -103,7 +103,15 @@ final class XmlSource implements Source
         $stack = [];
         $i = 0;
         $yielded = 0;
-        while (@$r->read()) {
+        $advance = true;
+        while (true) {
+            if ($advance && !@$r->read()) {
+                break;
+            }
+            $advance = true;
+            if ($r->nodeType === \XMLReader::NONE) {
+                break;
+            }
             if ($r->nodeType === \XMLReader::END_ELEMENT) {
                 array_pop($stack);
                 continue;
@@ -118,22 +126,11 @@ final class XmlSource implements Source
                         break;
                     }
                 }
-                // düğümün içine girmeden atla
-                if (!$r->isEmptyElement) {
-                    $r->next();
-                    // next() sonrası okuyucu kardeş düğümde; yığını değiştirmeden döngüye devam et
-                    while ($r->nodeType !== \XMLReader::NONE) {
-                        if ($r->nodeType === \XMLReader::ELEMENT) {
-                            continue 2;
-                        }
-                        if ($r->nodeType === \XMLReader::END_ELEMENT) {
-                            array_pop($stack);
-                        }
-                        if (!@$r->read()) {
-                            break 2;
-                        }
-                    }
+                // düğümün içine girmeden kardeşine geç; okuyucu zaten bir sonraki düğümde olduğundan tekrar read() yapılmaz
+                if (!$r->next()) {
+                    break;
                 }
+                $advance = false;
                 continue;
             }
             if (!$r->isEmptyElement) {
