@@ -1,0 +1,8 @@
+{
+    "slug": "profit",
+    "name": "Kâr-zarar raporu",
+    "version": "1.0.0",
+    "description": "Sipariş başına net kâr: KDV hariç satış, sipariş anındaki alış maliyeti, ödeme komisyonu, kargo ve paketleme gideri. Günlük/aylık, ürün, marka ve kategori bazında rapor, maliyeti girilmemiş ürün uyarısı ve CSV çıktısı. Pazaryeri komisyonları için 'profit.order_costs' kancası.",
+    "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0", "catalog": ">=1.0.0" } },
+    "permissions": { "profit.view": "Kâr-zarar raporunu görüntüle" }
+}
