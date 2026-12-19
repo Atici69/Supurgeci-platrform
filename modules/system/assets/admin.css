@@ -199,3 +199,7 @@ body.adm{background:linear-gradient(180deg,#eef4ff 0,#f5f7fb 340px) no-repeat,va
 .adm-group[open] .adm-group-items{animation:adm-rise .25s var(--ease) both}
 .adm-group-items a{padding:7px 10px;font-size:13.5px}
 .adm-group-items a.is-active::before{left:-15px}
+/* banka sanal POS kartları (katlanır) */
+details.bank-card>summary{cursor:pointer;list-style:none}
+details.bank-card>summary::-webkit-details-marker{display:none}
+details.bank-card:not([open])>summary{margin-bottom:0}

@@ -63,6 +63,7 @@ Sırayla:
 1. **Sistem › Ayarlar:** mağaza adı, telefon, WhatsApp, e-posta, adres, ücretsiz kargo sınırı, kargoya veriliş süresi.
 2. **Sistem › Ayarlar › E-posta:** Natro'da oluşturduğunuz e-posta hesabının SMTP bilgileri (ör. `mail.supurgeci.com.tr`, 587). Gönderim yöntemini **SMTP** seçin; ilk test siparişinde e-postaların geldiğini kontrol edin.
 3. **Ödeme:** PayTR ve iyzico API bilgileri. Önce **test modunda** bir sipariş verip ödemeyi deneyin, sonra canlı moda alın.
+   Bankayla doğrudan sanal POS anlaşmanız varsa **Entegrasyonlar › Banka sanal POS** ekranından bankanın bilgilerini girin. Bankanın panelinde başarılı ve hatalı dönüş adresi olarak `https://alanadiniz/odeme/sonuc/bank_akbank` gibi (sonunda banka kodu) adres tanımlanır. Akbank, İş Bankası, Halkbank, Ziraat, TEB ve Garanti hazır; Yapı Kredi, Kuveyt Türk, Vakıfbank, Denizbank ve QNB'de bilgiler saklanır, bağlantı bankanın teknik belgesiyle tamamlanır. Her bankayı önce test modunda bankanın test kartıyla deneyin.
 4. **Kargo entegrasyonu:** Aras, Yurtiçi, PTT, MNG, DHL. API anlaşması yoksa takip numarasını sipariş ekranından girersiniz; müşteriye e-posta yine kendiliğinden gider.
 5. **Vitrin › Sayfalar ve SSS:** KVKK aydınlatma metni, mesafeli satış sözleşmesi, ön bilgilendirme formu, iade ve değişim koşulları. Hukuki metinleri kendi bilgilerinizle güncelleyin.
 6. **ETBİS:** ETBİS'e kayıt olunca verilen doğrulama kodunu Ayarlar'daki alana yapıştırın; logo sayfanın altında görünür.

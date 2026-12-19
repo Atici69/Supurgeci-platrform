@@ -1,0 +1,8 @@
+{
+    "slug": "bankpos",
+    "name": "Banka sanal POS",
+    "version": "1.0.0",
+    "description": "Bankaların kendi sanal POS'ları ile 3D Secure kartlı ve taksitli ödeme (3D Pay Hosting: kart bilgisi bankanın sayfasında girilir, bizim sunucuya gelmez). NestPay altyapısı (Akbank, İş Bankası, Halkbank, Ziraat Bankası, TEB) ve Garanti BBVA hazır; Yapı Kredi, Kuveyt Türk, Vakıfbank, Denizbank ve QNB için bilgiler saklanır, bağlantı bankanın teknik belgesiyle tamamlanır.",
+    "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0" } },
+    "permissions": { "bankpos.manage": "Banka sanal POS ayarlarını yönet" }
+}

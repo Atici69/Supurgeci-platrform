@@ -4,6 +4,7 @@ $current = '/' . trim((string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/
 $basePath = rtrim((string) parse_url(url('/'), PHP_URL_PATH), '/');
 $current = $basePath !== '' && str_starts_with($current, $basePath) ? substr($current, strlen($basePath)) ?: '/' : $current;
 $icons = [
+    'card' => 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M7 15h3',
     'home' => 'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
     'box' => 'M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8',
     'tag' => 'M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01',

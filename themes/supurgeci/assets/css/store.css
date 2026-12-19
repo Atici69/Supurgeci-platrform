@@ -552,3 +552,8 @@ details.box summary{cursor:pointer}
 .bb-flow li.is-done{background:var(--sky);color:var(--action);border-color:var(--sky-2)}.bb-flow li.is-now{background:var(--action);color:#fff;border-color:var(--action)}
 .bb-answer{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0 6px}
 @media (max-width:900px){.bb-grid{grid-template-columns:1fr}.bb-side{position:static}.bb-steps{grid-template-columns:1fr 1fr}.bb-conditions,.bb-options{grid-template-columns:1fr}}
+/* banka sanal POS: taksit seçimi */
+.bank-pay{padding:18px}
+.bank-pay-options{display:grid;gap:10px;margin:12px 0}
+.bank-pay-form{margin:0}
+.btn-block{display:block;width:100%;text-align:left}

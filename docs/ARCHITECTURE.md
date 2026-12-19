@@ -116,6 +116,7 @@ Bütün olay adlarının listesi: `grep -rhoE "(dispatch|filter)\('[a-z_.]+'" co
 Her sağlayıcı küçük bir arayüzü uygular ve ilgili filtreyle kaydedilir; panelde API alanları ve **Aktif** düğmesi kendiliğinden görünür.
 
 - Ödeme: `Sp\Modules\Shop\Payment\Gateway` → `shop.payment_gateways`
+- Banka sanal POS: `Sp\Modules\Bankpos\Gateways\BankGateway` (ödeme yöntemi kodu `bank_{banka}`, ayarlar `pay.bank.{banka}.*`); yeni banka `Banks::all()` listesine eklenir. NestPay ve Garanti 3D Pay Hosting kullanır: kart bankanın sayfasında girilir, dönüş `/odeme/sonuc/bank_{banka}` adresine imzalı POST olarak gelir ve imza tutmazsa sipariş değişmez.
 - Kargo: `Sp\Modules\Shipping\Provider` → `shipping.providers`
 - E-fatura: `Sp\Modules\Invoice\Provider` → `invoice.providers`
 - Pazaryeri: `Sp\Modules\Marketplace\Connector` → `marketplace.connectors`
