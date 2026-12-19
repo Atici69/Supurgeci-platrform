@@ -12,6 +12,7 @@
         "system.modules": "Modülleri yönet",
         "system.integrations": "API anahtarları ve webhook'ları yönet",
         "system.logs": "Sistem kayıtlarını ve işleri görüntüle",
-        "system.seo": "Yönlendirmeleri yönet"
+        "system.seo": "Yönlendirmeleri yönet",
+        "system.backups": "Veritabanı yedeklerini al ve indir"
     }
 }

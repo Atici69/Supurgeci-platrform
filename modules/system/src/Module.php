@@ -26,6 +26,19 @@ final class Module extends BaseModule
             return Response::redirect(url((string) $row['target']), (int) $row['status'] ?: 301);
         });
 
+        // Otomatik veritabanı yedeği (varsayılan her gün, son 14 yedek saklanır)
+        $app->scheduler()->every('system.backup', 60, function () use ($app) {
+            $hours = (int) setting('backup.every_hours', '24');
+            if ($hours <= 0) {
+                return;
+            }
+            $b = new \Sp\Core\Support\Backup($app);
+            $last = $b->list()[0]['time'] ?? 0;
+            if ($last < time() - $hours * 3600 + 300) {
+                $b->create(max(1, (int) setting('backup.keep', '14')));
+            }
+        });
+
         // Bakım: eski iş ve kayıtları temizle
         $app->scheduler()->every('system.cleanup', 24 * 60, function () use ($app) {
             $app->db()->query("DELETE FROM jobs WHERE status = 'done' AND finished_at < ?", [date('Y-m-d H:i:s', time() - 14 * 86400)]);
@@ -84,6 +97,14 @@ final class Module extends BaseModule
                 $r->get('/islem-gecmisi', [SystemController::class, 'activity'])->name('admin.activity');
             });
 
+            $r->group('/yedekler', ['perm:system.backups'], function (Router $r) {
+                $r->get('/', [BackupController::class, 'index'])->name('admin.backups');
+                $r->post('/', [BackupController::class, 'create'])->middleware('throttle:6,300');
+                $r->post('/ayarlar', [BackupController::class, 'settings']);
+                $r->get('/indir/{name}', [BackupController::class, 'download']);
+                $r->post('/sil/{name}', [BackupController::class, 'delete']);
+            });
+
             $r->group('/yonlendirmeler', ['perm:system.seo'], function (Router $r) {
                 $r->get('/', [SystemController::class, 'redirects'])->name('admin.redirects');
                 $r->post('/', [SystemController::class, 'saveRedirect']);
@@ -112,6 +133,7 @@ final class Module extends BaseModule
             ['label' => 'Ayarlar', 'url' => '/yonetim/ayarlar', 'icon' => 'settings', 'permission' => 'system.settings', 'order' => 920, 'group' => 'Sistem'],
             ['label' => 'API ve webhook', 'url' => '/yonetim/entegrasyonlar', 'icon' => 'plug', 'permission' => 'system.integrations', 'order' => 930, 'group' => 'Sistem'],
             ['label' => 'Yönlendirmeler', 'url' => '/yonetim/yonlendirmeler', 'icon' => 'redirect', 'permission' => 'system.seo', 'order' => 940, 'group' => 'Sistem'],
+            ['label' => 'Yedekler', 'url' => '/yonetim/yedekler', 'icon' => 'upload', 'permission' => 'system.backups', 'order' => 945, 'group' => 'Sistem'],
             ['label' => 'Sistem durumu', 'url' => '/yonetim/sistem', 'icon' => 'activity', 'permission' => 'system.logs', 'order' => 950, 'group' => 'Sistem'],
         ];
     }

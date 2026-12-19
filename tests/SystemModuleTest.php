@@ -113,4 +113,25 @@ final class SystemModuleTest extends TestCase
         $app = $this->installedApp();
         $this->assertThrows(fn() => $app->modules()->disable('system', $app));
     }
+
+    public function testDatabaseBackup(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog']);
+        $app->container->get('catalog')->save(['name' => "Yedek Deneme 'tırnaklı' ürün", 'price' => 10]);
+        $this->loginAsAdmin();
+        $this->assertSame(200, $this->request('GET', '/yonetim/yedekler')->status);
+        $this->assertSame(302, $this->request('POST', '/yonetim/yedekler')->status);
+        $b = new \Sp\Core\Support\Backup($app);
+        $list = $b->list();
+        $this->assertSame(1, count($list));
+        $sql = (string) gzdecode((string) file_get_contents((string) $b->path($list[0]['name'])));
+        $this->assertContains('CREATE TABLE', $sql);
+        $this->assertContains('Yedek Deneme', $sql);
+        $dl = $this->request('GET', '/yonetim/yedekler/indir/' . $list[0]['name']);
+        $this->assertSame(200, $dl->status);
+        $this->assertSame(null, $b->path('../config/config.php'), 'klasör dışına çıkılamaz');
+        $this->request('POST', '/yonetim/yedekler/sil/' . $list[0]['name']);
+        $this->assertSame(0, count($b->list()));
+        foreach (glob($b->dir() . '/*') ?: [] as $f) { @unlink($f); }
+    }
 }
