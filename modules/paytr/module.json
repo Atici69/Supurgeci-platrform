@@ -1,0 +1,8 @@
+{
+    "slug": "paytr",
+    "name": "PayTR ile ödeme",
+    "version": "1.0.0",
+    "description": "PayTR iFrame API ile 3D Secure kartlı ve taksitli ödeme. Ödeme sonucu PayTR'nin imzalı bildirimiyle (Bildirim URL) onaylanır.",
+    "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0" } },
+    "permissions": {}
+}

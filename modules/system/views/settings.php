@@ -4,6 +4,7 @@
     <?php foreach ($sections as $s): ?>
         <section class="card">
             <h2><?= e($s['title']) ?></h2>
+            <?php if (!empty($s['help'])): ?><p class="help"><?= e($s['help']) ?></p><?php endif; ?>
             <div class="grid-2">
             <?php foreach ($s['fields'] as $f):
                 $name = str_replace('.', '__', $f['key']);

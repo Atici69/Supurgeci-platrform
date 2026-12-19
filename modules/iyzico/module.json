@@ -1,0 +1,8 @@
+{
+    "slug": "iyzico",
+    "name": "iyzico ile ödeme",
+    "version": "1.0.0",
+    "description": "iyzico Ortak Ödeme Sayfası (Checkout Form) ile 3D Secure kartlı ve taksitli ödeme. Sonuç iyzico'dan sunucu tarafında sorgulanarak doğrulanır.",
+    "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0" } },
+    "permissions": {}
+}

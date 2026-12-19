@@ -24,6 +24,7 @@ $reasons = ['Robotuma uymadı', 'Yanlış ürün geldi', 'Hasarlı / kusurlu gel
 
     <?php if ($canRetry): ?>
         <section class="box notice">
+            <?php if (($payResult ?? '') === 'kontrol' && $o['payment_status'] !== 'failed'): ?><p><strong>Ödemeniz bankadan onaylanıyor.</strong> Birkaç saniye içinde bu sayfa yenilenecek; olmazsa sayfayı kendiniz yenileyebilirsiniz.</p><script>setTimeout(() => { if (!/[?&]r=\d/.test(location.search)) location.replace(location.href + '&r=1'); }, 5000);</script><?php endif; ?>
             <p><?= $o['payment_status'] === 'failed' ? 'Ödemeniz tamamlanamadı.' : 'Ödemeniz henüz tamamlanmadı.' ?> Siparişiniz <?= (int) setting('shop.unpaid_cancel_hours', '2') ?> saat boyunca sizin için ayrıldı.</p>
             <a class="btn btn-primary" href="<?= e(url('/siparis/' . $o['track_token'] . '/ode')) ?>"><?= ic('lock', 18) ?> Ödemeyi tamamla</a>
         </section>

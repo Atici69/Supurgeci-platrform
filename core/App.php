@@ -52,6 +52,7 @@ final class App
         $c->set('auth', fn(Container $c) => new Auth($c->get('db'), $c->get('session')));
         $c->set('logger', fn() => new Logger($this->path('storage/logs')));
         $c->set('cache', fn() => new Cache((string) ($config->get('paths.cache') ?: $this->path('storage/cache'))));
+        $c->set('http', fn() => new \Sp\Core\Http\Client());
         $c->set('mailer', fn(Container $c) => new \Sp\Core\Mail\Mailer($c->get('settings'), $c->get('logger')));
         $c->set('queue', fn(Container $c) => new Queue($c->get('db')));
         $c->set('scheduler', fn(Container $c) => new Scheduler($c->get('db')));
@@ -85,6 +86,7 @@ final class App
     public function queue(): Queue { return $this->container->get('queue'); }
     public function scheduler(): Scheduler { return $this->container->get('scheduler'); }
     public function mailer(): \Sp\Core\Mail\Mailer { return $this->container->get('mailer'); }
+    public function http(): \Sp\Core\Http\Client { return $this->container->get('http'); }
 
     public function installed(): bool
     {
