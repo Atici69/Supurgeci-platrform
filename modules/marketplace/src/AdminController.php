@@ -37,9 +37,15 @@ final class AdminController extends BaseAdmin
             return $this->redirect('/yonetim/pazaryeri', 'Pazaryeri bulunamadı.', 'error');
         }
         $db = $this->app->db();
-        $filter = in_array($r->str('durum'), ['error', 'linked', 'synced'], true) ? $r->str('durum') : '';
-        $listings = $db->all('SELECT l.*, p.name, p.sku, p.price, p.stock FROM mp_listings l JOIN products p ON p.id = l.product_id WHERE l.channel = ?'
-            . ($filter ? ' AND l.status = ?' : '') . ' ORDER BY l.status = \'error\' DESC, l.id DESC LIMIT 300', $filter ? [$code, $filter] : [$code]);
+        $filter = in_array($r->str('durum'), ['error', 'linked', 'synced', 'buybox'], true) ? $r->str('durum') : '';
+        $cond = match ($filter) { '' => '', 'buybox' => ' AND l.buybox_order > 1', default => ' AND l.status = ?' };
+        $listings = $db->all('SELECT l.*, p.name, p.sku, p.price, p.stock, p.cost, p.vat_rate FROM mp_listings l JOIN products p ON p.id = l.product_id WHERE l.channel = ?'
+            . $cond . ' ORDER BY l.status = \'error\' DESC, l.buybox_order > 1 DESC, l.id DESC LIMIT 300', $filter && $filter !== 'buybox' ? [$code, $filter] : [$code]);
+        $bb = $this->app->container->get('buybox');
+        foreach ($listings as &$l) {
+            $l['floor'] = $bb->floor($code, $l);
+        }
+        unset($l);
         return $this->page('marketplace::admin/show', $c->label(), [
             'c' => $c, 'code' => $code, 'config' => $this->mp()->config($code), 'active' => $this->mp()->active($code), 'rules' => $this->mp()->rules($code),
             'listings' => $listings, 'filter' => $filter,
@@ -47,6 +53,7 @@ final class AdminController extends BaseAdmin
             'logs' => $db->all('SELECT * FROM mp_logs WHERE channel = ? ORDER BY id DESC LIMIT 15', [$code]),
             'orders' => $db->all('SELECT m.*, o.number, o.grand_total, o.status FROM mp_orders m LEFT JOIN orders o ON o.id = m.order_id WHERE m.channel = ? ORDER BY m.id DESC LIMIT 15', [$code]),
             'importerOn' => $this->app->container->has('importer'),
+            'bb' => $bb->settings($code), 'bbCapable' => $c instanceof BuyboxCapable,
         ]);
     }
 
@@ -146,5 +153,38 @@ final class AdminController extends BaseAdmin
             return $this->redirect('/yonetim/aktarim/' . $id, 'Ürünler okunamadı: ' . $e->getMessage(), 'error');
         }
         return $this->redirect('/yonetim/aktarim/' . $id, 'Mağazanızdaki ürünler okundu ve alanlar eşleştirildi. Önizlemeyi kontrol edip "Aktarımı başlat"a basın.');
+    }
+
+    public function buybox(Request $r): Response
+    {
+        $code = (string) $r->param('code');
+        $s = $this->app->settings();
+        $s->set("mp.$code.buybox", $r->input('enabled') ? '1' : '0');
+        $s->set("mp.$code.buybox_auto", $r->input('auto') ? '1' : '0');
+        $s->set("mp.$code.buybox_min_margin", (string) max(0, (float) str_replace(',', '.', $r->str('min_margin'))));
+        $s->set("mp.$code.buybox_step", (string) max(0.01, (float) str_replace(',', '.', $r->str('step'))));
+        if (!$r->input('auto')) {
+            // otomatik fiyat kapanınca normal fiyata dön
+            $this->app->db()->query('UPDATE mp_listings SET override_price = 0, dirty = 1 WHERE channel = ? AND override_price > 0', [$code]);
+        }
+        if ($r->input('run')) {
+            $res = $this->app->container->get('buybox')->run($code);
+            return $this->redirect('/yonetim/pazaryeri/' . $code, sprintf('Buybox: %d ürün kontrol edildi, %d bizde, %d başkasında, %d fiyat değişti.', $res['checked'], $res['won'], $res['lost'], $res['changed']));
+        }
+        return $this->redirect('/yonetim/pazaryeri/' . $code, 'Buybox ayarları kaydedildi.');
+    }
+
+    /** Tek ürün: otomatik fiyat ve elle en düşük fiyat */
+    public function listing(Request $r): Response
+    {
+        $code = (string) $r->param('code');
+        $min = (float) str_replace(',', '.', $r->str('min_price'));
+        $auto = $r->input('auto_price') ? 1 : 0;
+        $upd = ['auto_price' => $auto, 'min_price' => max(0, $min)];
+        if (!$auto) {
+            $upd += ['override_price' => 0, 'dirty' => 1];
+        }
+        $this->app->db()->update('mp_listings', $upd, ['id' => (int) $r->param('id'), 'channel' => $code]);
+        return $this->redirect('/yonetim/pazaryeri/' . $code . ($r->str('durum') !== '' ? '?durum=' . rawurlencode($r->str('durum')) : ''), 'Ürün buybox ayarı kaydedildi.');
     }
 }

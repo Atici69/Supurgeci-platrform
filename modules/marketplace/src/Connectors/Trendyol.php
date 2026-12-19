@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Sp\Modules\Marketplace\Connectors;
 
 use Sp\Core\App;
+use Sp\Modules\Marketplace\BuyboxCapable;
 use Sp\Modules\Marketplace\Connector;
 
 /**
@@ -15,7 +16,7 @@ use Sp\Modules\Marketplace\Connector;
  * Ürünü Trendyol'da açma (V2 ürün oluşturma) kategori özellikleri gerektirdiği için şimdilik Trendyol satıcı panelinden yapılır;
  * barkodu sitedeki ürünle aynı olan ürünler kendiliğinden eşleşir.
  */
-final class Trendyol implements Connector
+final class Trendyol implements Connector, BuyboxCapable
 {
     public function __construct(private App $app)
     {
@@ -32,6 +33,7 @@ final class Trendyol implements Connector
             ['key' => 'seller_id', 'label' => 'Satıcı ID (Cari ID)', 'type' => 'text'],
             ['key' => 'api_key', 'label' => 'API Key', 'type' => 'text'],
             ['key' => 'api_secret', 'label' => 'API Secret', 'type' => 'secret'],
+            ['key' => 'storefront', 'label' => 'Mağaza ülke kodu (buybox için)', 'type' => 'text', 'help' => 'Varsayılan: TR'],
             ['key' => 'stage', 'label' => 'Test ortamı (stage)', 'type' => 'bool'],
         ];
     }
@@ -42,14 +44,14 @@ final class Trendyol implements Connector
     }
 
     /** @return array{status: int, body: string, json: mixed} */
-    private function call(array $c, string $method, string $path, ?array $json = null): array
+    private function call(array $c, string $method, string $path, ?array $json = null, array $extra = []): array
     {
         $seller = preg_replace('/\D/', '', (string) ($c['seller_id'] ?? ''));
         $headers = [
             'Authorization' => 'Basic ' . base64_encode(($c['api_key'] ?? '') . ':' . ($c['api_secret'] ?? '')),
             'User-Agent' => $seller . ' - SelfIntegration',
             'Accept' => 'application/json',
-        ];
+        ] + $extra;
         $url = $this->base($c) . str_replace('{id}', (string) $seller, $path);
         $body = '';
         if ($json !== null) {
@@ -189,5 +191,21 @@ final class Trendyol implements Connector
             $next = (string) ((int) $page + 1);
         }
         return ['ok' => true, 'items' => $items, 'next' => $next];
+    }
+
+    /** POST .../products/buybox-information (en fazla 10 barkod, storeFrontCode başlığı zorunlu) */
+    public function buybox(array $config, array $barcodes): array
+    {
+        $r = $this->call($config, 'POST', '/integration/product/sellers/{id}/products/buybox-information', ['barcodes' => array_values(array_slice($barcodes, 0, 10))],
+            ['storeFrontCode' => strtoupper(trim((string) ($config['storefront'] ?? '')) ?: 'TR')]);
+        if ($r['status'] !== 200) {
+            throw new \RuntimeException($this->error($r));
+        }
+        $out = [];
+        foreach ((array) ($r['json']['buyboxInfo'] ?? []) as $b) {
+            $out[(string) ($b['barcode'] ?? '')] = ['order' => (int) ($b['buyboxOrder'] ?? 0), 'price' => (float) ($b['buyboxPrice'] ?? 0),
+                'second' => (float) ($b['secondBuyboxPrice'] ?? 0), 'multiple' => !empty($b['hasMultipleSeller'])];
+        }
+        return $out;
     }
 }

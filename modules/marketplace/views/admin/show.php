@@ -1,4 +1,4 @@
-<?php /** @var \Sp\Modules\Marketplace\Connector $c @var string $code @var array $config @var bool $active @var array $rules @var array $listings @var string $filter @var int $noBarcode @var array $logs @var array $orders @var bool $importerOn */
+<?php /** @var \Sp\Modules\Marketplace\Connector $c @var string $code @var array $config @var bool $active @var array $rules @var array $listings @var string $filter @var int $noBarcode @var array $logs @var array $orders @var bool $importerOn @var array $bb @var bool $bbCapable */
 $st = ['linked' => 'Gönderilmedi', 'synced' => 'Güncel', 'error' => 'Hata']; ?>
 <div class="toolbar">
     <a class="btn btn-ghost" href="<?= e(url('/yonetim/pazaryeri')) ?>">‹ Pazaryerleri</a>
@@ -12,15 +12,29 @@ $st = ['linked' => 'Gönderilmedi', 'synced' => 'Güncel', 'error' => 'Hata']; ?
 <div class="layout-2">
 <div>
     <section class="card">
-        <div class="card-head"><h2>Bağlı ürünler</h2><span class="small"><a href="?">Tümü</a> · <a href="?durum=error">Hatalı</a> · <a href="?durum=linked">Gönderilmedi</a></span></div>
+        <div class="card-head"><h2>Bağlı ürünler</h2><span class="small"><a href="?">Tümü</a> · <a href="?durum=error">Hatalı</a> · <a href="?durum=linked">Gönderilmedi</a><?= $bbCapable ? ' · <a href="?durum=buybox">Buybox başkasında</a>' : '' ?></span></div>
         <?php if ($noBarcode): ?><p class="small text-danger"><?= $noBarcode ?> aktif ürünün barkodu yok; pazaryerleri barkodla eşleştirdiği için bu ürünler bağlanamaz.</p><?php endif; ?>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Ürün</th><th>Barkod</th><th class="right">Site fiyatı</th><th class="right">Gönderilen</th><th class="right">Stok</th><th>Durum</th><th></th></tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Ürün</th><th>Barkod</th><th class="right">Site fiyatı</th><th class="right">Gönderilen</th><th class="right">Stok</th><th>Durum</th><?php if ($bbCapable && $bb['enabled']): ?><th>Buybox</th><?php endif; ?><th></th></tr></thead><tbody>
         <?php foreach ($listings as $l): ?>
             <tr><td><a href="<?= e(url('/yonetim/urunler/' . $l['product_id'])) ?>"><?= e($l['name']) ?></a></td><td class="small"><?= e($l['barcode']) ?></td>
                 <td class="right"><?= e(money((float) $l['price'])) ?></td><td class="right"><?= (float) $l['last_price'] > 0 ? e(money((float) $l['last_price'])) : '—' ?></td>
                 <td class="right"><?= (int) $l['last_stock'] ?></td>
                 <td class="small"><?= e($st[$l['status']] ?? $l['status']) ?><?= $l['dirty'] && $l['status'] !== 'linked' ? ' <span class="muted">(bekliyor)</span>' : '' ?>
                     <?= $l['status'] === 'error' ? '<div class="text-danger">' . e(mb_substr((string) $l['error'], 0, 160)) . '</div>' : '' ?></td>
+                <?php if ($bbCapable && $bb['enabled']): ?>
+                <td class="small" style="min-width:210px">
+                    <?php if ((int) $l['buybox_order'] === 1): ?><span class="badge badge-ok">Bizde</span>
+                    <?php elseif ((int) $l['buybox_order'] > 1): ?><span class="badge badge-err"><?= (int) $l['buybox_order'] ?>. sıradayız</span> <?= e(money((float) $l['buybox_price'])) ?>
+                    <?php else: ?><span class="muted">Kontrol edilmedi</span><?php endif; ?>
+                    <?= (float) $l['override_price'] > 0 ? '<div>Otomatik fiyat: <strong>' . e(money((float) $l['override_price'])) . '</strong></div>' : '' ?>
+                    <form class="inline-form" method="post" action="<?= e(url('/yonetim/pazaryeri/' . $code . '/listeleme/' . $l['id'])) ?>">
+                        <?= csrf_field() ?><input type="hidden" name="durum" value="<?= e($filter) ?>">
+                        <label class="check"><input type="checkbox" name="auto_price" value="1" <?= $l['auto_price'] ? 'checked' : '' ?>> Otomatik</label>
+                        <input name="min_price" value="<?= (float) $l['min_price'] > 0 ? e((string) $l['min_price']) : '' ?>" placeholder="taban <?= $l['floor'] > 0 ? e(number_format((float) $l['floor'], 2, ',', '.')) : 'maliyet yok' ?>" size="9" inputmode="decimal">
+                        <button class="btn btn-sm">Kaydet</button>
+                    </form>
+                </td>
+                <?php endif; ?>
                 <td><form method="post" action="<?= e(url('/yonetim/pazaryeri/' . $code . '/cikar/' . $l['id'])) ?>"><?= csrf_field() ?><button class="btn btn-ghost btn-sm" title="Bağlantıyı kaldır">×</button></form></td></tr>
         <?php endforeach; ?>
         <?php if (!$listings): ?><tr><td colspan="7" class="muted">Henüz bağlı ürün yok. "Barkodlu ürünleri bağla" ile başlayın.</td></tr><?php endif; ?>
@@ -60,6 +74,23 @@ $st = ['linked' => 'Gönderilmedi', 'synced' => 'Güncel', 'error' => 'Hata']; ?
                 <button class="btn" formaction="<?= e(url('/yonetim/pazaryeri/' . $code . '/dene')) ?>">Bağlantıyı dene</button></div>
         </form>
     </section>
+    <?php if ($bbCapable): ?>
+    <section class="card">
+        <h2>Buybox</h2>
+        <form class="form" method="post" action="<?= e(url('/yonetim/pazaryeri/' . $code . '/buybox')) ?>">
+            <?= csrf_field() ?>
+            <label class="check"><input type="checkbox" name="enabled" value="1" <?= $bb['enabled'] ? 'checked' : '' ?>> Buybox durumunu 30 dakikada bir kontrol et</label>
+            <label class="check"><input type="checkbox" name="auto" value="1" <?= $bb['auto'] ? 'checked' : '' ?>> Otomatik fiyatı açık ürünlerde fiyatı ayarla</label>
+            <div class="grid-2">
+                <label>En düşük kâr (%)<input name="min_margin" value="<?= e((string) $bb['min_margin']) ?>" inputmode="decimal"></label>
+                <label>Rakibin altına (TL)<input name="step" value="<?= e((string) $bb['step']) ?>" inputmode="decimal"></label>
+            </div>
+            <p class="help">Fiyat, alış maliyetine KDV, en düşük kâr ve komisyon eklenerek bulunan tabanın altına hiç inmez; normal fiyatınızın üstüne de çıkmaz.
+                Buybox kaybedilince <?= e(setting('mail.admin_to', setting('site.email')) ?: 'yönetici') ?> adresine e-posta gider. Maliyeti girilmemiş ürünlerde yalnızca izleme yapılır.</p>
+            <div class="form-actions"><button class="btn btn-primary">Kaydet</button><button class="btn" name="run" value="1" <?= $active ? '' : 'disabled' ?>>Şimdi kontrol et</button></div>
+        </form>
+    </section>
+    <?php endif; ?>
     <section class="card">
         <h2>Son işlemler</h2>
         <?php foreach ($logs as $lg): ?>

@@ -146,6 +146,10 @@ final class Marketplaces
             $on = (int) $l['p_active'] === 1 && (!$l['variant_id'] || (int) $l['v_active'] === 1);
             $stock = $on ? max(0, $stock - (int) $r['buffer']) : 0;   // pasif ürün pazaryerinde stoksuz görünür
             $pr = $this->price($code, $base, $cmp);
+            if ((float) ($l['override_price'] ?? 0) > 0) {
+                $pr['price'] = (float) $l['override_price'];   // buybox kuralının fiyatı
+                $pr['list_price'] = max($pr['list_price'], $pr['price']);
+            }
             $items[] = ['barcode' => (string) $l['barcode'], 'price' => $pr['price'], 'list_price' => $pr['list_price'], 'stock' => $stock];
             $byBarcode[(string) $l['barcode']] = ['id' => (int) $l['id'], 'price' => $pr['price'], 'stock' => $stock];
         }

@@ -106,3 +106,4 @@ progress{width:90px;height:8px}
 .slider-admin img{width:100%;aspect-ratio:5/2;object-fit:cover;border-radius:8px}.slider-admin.is-muted{opacity:.55}
 .form select[name=add_type]{width:auto;margin:0}
 .text-danger{color:var(--err)}.preview-img{width:44px;height:44px;object-fit:contain;border-radius:6px;background:#f8fafc;border:1px solid var(--line,#e5e7eb)}.map-table td{vertical-align:middle}.map-table select{min-width:220px}.sample{max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.progress{height:10px;background:#eef2f7;border-radius:99px;overflow:hidden}.progress>span{display:block;height:100%;background:var(--blue)}
+.inline-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:4px}.inline-form input{width:auto}.btn-sm{padding:3px 8px;font-size:12px}

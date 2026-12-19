@@ -122,4 +122,64 @@ final class MarketplaceTest extends TestCase
         $this->assertSame(4, (int) $p['stock']);
         $this->assertSame(['https://cdn.dsmcdn.com/ty/1.jpg'], json_decode((string) $app->db()->value("SELECT payload FROM jobs WHERE type = 'importer.images'"), true)['urls']);
     }
+
+    public function testBuyboxFloorUndercutRaiseAndNotify(): void
+    {
+        $bb = ['8690000000017' => ['buyboxOrder' => 2, 'buyboxPrice' => 1100.0, 'secondBuyboxPrice' => 1150.9, 'hasMultipleSeller' => true]];
+        $app = $this->setup2([
+            '/buybox-information' => function ($u, $b) use (&$bb) {
+                $out = [];
+                foreach (json_decode($b, true)['barcodes'] as $code) {
+                    if (isset($bb[$code])) {
+                        $out[] = ['barcode' => $code] + $bb[$code];
+                    }
+                }
+                return ['status' => 200, 'body' => json_encode(['buyboxInfo' => $out])];
+            },
+            '/price-and-inventory' => ['status' => 200, 'body' => '{"batchRequestId":"b-2"}'],
+        ]);
+        $s = $app->settings();
+        foreach (['active' => '1', 'seller_id' => '7', 'markup_percent' => '15', 'rounding' => 'x90', 'commission' => '20', 'buybox' => '1', 'buybox_auto' => '1',
+            'buybox_min_margin' => '10', 'buybox_step' => '1'] as $k => $v) {
+            $s->set('mp.trendyol.' . $k, $v);
+        }
+        $s->set('mail.admin_to', 'yonetici@test.local');
+        $db = $app->db();
+        $pid = $app->container->get('catalog')->save(['name' => 'Fırça', 'barcode' => '8690000000017', 'price' => 1000, 'cost' => 600, 'stock' => 5, 'vat_rate' => 20]);
+        $mp = $app->container->get('marketplaces');
+        $mp->link('trendyol');
+        $db->query('UPDATE mp_listings SET auto_price = 1');
+        $mp->sync('trendyol');
+        $box = $app->container->get('buybox');
+        // taban = 600 × 1,20 × 1,10 ÷ 0,80 = 990 → rakip 1100: 1099'a iner
+        $r = $box->run('trendyol');
+        $this->assertSame(['checked' => 1, 'won' => 0, 'lost' => 1, 'changed' => 1], $r);
+        $l = $db->first('SELECT * FROM mp_listings');
+        $this->assertSame(1099.0, (float) $l['override_price']);
+        $this->assertSame(990.0, $box->floor('trendyol', ['cost' => 600, 'vat_rate' => 20]));
+        $mp->sync('trendyol');
+        $this->assertSame(1099.0, (float) json_decode(end($this->calls)['b'], true)['items'][0]['salePrice']);
+        $mail = end($app->mailer()->sent);
+        $this->assertContains('Buybox kaybedildi', $mail['subject']);
+        $this->assertContains('Fırça', $mail['html']);
+        $sent = count($app->mailer()->sent);
+
+        // rakip tabanın altına indi: kâr için normal fiyata dönülür, tekrar e-posta gitmez
+        $bb['8690000000017']['buyboxPrice'] = 950.0;
+        $box->run('trendyol');
+        $this->assertSame(0.0, (float) $db->value('SELECT override_price FROM mp_listings'));
+        $this->assertSame($sent, count($app->mailer()->sent));
+
+        // buybox bizde, ikinci satıcı 1400: fiyat 1399 değil, normal fiyatın (1150,90) üstüne çıkmaz
+        $bb['8690000000017'] = ['buyboxOrder' => 1, 'buyboxPrice' => 1000.0, 'secondBuyboxPrice' => 1400.0, 'hasMultipleSeller' => true];
+        $db->query('UPDATE mp_listings SET override_price = 1000');
+        $box->run('trendyol');
+        $this->assertSame(0.0, (float) $db->value('SELECT override_price FROM mp_listings'), 'tavan normal fiyat: üst sınıra dönünce özel fiyat kalkar');
+        $this->assertSame(1, (int) $db->value('SELECT buybox_order FROM mp_listings'));
+        $page = $this->request('GET', '/yonetim/pazaryeri/trendyol');
+        $this->assertSame(200, $page->status, mb_substr(strip_tags($page->body), 0, 400));
+        $this->assertContains('Bizde', $page->body);
+        $call = array_values(array_filter($this->calls, fn($c) => str_contains($c['u'], 'buybox')))[0];
+        $this->assertSame('TR', $call['h']['storeFrontCode']);
+    }
 }

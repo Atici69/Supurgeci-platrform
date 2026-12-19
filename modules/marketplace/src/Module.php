@@ -12,6 +12,19 @@ final class Module extends BaseModule
     public function register(App $app): void
     {
         $app->container->set('marketplaces', fn() => new Marketplaces($app));
+        $app->container->set('buybox', fn() => new Buybox($app, $app->container->get('marketplaces')));
+        $app->scheduler()->every('marketplace.buybox', 30, function () use ($app) {
+            foreach (array_keys($app->container->get('marketplaces')->connectors()) as $code) {
+                $app->container->get('buybox')->run($code);
+            }
+        });
+        $app->events()->on('admin.dashboard.cards', function (array $cards) use ($app) {
+            $lost = (int) $app->db()->value('SELECT COUNT(*) FROM mp_listings WHERE active = 1 AND buybox_order > 1');
+            if ($lost) {
+                $cards[] = ['label' => 'Buybox başkasında', 'value' => (string) $lost, 'url' => '/yonetim/pazaryeri', 'tone' => 'warn', 'hint' => 'Fiyatları kontrol edin', 'order' => 8];
+            }
+            return $cards;
+        });
         $ev = $app->events();
         // fiyat ya da stok değişince bağlı listelemeler gönderilmeyi bekler
         foreach (['product.updated', 'product.stock_changed'] as $e) {
@@ -80,6 +93,8 @@ final class Module extends BaseModule
             $r->post('/{code}/siparisler', [AdminController::class, 'orders']);
             $r->post('/{code}/cikar/{id:int}', [AdminController::class, 'unlink']);
             $r->post('/{code}/urunleri-cek', [AdminController::class, 'pull']);
+            $r->post('/{code}/buybox', [AdminController::class, 'buybox']);
+            $r->post('/{code}/listeleme/{id:int}', [AdminController::class, 'listing']);
         });
     }
 
