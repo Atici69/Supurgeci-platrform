@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-label="Süpürgeci">
+  <path d="M32 2.5 58 17.5v29L32 61.5 6 46.5v-29z" fill="#0B1F3A"/>
+  <path d="M32 6.8 54.2 19.6v24.8L32 57.2 9.8 44.4V19.6z" fill="#fff"/>
+  <path d="M32 9.6 51.8 21v22L32 54.4 12.2 43V21z" fill="none" stroke="#0AA2D8" stroke-width="1.6"/>
+  <g stroke="#0B1F3A" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M35.2 12.6h3.6a1 1 0 0 1 .9 1.3l-.9 2.6h-4.6l.2-2.9a1.1 1.1 0 0 1 .8-1z" fill="#0AA2D8"/>
+    <rect x="31.6" y="16.4" width="5.4" height="8.6" rx="2.4" transform="rotate(20 34.3 20.7)" fill="#0AA2D8"/>
+    <path d="M31.4 25.4 24.8 39.4" fill="none" stroke-width="2.1"/>
+    <path d="M19.4 39.2h8.4a2 2 0 0 1 2 2v.4a.9.9 0 0 1-.9.9H19a1.6 1.6 0 0 1-1.6-1.6 1.7 1.7 0 0 1 2-1.7z" fill="#0AA2D8"/>
+  </g>
+  <path d="M17.2 45.2c1.6-.4 3.4-.4 5 .2M18.6 47.6c1.4-.2 2.8 0 4 .6" fill="none" stroke="#0AA2D8" stroke-width="1" stroke-linecap="round"/>
+  <g stroke="#0B1F3A" stroke-width="1.2">
+    <ellipse cx="42" cy="38.6" rx="9.4" ry="5" fill="#0B1F3A"/>
+    <ellipse cx="42" cy="37" rx="9.4" ry="5" fill="#0AA2D8"/>
+    <path d="M33.4 37.4c2 1.8 5.2 2.8 8.6 2.8s6.6-1 8.6-2.8" fill="none" stroke-width=".9"/>
+    <ellipse cx="42" cy="35.6" rx="2.6" ry="1.4" fill="#fff"/>
+  </g>
+  <text x="70" y="38" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="28" font-weight="700" fill="#0B1F3A" letter-spacing="-.3">Süpürgeci</text>
+  <text x="71.5" y="54" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="10" font-weight="600" fill="#0A86C2" letter-spacing="1.8">ROBOT VE DİKEY SÜPÜRGE</text>
+</svg>

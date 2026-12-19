@@ -139,7 +139,7 @@ final class Catalog
             $where[] = 'p.active = ' . ($active ? 1 : 0);
         }
         if (!empty($f['q'])) {
-            $terms = array_slice(array_filter(preg_split('/\s+/', mb_strtolower(trim((string) $f['q']))) ?: []), 0, 6);
+            $terms = array_slice(array_filter(preg_split('/\s+/', tr_lower(trim((string) $f['q']))) ?: []), 0, 6);
             foreach ($terms as $i => $term) {
                 // MySQL yerel hazırlanmış ifadelerde aynı adlı parametre tekrar kullanılamaz
                 $where[] = "(LOWER(p.name) LIKE :qa$i OR LOWER(p.sku) LIKE :qb$i OR p.barcode = :b$i OR LOWER(p.model) LIKE :qc$i)";

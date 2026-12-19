@@ -107,3 +107,9 @@ function ago(?string $datetime): string
         default => date('d.m.Y', (int) strtotime($datetime)),
     };
 }
+
+/** Türkçe kurallarıyla küçük harf: "İSTANBUL" → "istanbul", "IŞIK" → "ışık". */
+function tr_lower(string $s): string
+{
+    return mb_strtolower(strtr($s, ['İ' => 'i', 'I' => 'ı']), 'UTF-8');
+}

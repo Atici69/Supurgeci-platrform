@@ -25,6 +25,8 @@ final class Database
         if ($this->driver === 'sqlite') {
             $this->pdo = new PDO('sqlite:' . ($cfg['path'] ?? ':memory:'));
             $this->pdo->exec('PRAGMA foreign_keys = ON');
+            // SQLite'ın LOWER()'ı yalnızca ASCII çevirir; Türkçe karakterler için PHP'ye devret
+            $this->pdo->sqliteCreateFunction('LOWER', fn($v) => $v === null ? null : tr_lower((string) $v), 1);
         } else {
             $dsn = sprintf('mysql:host=%s;port=%d;dbname=%s;charset=utf8mb4',
                 $cfg['host'] ?? 'localhost', (int) ($cfg['port'] ?? 3306), $cfg['name'] ?? '');

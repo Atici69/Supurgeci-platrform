@@ -1,0 +1,12 @@
+{
+    "slug": "storefront",
+    "name": "Vitrin",
+    "version": "1.0.0",
+    "description": "Mağaza vitrini: ana sayfa bölüm düzenleyicisi, slider ve bannerlar, kategori/marka/ürün/arama sayfaları, içerik sayfaları, SSS, e-bülten, site haritası ve robots.txt.",
+    "requires": { "core": ">=0.1.0", "modules": { "system": ">=1.0.0", "media": ">=1.0.0", "catalog": ">=1.0.0" } },
+    "required": true,
+    "permissions": {
+        "storefront.design": "Ana sayfa, slider ve banner düzenle",
+        "storefront.pages": "İçerik sayfalarını ve SSS'yi düzenle"
+    }
+}

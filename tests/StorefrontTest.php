@@ -1,0 +1,131 @@
+<?php
+declare(strict_types=1);
+
+namespace Sp\Tests;
+
+final class StorefrontTest extends TestCase
+{
+    private function store(): \Sp\Core\App
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'storefront']);
+        $c = $app->container->get('catalog');
+        $cat = (int) $app->db()->value("SELECT id FROM categories WHERE slug = 'robot-supurge'");
+        $media = $app->container->get('media');
+        $m = $media->storeFile($this->fakeImage()['tmp_name'], 'robot.png');
+        $id = $c->save(['name' => 'Süpürgeci Test Robot S1', 'price' => 9999.9, 'compare_price' => 11999, 'category_id' => $cat, 'stock' => 5,
+            'brand_id' => 0, 'featured' => 1, 'specs' => [['k' => 'Emiş', 'v' => '5000 Pa']], 'description' => '<p>Açıklama</p>',
+            'options' => [['name' => 'Renk', 'values' => ['Siyah', 'Beyaz']]], 'variants' => [
+                ['options' => ['Renk' => 'Siyah'], 'stock' => 2, 'price' => 0], ['options' => ['Renk' => 'Beyaz'], 'stock' => 0, 'price' => 10499]]]);
+        $c->attachImage($id, (int) $m['id']);
+        $c->save(['name' => 'İkinci El Robot X', 'price' => 3500, 'category_id' => $cat, 'stock' => 1, 'item_condition' => 'used']);
+        $c->save(['name' => 'Tükenen Fırça', 'price' => 150, 'category_id' => $cat, 'stock' => 0]);
+        return $app;
+    }
+
+    public function testHomeRendersSectionsWithoutSliders(): void
+    {
+        $this->store();
+        $r = $this->request('GET', '/');
+        $this->assertSame(200, $r->status, mb_substr(strip_tags($r->body), 0, 500));
+        foreach (['Robotun için doğru parça', 'Uymazsa ücretsiz değişim', 'Robotunu sat', 'Süpürgeci Test Robot S1', 'Sık sorulan sorular', 'Kampanyaları kaçırma',
+                     'application/ld+json', 'logo.svg', 'Robot Süpürgeler'] as $needle) {
+            $this->assertContains($needle, $r->body);
+        }
+        $this->assertNotContains('Tükenen Fırça', $r->body, 'stoksuz ürün çok satan vitrininde gösterilmez');
+    }
+
+    public function testCategoryListingFiltersAndSort(): void
+    {
+        $this->store();
+        $r = $this->request('GET', '/kategori/robot-supurgeler');
+        $this->assertSame(200, $r->status);
+        $this->assertContains('3 ürün', $r->body);
+        $this->assertContains('Robot Süpürge', $r->body, 'alt kategori bağlantısı');
+        $r = $this->request('GET', '/kategori/robot-supurgeler?kondisyon=used');
+        $this->assertContains('1 ürün', $r->body);
+        $this->assertContains('noindex', $r->body, 'filtreli sayfa dizine girmemeli');
+        $r = $this->request('GET', '/kategori/robot-supurgeler?sirala=ucuz');
+        $this->assertTrue(strpos($r->body, 'Tükenen Fırça') < strpos($r->body, 'İkinci El Robot X'));
+        $this->assertSame(404, $this->request('GET', '/kategori/olmayan')->status);
+    }
+
+    public function testProductPageHasGalleryVariantsSchemaAndRelated(): void
+    {
+        $app = $this->store();
+        $r = $this->request('GET', '/urun/supurgeci-test-robot-s1');
+        $this->assertSame(200, $r->status, mb_substr(strip_tags($r->body), 0, 500));
+        foreach (['"@type":"Product"', 'InStock', 'variant-data', 'Siyah', 'Beyaz', '5000 Pa', '%17 indirim', '9.999,90 TL', 'Benzer ürünler', 'rel="canonical"'] as $needle) {
+            $this->assertContains($needle, $r->body);
+        }
+        $this->assertSame(1, (int) $app->db()->value("SELECT views FROM products WHERE slug = 'supurgeci-test-robot-s1'"));
+        $this->assertSame(404, $this->request('GET', '/urun/yok')->status);
+        $app->db()->query("UPDATE products SET active = 0 WHERE slug = 'supurgeci-test-robot-s1'");
+        $this->assertSame(404, $this->request('GET', '/urun/supurgeci-test-robot-s1')->status, 'kapalı ürün görünmez');
+    }
+
+    public function testSearchSuggestSitemapRobotsPagesFaq(): void
+    {
+        $this->store();
+        $r = $this->request('GET', '/ara?q=ikinci');
+        $this->assertContains('İkinci El Robot X', $r->body);
+        $j = json_decode($this->request('GET', '/ara/oneri?q=robot')->body, true);
+        $this->assertSame(2, $j['total']);
+        $sm = $this->request('GET', '/sitemap.xml');
+        $this->assertContains('/urun/supurgeci-test-robot-s1', $sm->body);
+        $this->assertContains('/kategori/robot-supurge', $sm->body);
+        $this->assertContains('Disallow: /yonetim', $this->request('GET', '/robots.txt')->body);
+        $this->assertContains('içeriği hazırlanıyor', $this->request('GET', '/sayfa/hakkimizda')->body);
+        $this->assertContains('Robotum için doğru parçayı', $this->request('GET', '/sss')->body);
+        foreach (['/urunler', '/kampanyalar', '/ikinci-el', '/markalar'] as $p) {
+            $this->assertSame(200, $this->request('GET', $p)->status, $p);
+        }
+        $this->assertContains('Sayfa bulunamadı', $this->request('GET', '/yok-boyle')->body, 'tema hata sayfası');
+    }
+
+    public function testXssEscapedInSearch(): void
+    {
+        $this->store();
+        $r = $this->request('GET', '/ara?q=' . rawurlencode('<script>alert(1)</script>'));
+        $this->assertNotContains('<script>alert(1)</script>', $r->body);
+        $this->assertContains('&lt;script&gt;', $r->body);
+    }
+
+    public function testAdminDesignAndPagesAndNewsletter(): void
+    {
+        $app = $this->store();
+        $this->loginAsAdmin();
+        foreach (['/yonetim/vitrin', '/yonetim/vitrin/slider/yeni', '/yonetim/sayfalar', '/yonetim/sayfalar/1', '/yonetim/sayfalar/sss', '/yonetim/ayarlar'] as $p) {
+            $this->assertSame(200, $this->request('GET', $p)->status, $p);
+        }
+        // slider görselsiz eklenemez (sahte görsel yok)
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kampanya', 'position' => 'hero', 'active' => '1']);
+        $this->assertSame(0, (int) $app->db()->value('SELECT COUNT(*) FROM sliders'));
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kampanya', 'position' => 'hero', 'active' => '1', 'link' => '/kampanyalar'], [], '',
+            ['image' => $this->fakeImage(1600, 640)]);
+        $this->assertSame(1, (int) $app->db()->value('SELECT COUNT(*) FROM sliders'));
+        $this->assertContains('class="slider"', $this->request('GET', '/')->body);
+        // dış bağlantı reddedilir
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kötü', 'link' => 'https://kotu.site', 'position' => 'hero'], [], '', ['image' => $this->fakeImage(800, 300)]);
+        $this->assertSame(1, (int) $app->db()->value('SELECT COUNT(*) FROM sliders'));
+        // sayfa düzenleme
+        $this->request('POST', '/yonetim/sayfalar/kaydet', ['id' => '1', 'title' => 'Hakkımızda', 'slug' => 'hakkimizda', 'body' => '<p>Biz Süpürgeci\'yiz</p><script>x</script>', 'active' => '1', 'footer_group' => 'kurumsal']);
+        $body = $this->request('GET', '/sayfa/hakkimizda')->body;
+        $this->assertContains("Biz Süpürgeci'yiz", html_entity_decode($body, ENT_QUOTES));
+        $this->assertNotContains('<script>x</script>', $body);
+        // bülten
+        $this->app->auth()->logout();
+        $this->request('POST', '/bulten', ['email' => 'Musteri@Ornek.com', 'consent' => '1']);
+        $this->request('POST', '/bulten', ['email' => 'musteri@ornek.com', 'consent' => '1']);
+        $this->assertSame(1, (int) $app->db()->value('SELECT COUNT(*) FROM newsletter_subscribers'));
+    }
+
+    public function testMaintenanceMode(): void
+    {
+        $app = $this->store();
+        $app->settings()->set('site.maintenance', '1');
+        $r = $this->request('GET', '/');
+        $this->assertSame(503, $r->status);
+        $this->loginAsAdmin();
+        $this->assertSame(200, $this->request('GET', '/')->status, 'yönetici bakımda da görür');
+    }
+}

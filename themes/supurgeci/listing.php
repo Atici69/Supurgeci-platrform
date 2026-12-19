@@ -1,0 +1,91 @@
+<?php
+/**
+ * Kategori / marka / arama / tüm ürünler listesi.
+ * @var \Sp\Modules\Storefront\Storefront $store @var array $rows @var int $total @var int $page @var int $pages
+ * @var string $heading @var array $brandFacet @var array $selectedBrands @var string $sort @var array $query
+ */
+require_once __DIR__ . '/icons.php';
+use Sp\Modules\Catalog\Catalog;
+
+$this->extend('layout', ['title' => $title, 'description' => $description, 'canonical' => $canonical, 'noindex' => $noindex ?? false, 'query' => $query]);
+$q = fn(string $k) => is_scalar($query[$k] ?? null) ? (string) $query[$k] : '';
+$sorts = ['onerilen' => 'Önerilen', 'cok-satan' => 'Çok satanlar', 'yeni' => 'En yeniler', 'ucuz' => 'Fiyat: artan', 'pahali' => 'Fiyat: azalan'];
+$pageUrl = function (int $n) use ($query) {
+    $qq = $query;
+    $qq['sayfa'] = $n;
+    if ($n === 1) {
+        unset($qq['sayfa']);
+    }
+    return '?' . http_build_query($qq);
+};
+?>
+<div class="container">
+    <?= $this->insert('partials/crumbs', ['breadcrumbs' => $breadcrumbs]) ?>
+    <div class="listing">
+        <form class="filters" id="filters" method="get">
+            <?php if ($q('q') !== ''): ?><input type="hidden" name="q" value="<?= e($q('q')) ?>"><?php endif; ?>
+            <div style="display:flex;justify-content:space-between;align-items:center"><h3>Filtrele</h3><button class="btn btn-ghost filter-toggle" type="button" data-open="#filters" aria-label="Kapat"><?= ic('close') ?></button></div>
+            <?php if ($brandFacet && empty($brand)): ?>
+                <section><h3>Marka</h3>
+                    <?php foreach ($brandFacet as $b): ?><label><input type="checkbox" name="marka[]" value="<?= (int) $b['id'] ?>" <?= in_array((int) $b['id'], $selectedBrands, true) ? 'checked' : '' ?>> <?= e($b['name']) ?></label><?php endforeach; ?>
+                </section>
+            <?php endif; ?>
+            <section><h3>Fiyat (TL)</h3>
+                <div class="range"><input name="min" value="<?= e($q('min')) ?>" placeholder="En az" inputmode="numeric" aria-label="En az fiyat"><input name="max" value="<?= e($q('max')) ?>" placeholder="En çok" inputmode="numeric" aria-label="En çok fiyat"></div>
+            </section>
+            <section><h3>Durum</h3>
+                <label><input type="checkbox" name="stok" value="1" <?= $q('stok') === '1' ? 'checked' : '' ?>> Yalnızca stoktakiler</label>
+                <?php if (empty($intro)): /* ikinci el sayfasında kondisyon zaten sabit */ ?>
+                    <?php foreach (Catalog::CONDITIONS as $k => $l): ?><label><input type="radio" name="kondisyon" value="<?= e($k) ?>" <?= $q('kondisyon') === $k ? 'checked' : '' ?>> <?= e($l) ?></label><?php endforeach; ?>
+                    <label><input type="radio" name="kondisyon" value="" <?= $q('kondisyon') === '' ? 'checked' : '' ?>> Hepsi</label>
+                <?php endif; ?>
+            </section>
+            <input type="hidden" name="sirala" value="<?= e($sort) ?>">
+            <button class="btn btn-primary btn-block" type="submit">Uygula</button>
+            <?php if (array_diff_key($query, ['q' => 1])): ?><a class="btn btn-ghost btn-block" href="?<?= e($q('q') !== '' ? 'q=' . rawurlencode($q('q')) : '') ?>">Filtreleri temizle</a><?php endif; ?>
+        </form>
+
+        <div>
+            <div class="list-head">
+                <div><h1><?= e($heading) ?></h1><span class="count"><?= number_format($total, 0, ',', '.') ?> ürün</span></div>
+                <div style="display:flex;gap:8px">
+                    <button class="btn btn-light filter-toggle" type="button" data-open="#filters"><?= ic('filter', 18) ?> Filtrele</button>
+                    <form method="get" id="sort-form">
+                        <?php foreach ($query as $k => $v): if ($k === 'sirala' || $k === 'sayfa') continue; foreach ((array) $v as $vv): ?>
+                            <input type="hidden" name="<?= e(is_array($v) ? $k . '[]' : $k) ?>" value="<?= e((string) $vv) ?>">
+                        <?php endforeach; endforeach; ?>
+                        <label class="sr-only" for="sirala">Sırala</label>
+                        <select id="sirala" name="sirala" onchange="this.form.submit()">
+                            <?php foreach ($sorts as $k => $l): ?><option value="<?= e($k) ?>" <?= $sort === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
+                        </select>
+                    </form>
+                </div>
+            </div>
+            <?php if (!empty($intro)): ?><p class="muted" style="margin-top:-6px"><?= e($intro) ?> <?php if (str_contains($intro, 'teklif')): ?><a href="<?= e(url('/robotunu-sat')) ?>" style="color:var(--action);font-weight:600">Teklif al →</a><?php endif; ?></p><?php endif; ?>
+            <?php if (!empty($subcategories)): ?>
+                <div class="subcats"><?php foreach ($subcategories as $sc): ?><a href="<?= e(Catalog::categoryUrl($sc)) ?>"><?= e($sc['name']) ?></a><?php endforeach; ?></div>
+            <?php endif; ?>
+
+            <?php if ($rows): ?>
+                <div class="grid cols-4"><?php foreach ($rows as $p): ?><?= $this->insert('partials/product-card', ['p' => $p, 'store' => $store]) ?><?php endforeach; ?></div>
+                <?php if ($pages > 1): ?>
+                    <nav class="pager" aria-label="Sayfalar">
+                        <?php if ($page > 1): ?><a href="<?= e($pageUrl($page - 1)) ?>" rel="prev">‹</a><?php endif; ?>
+                        <?php for ($i = max(1, $page - 2); $i <= min($pages, $page + 2); $i++): ?>
+                            <?php if ($i === $page): ?><span class="is-on"><?= $i ?></span><?php else: ?><a href="<?= e($pageUrl($i)) ?>"><?= $i ?></a><?php endif; ?>
+                        <?php endfor; ?>
+                        <?php if ($page < $pages): ?><a href="<?= e($pageUrl($page + 1)) ?>" rel="next">›</a><?php endif; ?>
+                    </nav>
+                <?php endif; ?>
+            <?php else: ?>
+                <div class="empty">
+                    <p><strong>Aradığın ürünü bulamadık.</strong></p>
+                    <p>Filtreleri azaltmayı dene ya da robotunun modelini WhatsApp'tan bize yaz, doğru ürünü bulalım.</p>
+                    <?php if ($wa = $store->whatsappLink('Merhaba, şu ürünü arıyorum: ' . $q('q'))): ?><a class="btn btn-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener"><?= ic('wa', 18) ?> WhatsApp'tan sor</a><?php endif; ?>
+                </div>
+            <?php endif; ?>
+
+            <?php if (!empty($bottom_text) && $page === 1): ?><div class="seo-text"><?= clean_html((string) $bottom_text) ?></div><?php endif; ?>
+        </div>
+    </div>
+</div>

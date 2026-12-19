@@ -67,8 +67,9 @@ final class View
         $content = $this->evaluate($file, array_merge($this->shared, $data));
         if ($this->layout !== null) {
             $layout = $this->layout;
-            $this->sections['content'] ??= $content;
-            $content = $this->render($layout, array_merge($data, $this->layoutData));
+            $layoutData = $this->layoutData;
+            $this->sections['content'] = $content;
+            $content = $this->render($layout, array_merge($data, $layoutData, ['content' => $content]));
         }
         $this->layout = $prevLayout;
         return $content;

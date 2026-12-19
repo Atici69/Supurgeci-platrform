@@ -1,0 +1,126 @@
+<?php
+declare(strict_types=1);
+
+namespace Sp\Modules\Storefront;
+
+use Sp\Core\Http\Request;
+use Sp\Core\Http\Response;
+use Sp\Core\Support\Activity;
+use Sp\Modules\Media\MediaController;
+use Sp\Modules\Media\MediaException;
+use Sp\Modules\System\AdminController;
+
+/** Ana sayfa bölüm düzenleyicisi ve slider/banner yönetimi. */
+final class DesignController extends AdminController
+{
+    public const SECTION_TYPES = [
+        'hero' => 'Ana slider (büyük kampanya görselleri + yan bannerlar)',
+        'trust' => 'Hizmet şeridi (kargo, değişim, garanti, destek)',
+        'categories' => 'Kategori vitrini',
+        'secondhand' => 'Robotunu sat / ikinci el bandı',
+        'products' => 'Ürün vitrini (sekmeli veya tek liste)',
+        'banners' => 'Kampanya bannerları',
+        'brands' => 'Marka şeridi',
+        'why' => 'Neden Süpürgeci?',
+        'faq' => 'Sık sorulan sorular',
+        'newsletter' => 'E-bülten',
+    ];
+    public const POSITIONS = ['hero' => 'Ana slider (1600×640)', 'side' => 'Slider yanı (800×310)', 'campaign' => 'Kampanya bandı (800×400)'];
+
+    public function index(Request $r): Response
+    {
+        $db = $this->app->db();
+        return $this->page('storefront::admin/design', 'Ana sayfa ve slider', [
+            'sections' => $db->all('SELECT * FROM home_sections ORDER BY sort, id'),
+            'sliders' => $db->all('SELECT s.*, m.path AS image FROM sliders s LEFT JOIN media m ON m.id = s.media_id ORDER BY s.position, s.sort, s.id'),
+            'types' => self::SECTION_TYPES, 'positions' => self::POSITIONS, 'media' => $this->app->container->get('media'),
+        ]);
+    }
+
+    public function saveSections(Request $r): Response
+    {
+        $db = $this->app->db();
+        foreach ((array) $r->input('sections', []) as $id => $s) {
+            if (!is_array($s)) {
+                continue;
+            }
+            $row = $db->first('SELECT * FROM home_sections WHERE id = ?', [(int) $id]);
+            if (!$row) {
+                continue;
+            }
+            $config = json_decode((string) $row['config'], true) ?: [];
+            if (isset($s['limit'])) {
+                $config['limit'] = max(1, min(24, (int) $s['limit']));
+            }
+            $db->update('home_sections', ['title' => mb_substr(trim((string) ($s['title'] ?? $row['title'])), 0, 150), 'sort' => (int) ($s['sort'] ?? 0),
+                'active' => !empty($s['active']) ? 1 : 0, 'config' => json_encode($config, JSON_UNESCAPED_UNICODE)], ['id' => (int) $id]);
+        }
+        if ($type = $r->str('add_type')) {
+            if (isset(self::SECTION_TYPES[$type])) {
+                $db->insert('home_sections', ['type' => $type, 'title' => self::SECTION_TYPES[$type], 'config' => '{}',
+                    'sort' => (int) $db->value('SELECT COALESCE(MAX(sort), 0) + 1 FROM home_sections'), 'active' => 1]);
+            }
+        }
+        if ($del = $r->int('delete_section')) {
+            $db->delete('home_sections', ['id' => $del]);
+        }
+        $this->app->cache()->flush('storefront.');
+        Activity::log('storefront.sections', 'home_sections');
+        return $this->redirect('/yonetim/vitrin', 'Ana sayfa düzeni kaydedildi.');
+    }
+
+    public function sliderForm(Request $r): Response
+    {
+        $id = (int) $r->param('id');
+        $s = $id ? $this->app->db()->first('SELECT s.*, m.path AS image, mm.path AS mobile_image FROM sliders s LEFT JOIN media m ON m.id = s.media_id LEFT JOIN media mm ON mm.id = s.mobile_media_id WHERE s.id = ?', [$id]) : null;
+        return $this->page('storefront::admin/slider-form', $s ? 'Slider: ' . ($s['title'] ?: '#' . $id) : 'Yeni slider / banner',
+            ['s' => $s, 'positions' => self::POSITIONS, 'media' => $this->app->container->get('media')]);
+    }
+
+    public function saveSlider(Request $r): Response
+    {
+        $db = $this->app->db();
+        $id = $r->int('id');
+        $link = $r->str('link');
+        if ($link !== '' && !str_starts_with($link, '/') && !str_starts_with($link, url('/'))) {
+            return $this->redirect($id ? "/yonetim/vitrin/slider/$id" : '/yonetim/vitrin/slider/yeni', 'Bağlantı site içi bir adres olmalı (ör. /kategori/robot-supurge).', 'error');
+        }
+        $data = [
+            'position' => array_key_exists($r->str('position'), self::POSITIONS) ? $r->str('position') : 'hero',
+            'title' => mb_substr($r->str('title'), 0, 150), 'subtitle' => mb_substr($r->str('subtitle'), 0, 255),
+            'button_text' => mb_substr($r->str('button_text'), 0, 60), 'link' => $link,
+            'theme' => $r->str('theme') === 'light' ? 'light' : 'dark', 'sort' => $r->int('sort'), 'active' => $r->input('active') ? 1 : 0,
+            'starts_at' => $r->str('starts_at') !== '' ? date('Y-m-d H:i:s', (int) strtotime($r->str('starts_at'))) : null,
+            'ends_at' => $r->str('ends_at') !== '' ? date('Y-m-d H:i:s', (int) strtotime($r->str('ends_at'))) : null,
+            'updated_at' => $db->now(),
+        ];
+        foreach (['image' => 'media_id', 'mobile_image' => 'mobile_media_id'] as $field => $col) {
+            $files = MediaController::normalizeFiles($r->files[$field] ?? []);
+            if ($files) {
+                try {
+                    $data[$col] = (int) $this->app->container->get('media')->storeUpload($files[0], $this->app->auth()->id(), $data['title'])['id'];
+                } catch (MediaException $e) {
+                    $this->app->session()->flash($e->getMessage(), 'error');
+                }
+            }
+        }
+        if (!$id && empty($data['media_id'])) {
+            return $this->redirect('/yonetim/vitrin/slider/yeni', 'Slider için gerçek bir kampanya/ürün fotoğrafı yükleyin.', 'error');
+        }
+        if ($id) {
+            $db->update('sliders', $data, ['id' => $id]);
+        } else {
+            $data['created_at'] = $db->now();
+            $id = $db->insert('sliders', $data);
+        }
+        Activity::log('storefront.slider', 'slider', $id, ['title' => $data['title']]);
+        return $this->redirect('/yonetim/vitrin', 'Slider kaydedildi.');
+    }
+
+    public function deleteSlider(Request $r): Response
+    {
+        $this->app->db()->delete('sliders', ['id' => (int) $r->param('id')]);
+        Activity::log('storefront.slider.delete', 'slider', (int) $r->param('id'));
+        return $this->redirect('/yonetim/vitrin', 'Slider silindi.');
+    }
+}

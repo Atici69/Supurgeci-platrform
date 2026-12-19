@@ -246,7 +246,7 @@ final class App
             return Response::json(['error' => ['code' => $status, 'message' => $message ?: $title]], $status);
         }
         try {
-            if ($this->installed() && $this->view()->exists('error')) {
+            if ($this->installed() && $this->container->has('storefront') && $this->view()->exists('error')) {
                 $this->view()->resetSections();
                 return Response::html($this->view()->render('error', ['status' => $status, 'title' => $title, 'message' => $message]), $status);
             }
