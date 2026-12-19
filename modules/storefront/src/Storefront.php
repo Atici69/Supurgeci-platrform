@@ -60,6 +60,12 @@ final class Storefront
         return $this->app->container->get('media')->url($path, $size);
     }
 
+    /** Ürün görseli: filigran açıksa filigranlı kopya. Slider, banner ve logolar img() ile filigransız kalır. */
+    public function productImg(?string $path, string $size = 'medium'): string
+    {
+        return $this->app->container->get('media')->productUrl($path, $size);
+    }
+
     /** @return list<string> */
     public function announcements(): array
     {

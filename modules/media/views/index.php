@@ -1,4 +1,5 @@
-<?php /** @var array $rows @var \Sp\Modules\Media\MediaService $media */ ?>
+<?php /** @var array $rows @var \Sp\Modules\Media\MediaService $media */ $wm = $media->watermark()?->config(); ?>
+<div class="toolbar"><p class="muted">Ürün görseli filigranı: <b><?= !empty($wm['enabled']) ? 'açık' : 'kapalı' ?></b></p><a class="btn" href="<?= e(url('/yonetim/medya/filigran')) ?>">Filigran ayarları</a></div>
 <section class="card">
     <form class="form upload-row" method="post" action="<?= e(url('/yonetim/medya/yukle')) ?>" enctype="multipart/form-data">
         <?= csrf_field() ?>

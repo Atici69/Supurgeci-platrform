@@ -40,12 +40,12 @@ $extraTabs = (array) app()->events()->filter('storefront.product_tabs', [], ['pr
         <div class="gallery">
             <?php if ($p['images']): $first = $p['images'][0]; ?>
                 <div class="g-main" title="Yakınlaştırmak için tıklayın">
-                    <img src="<?= e($store->img($first['path'], 'large')) ?>" alt="<?= e($first['alt'] ?: $p['name']) ?>" width="800" height="800" fetchpriority="high">
+                    <img src="<?= e($store->productImg($first['path'], 'large')) ?>" alt="<?= e($first['alt'] ?: $p['name']) ?>" width="800" height="800" fetchpriority="high">
                 </div>
                 <?php if (count($p['images']) > 1): ?>
                     <div class="g-thumbs">
                         <?php foreach ($p['images'] as $i => $img): ?>
-                            <button type="button" class="<?= $i ? '' : 'is-on' ?>" data-large="<?= e($store->img($img['path'], 'large')) ?>" aria-label="<?= $i + 1 ?>. fotoğraf"><img src="<?= e($store->img($img['path'], 'thumb')) ?>" alt="" loading="lazy"></button>
+                            <button type="button" class="<?= $i ? '' : 'is-on' ?>" data-large="<?= e($store->productImg($img['path'], 'large')) ?>" aria-label="<?= $i + 1 ?>. fotoğraf"><img src="<?= e($store->img($img['path'], 'thumb')) ?>" alt="" loading="lazy"></button>
                         <?php endforeach; ?>
                     </div>
                 <?php endif; ?>

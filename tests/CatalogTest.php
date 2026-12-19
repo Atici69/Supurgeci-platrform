@@ -204,4 +204,38 @@ final class CatalogTest extends TestCase
         $this->assertSame(6, count($c));
         $this->assertSame(['Renk' => 'S', 'Paket' => '1'], $c[0]);
     }
+
+    public function testWatermarkOnlyOnStorefrontCopies(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'storefront', 'shop', 'marketing']);
+        $this->loginAsAdmin();
+        $this->request('POST', '/yonetim/urunler/yeni', ['name' => 'Filigran Deneme Fırçası', 'price' => '199', 'stock' => '5', 'active' => '1', 'item_condition' => 'new'],
+            [], '', ['images' => $this->fakeImage(1200, 1200)]);
+        $p = $app->container->get('catalog')->findBySlug('filigran-deneme-fircasi');
+        $path = (string) $p['images'][0]['path'];
+        $media = $app->container->get('media');
+        $plain = $media->url($path, 'large');
+        $this->assertFalse(str_contains($this->request('GET', '/urun/' . $p['slug'])->body, '-wm'), 'filigran kapalıyken kopya yok');
+        $r = $this->request('POST', '/yonetim/medya/filigran', ['enabled' => '1', 'position' => 'bottom-center', 'width_percent' => '30', 'opacity' => '40', 'margin_percent' => '4']);
+        $this->assertSame(302, $r->status);
+        $app2 = $app->container->get('media');
+        $this->assertTrue((bool) $app2->watermark()?->active('large'), 'ayar kaydedildi: ' . json_encode($app2->watermark()?->config()) . ' tema=' . $app->view()->theme() . ' ' . setting('media.watermark'));
+        $page = $this->request('GET', '/urun/' . $p['slug'])->body;
+        $this->assertTrue((bool) preg_match('~/storage/uploads/([^"]+-large-wm[0-9a-f]{6}\.webp)~', $page, $m), 'ürün sayfasında filigranlı kopya');
+                $this->assertTrue(is_file($media->absPath($m[1])), 'dosya: ' . $media->absPath($m[1]));
+        $plainFile = $media->absPath($media->variantPath($path, 'large'));
+        $this->assertTrue(is_file($plainFile), 'filigransız küçük sürüm duruyor');
+        $this->assertNotSame(hash_file('sha256', $plainFile), hash_file('sha256', $media->absPath($m[1])));
+        $this->assertTrue(is_file($media->absPath($path)), 'orijinal duruyor');
+        // feed ve normal adres filigransız
+        $feed = $this->request('GET', '/feed/google.xml')->body;
+        $this->assertContains(basename($plain), $feed);
+        $this->assertFalse(str_contains($feed, '-wm'), 'feed\'e filigransız görsel gider');
+        $this->assertSame(200, $this->request('GET', '/yonetim/medya/filigran')->status);
+        $this->assertSame(200, $this->request('GET', '/yonetim/medya/filigran/onizleme')->status);
+        // kapatınca kopyalar silinir
+        $this->request('POST', '/yonetim/medya/filigran', ['position' => 'bottom-center', 'width_percent' => '30', 'opacity' => '40', 'margin_percent' => '4']);
+        $this->assertFalse(is_file($media->absPath($m[1])), 'kapatınca eski kopyalar silinir');
+        $this->assertFalse(str_contains($this->request('GET', '/urun/' . $p['slug'])->body, '-wm'));
+    }
 }

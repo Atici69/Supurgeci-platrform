@@ -21,8 +21,65 @@ final class MediaService
     private const MAX_PIXELS = 40_000_000;
     private const TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp', 'image/gif' => 'gif'];
 
+    private ?Watermark $watermark = null;
+    private int $wmBudget = 24;          // bir istekte en fazla bu kadar filigranlı kopya üretilir; kalanlar sonraki isteklerde
+
     public function __construct(private Database $db, private string $root, private string $baseUrl)
     {
+    }
+
+    /** Göreli medya yolunun diskteki tam yolu. */
+    public function absPath(string $rel): string
+    {
+        return $this->root . '/' . ltrim($rel, '/');
+    }
+
+    public function setWatermark(?Watermark $w): void
+    {
+        $this->watermark = $w;
+    }
+
+    public function watermark(): ?Watermark
+    {
+        return $this->watermark;
+    }
+
+    /**
+     * Ürün görseli adresi: filigran açıksa filigranlı kopya (yoksa üretir), kapalıysa normal küçük sürüm.
+     * Feed'ler ve pazaryerleri bunu değil url()'i kullanır, böylece oraya filigransız görsel gider.
+     */
+    public function productUrl(?string $path, string $size = 'medium'): string
+    {
+        if (!$path || preg_match('~^https?://~', $path) || !$this->watermark || !$this->watermark->active($size)) {
+            return $this->url($path, $size);
+        }
+        $variant = $this->variantPath($path, $size);
+        $wm = (string) preg_replace('/\.webp$/', '', $variant) . '-wm' . $this->watermark->signature() . '.webp';
+        if (!is_file($this->root . '/' . $wm)) {
+            $src = is_file($this->root . '/' . $variant) ? $this->root . '/' . $variant : $this->root . '/' . $path;
+            if ($this->wmBudget <= 0 || !is_file($src) || str_ends_with($path, '.gif') || !$this->watermark->apply($src, $this->root . '/' . $wm)) {
+                return $this->url($path, $size);
+            }
+            $this->wmBudget--;
+        }
+        return $this->baseUrl . '/' . $wm;
+    }
+
+    /** Eski ayarla üretilmiş filigranlı kopyaları siler (ayar değişince). @return int silinen dosya */
+    public function purgeWatermarks(int $limit = 5000): int
+    {
+        $keep = $this->watermark ? '-wm' . $this->watermark->signature() . '.webp' : '';
+        $n = 0;
+        foreach ($this->db->all('SELECT path FROM media ORDER BY id DESC LIMIT ' . max(1, $limit)) as $m) {
+            $base = (string) preg_replace('/\.[a-z0-9]+$/i', '', (string) $m['path']);
+            foreach (glob($this->root . '/' . $base . '-*-wm*.webp') ?: [] as $f) {
+                if ($keep === '' || !str_ends_with($f, $keep) || empty($this->watermark?->config()['enabled'])) {
+                    @unlink($f);
+                    $n++;
+                }
+            }
+        }
+        return $n;
     }
 
     /**
@@ -156,6 +213,9 @@ final class MediaService
         @unlink($this->root . '/' . $m['path']);
         foreach (array_keys(self::SIZES) as $s) {
             @unlink($this->root . '/' . $this->variantPath((string) $m['path'], $s));
+        }
+        foreach (glob($this->root . '/' . preg_replace('/\.[a-z0-9]+$/i', '', (string) $m['path']) . '-*-wm*.webp') ?: [] as $f) {
+            @unlink($f);
         }
         $this->db->delete('media', ['id' => $id]);
     }

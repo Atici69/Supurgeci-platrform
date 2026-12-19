@@ -11,8 +11,8 @@ $free = $store->freeShippingLimit();
 <article class="card-p">
     <a class="card-media" href="<?= e($url) ?>" tabindex="-1" aria-hidden="true">
         <?php if ($p['image']): ?>
-            <?php if (!empty($p['image2'])): ?><img class="img2" src="<?= e($store->img($p['image2'], 'medium')) ?>" alt="" loading="lazy" width="400" height="400"><?php endif; ?>
-            <img class="img1 <?= !empty($p['image2']) ? 'has2' : '' ?>" src="<?= e($store->img($p['image'], 'medium')) ?>" alt="<?= e($p['name']) ?>" loading="lazy" width="400" height="400">
+            <?php if (!empty($p['image2'])): ?><img class="img2" src="<?= e($store->productImg($p['image2'], 'medium')) ?>" alt="" loading="lazy" width="400" height="400"><?php endif; ?>
+            <img class="img1 <?= !empty($p['image2']) ? 'has2' : '' ?>" src="<?= e($store->productImg($p['image'], 'medium')) ?>" alt="<?= e($p['name']) ?>" loading="lazy" width="400" height="400">
         <?php else: ?>
             <span class="noimg-p">Ürün fotoğrafı hazırlanıyor</span>
         <?php endif; ?>

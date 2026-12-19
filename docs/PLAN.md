@@ -46,7 +46,7 @@ Farklılaştırıcılar: uymazsa ücretsiz değişim, düşük ücretsiz kargo e
 | Pazarlama 2: satıcıya sor, takım ürün, affiliate + koleksiyon, sepet önerileri, sepette favoriler, sepetten çıkarılanlar, ürün çöp kutusu, süreli pop-up, sadakat seviyeleri, iade kargo kodu | Bitti (modül `growth`; iade kodunu kargo firmasından otomatik alma, firma bağlantısı gelince) |
 | Yapay zeka destekli pazarlama (ürün açıklaması, SEO, kampanya metni; Claude, anahtar panelden) | Bitti (modül `ai`; anahtar girilince çalışır) |
 | CRM segmentleri, kurye paneli, toplu e-posta ve SMS (İYS'li), GA4 ve Google Ads dönüşüm, Meta ve TikTok piksel (çerez onayıyla), paylaş butonları, ürün özel alanları (not ve dosya) | Bitti (modül `crm`; SMS firması bağlantısı teknik belge bekliyor) |
-| Robotunu sat: dünya geneli marka/model listesi, durum şablonu, sıfır fiyatına göre alım aralığı | Yazılıyor |
+| Robotunu sat: dünya geneli marka/model listesi, durum şablonu, sıfır fiyatına göre alım aralığı | Bitti |
 | FriSay'den veri taşıma | Sırada: cPanel dosya yedeği ve `.sql` veritabanı yedeği gerekiyor (henüz gelmedi) |
 | Kurulum ve güncelleme belgeleri, zip paketi | Sırada |
 | Android ve iOS uygulaması | Web bittikten sonra |
@@ -122,3 +122,10 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
 1. `git clone` sonrası `develop` dalına geçin.
 2. Testler: `php tests/run.php` (MariaDB ile: `SP_TEST_MYSQL="host;db;kullanıcı;şifre" php tests/run.php`).
 3. Sıradaki iş bu dosyadaki tabloda "Yazılıyor" ve "Sırada" satırları.
+
+## Güncelleme 2026-12-20
+- Robotunu sat bitti (talepler, fiyat politikası, foto/video, müşteri sayfası, panel).
+- Filigran bitti: Medya > Filigran ayarları. Yalnızca sitedeki ürün görsellerine; feed ve pazaryerine filigransız.
+- Panel: logo, yeni giriş ekranı, katlanır menü (8 grup), telefon düzeni, canlı görünüm.
+- FriSay'den veri taşıma iptal (Yakup: eski site boş, yeni sistem temiz kurulacak).
+- Sırada: kurulum ve güncelleme belgeleri + zip; sonra mobil uygulama.

@@ -74,4 +74,66 @@ final class MediaController extends AdminController
         }
         return $out;
     }
+
+    /* ---------------------------------------------------------------- filigran */
+
+    public function watermark(Request $r): Response
+    {
+        $media = $this->app->container->get('media');
+        $sample = $this->app->db()->tableExists('product_images')
+            ? (string) $this->app->db()->value('SELECT m.path FROM product_images pi JOIN media m ON m.id = pi.media_id ORDER BY pi.id DESC LIMIT 1') : '';
+        return $this->page('media::watermark', 'Ürün görseli filigranı', ['cfg' => $media->watermark()?->config() ?? Watermark::DEFAULTS,
+            'hasImage' => ($media->watermark()?->imagePath() ?? '') !== '', 'custom' => json_decode(setting('media.watermark', ''), true)['media_path'] ?? '',
+            'sample' => $sample, 'media' => $media]);
+    }
+
+    public function saveWatermark(Request $r): Response
+    {
+        $old = json_decode(setting('media.watermark', ''), true) ?: [];
+        $cfg = ['enabled' => $r->input('enabled') ? 1 : 0, 'position' => isset(Watermark::POSITIONS[$r->str('position')]) ? $r->str('position') : 'bottom-center',
+            'width_percent' => max(5, min(80, $r->int('width_percent', 26))), 'opacity' => max(5, min(100, $r->int('opacity', 35))),
+            'margin_percent' => max(0, min(20, $r->int('margin_percent', 4))), 'sizes' => ['medium', 'large'], 'media_path' => (string) ($old['media_path'] ?? '')];
+        $f = $r->files['image'] ?? null;
+        if (is_array($f) && (int) ($f['error'] ?? 4) === UPLOAD_ERR_OK) {
+            if ((string) (new \finfo(FILEINFO_MIME_TYPE))->file((string) $f['tmp_name']) !== 'image/png') {
+                return $this->redirect('/yonetim/medya/filigran', 'Filigran görseli saydam arka planlı PNG olmalı.', 'error');
+            }
+            try {
+                $m = $this->app->container->get('media')->storeUpload($f, $this->app->auth()->id(), 'Filigran');
+                $cfg['media_path'] = (string) $m['path'];
+            } catch (MediaException $e) {
+                return $this->redirect('/yonetim/medya/filigran', $e->getMessage(), 'error');
+            }
+        }
+        if ($r->input('reset_image')) {
+            $cfg['media_path'] = '';
+        }
+        $this->app->settings()->set('media.watermark', json_encode($cfg, JSON_UNESCAPED_UNICODE));
+        // yeni ayarla servis yeniden kurulur, eski kopyalar silinir; yenileri sayfalar açıldıkça üretilir
+        $media = $this->app->container->get('media');
+        $media->setWatermark(Module::watermark($this->app));
+        $n = $media->purgeWatermarks();
+        Activity::log('media.watermark', 'settings', 0, ['enabled' => $cfg['enabled']]);
+        return $this->redirect('/yonetim/medya/filigran', 'Filigran ayarları kaydedildi.' . ($n ? " $n eski kopya silindi." : ''));
+    }
+
+    /** Ayarların örnek ürün görselinde nasıl duracağını gösterir (filigran kapalıyken de). */
+    public function watermarkPreview(Request $r): Response
+    {
+        $path = (string) $this->app->db()->value('SELECT m.path FROM product_images pi JOIN media m ON m.id = pi.media_id ORDER BY pi.id DESC LIMIT 1');
+        $media = $this->app->container->get('media');
+        $src = $path !== '' ? $media->absPath($media->variantPath($path, 'medium')) : '';
+        if ($src === '' || !is_file($src)) {
+            return new Response('', 404);
+        }
+        $cfg = $this->app->container->get('media')->watermark()?->config() ?? Watermark::DEFAULTS;
+        $w = new Watermark(['enabled' => 1] + $cfg, $this->app->path('themes/' . $this->app->view()->theme() . '/assets/img/watermark.png'));
+        $tmp = tempnam(sys_get_temp_dir(), 'wm') . '.webp';
+        if (!$w->apply($src, $tmp)) {
+            return new Response('', 500);
+        }
+        $body = (string) file_get_contents($tmp);
+        @unlink($tmp);
+        return new Response($body, 200, ['Content-Type' => 'image/webp', 'Cache-Control' => 'no-store']);
+    }
 }
