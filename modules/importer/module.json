@@ -1,0 +1,10 @@
+{
+    "slug": "importer",
+    "name": "Ürün aktarımı (XML Hub)",
+    "version": "1.0.0",
+    "description": "XML (adres veya dosya), Excel (.xlsx), CSV ve tedarikçi web sitesinden otomatik ürün aktarımı: alan ve kategori/marka eşleştirmesini kendisi yapar, kâr marjı ve fiyat kuralları, döviz çevirme, görsel indirme, varyantlar, zamanlanmış güncelleme, parça parça ve kaldığı yerden devam eden çalıştırma, hatalı ürün raporu; Excel/CSV dışa aktarım.",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0", "media": ">=1.0.0" } },
+    "permissions": {
+        "importer.manage": "Ürün aktarım kaynaklarını yönet ve çalıştır"
+    }
+}

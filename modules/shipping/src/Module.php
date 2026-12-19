@@ -13,14 +13,14 @@ use Sp\Core\Module\Module as BaseModule;
 final class Module extends BaseModule
 {
     public const CARRIERS = [
-        'yurtici' => 'Yurtiçi Kargo', 'aras' => 'Aras Kargo', 'mng' => 'MNG Kargo', 'ptt' => 'PTT Kargo', 'surat' => 'Sürat Kargo',
-        'hepsijet' => 'HepsiJet', 'kolaygelsin' => 'Kolay Gelsin', 'ups' => 'UPS Kargo', 'dhl' => 'DHL', 'diger' => 'Diğer',
+        'aras' => 'Aras Kargo', 'yurtici' => 'Yurtiçi Kargo', 'ptt' => 'PTT Kargo', 'mng' => 'MNG Kargo', 'dhl' => 'DHL Kargo',
+        'surat' => 'Sürat Kargo', 'hepsijet' => 'HepsiJet', 'kolaygelsin' => 'Kolay Gelsin', 'ups' => 'UPS Kargo', 'diger' => 'Diğer',
     ];
 
     /** @return array<string, string> açık firmalar (kod => ad) */
     public static function carriers(): array
     {
-        $on = array_filter(array_map('trim', explode(',', setting('shipping.carriers', 'yurtici,aras,mng,ptt,surat'))));
+        $on = array_filter(array_map('trim', explode(',', setting('shipping.carriers', 'aras,yurtici,ptt,mng,dhl'))));
         $out = [];
         foreach (self::CARRIERS as $k => $l) {
             if (in_array($k, $on, true) || $k === 'diger') {
