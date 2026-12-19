@@ -37,7 +37,7 @@ final class AdminController extends BaseAdmin
     public function create(Request $r): Response
     {
         $type = $r->str('type');
-        if (!isset(Importer::TYPES[$type])) {
+        if (!isset($this->imp()->types()[$type]) || $type === 'marketplace') {
             return $this->redirect('/yonetim/aktarim', 'Kaynak türünü seçin.', 'error');
         }
         $name = trim($r->str('name')) ?: 'Kaynak ' . date('d.m.Y H:i');
@@ -147,7 +147,9 @@ final class AdminController extends BaseAdmin
             $o['missing'] = 'stock0';
         }
         $url = trim($r->str('url'));
-        if ($url !== '' && !preg_match('~^https?://~i', $url)) {
+        if (!isset(Importer::TYPES[$s['type']])) {
+            $url = $s['url'];   // modül kaynağı (ör. pazaryeri): adres değişmez
+        } elseif ($url !== '' && !preg_match('~^https?://~i', $url)) {
             return $this->redirect('/yonetim/aktarim/' . $id, 'Adres http:// ya da https:// ile başlamalı.', 'error');
         }
         $this->imp()->saveSource([

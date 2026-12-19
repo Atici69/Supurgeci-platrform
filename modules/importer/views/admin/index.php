@@ -1,5 +1,5 @@
 <?php /** @var array $sources @var array $rates @var string $ratesAt @var array $manual @var int $missingImages @var int $pendingImages */
-$types = \Sp\Modules\Importer\Importer::TYPES; ?>
+$types = app()->container->get('importer')->types(); ?>
 <div class="stat-grid">
     <div class="stat"><span class="stat-label">Aktarım kaynağı</span><strong><?= count($sources) ?></strong></div>
     <div class="stat"><span class="stat-label">Aktarımla gelen ürün</span><strong><?= array_sum(array_column($sources, 'products')) ?></strong></div>
@@ -42,7 +42,7 @@ $types = \Sp\Modules\Importer\Importer::TYPES; ?>
                 <label>Ad<input name="name" maxlength="120" placeholder="ör. Robogil ürünleri"></label>
                 <label>Tedarikçi<input name="supplier" maxlength="120" placeholder="ör. Robogil"></label>
                 <label>Tür<select name="type" data-toggle-type>
-                    <?php foreach ($types as $k => $v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?>
+                    <?php foreach (\Sp\Modules\Importer\Importer::TYPES as $k => $v): ?><option value="<?= e($k) ?>"><?= e($v) ?></option><?php endforeach; ?>
                 </select></label>
                 <label>Adres (XML/CSV/Excel bağlantısı ya da site haritası)<input name="url" type="url" maxlength="1000" placeholder="https://"></label>
                 <label>veya dosya yükle<input type="file" name="file" accept=".xml,.xlsx,.csv,.txt"></label>

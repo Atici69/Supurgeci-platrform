@@ -17,7 +17,7 @@ $running = $runs && in_array($runs[0]['status'], ['queued', 'running'], true);
     <?php endif; ?>
     <form method="post" action="<?= e(url('/yonetim/aktarim/' . $s['id'] . '/analiz')) ?>"><?= csrf_field() ?><button class="btn">Kaynağı yeniden incele</button></form>
     <a class="btn btn-ghost" href="<?= e(url('/yonetim/aktarim')) ?>">‹ Tüm kaynaklar</a>
-    <span class="muted small"><?= e(Importer::TYPES[$s['type']] ?? $s['type']) ?> · <?= (int) ($d['count'] ?? 0) ?> ürün kaynakta · <?= $products ?> ürün sitede bağlı<?= !empty($d['at']) ? ' · son inceleme ' . e($d['at']) : '' ?></span>
+    <span class="muted small"><?= e(app()->container->get('importer')->types()[$s['type']] ?? $s['type']) ?> · <?= (int) ($d['count'] ?? 0) ?> ürün kaynakta · <?= $products ?> ürün sitede bağlı<?= !empty($d['at']) ? ' · son inceleme ' . e($d['at']) : '' ?></span>
 </div>
 
 <?php if (!empty($d['preview'])): ?>
@@ -131,7 +131,9 @@ $running = $runs && in_array($runs[0]['status'], ['queued', 'running'], true);
         <h2>Kaynak</h2>
         <label>Ad<input name="name" value="<?= e($s['name']) ?>" maxlength="120" required></label>
         <label>Tedarikçi<input name="supplier" value="<?= e($s['supplier']) ?>" maxlength="120"></label>
+        <?php if (isset(Importer::TYPES[$s['type']])): ?>
         <label><?= $s['type'] === 'site' ? 'Site haritası adresi' : 'Adres' ?><input name="url" type="url" value="<?= e($s['url']) ?>" maxlength="1000" placeholder="Boşsa yüklenen dosya kullanılır"></label>
+        <?php else: ?><input type="hidden" name="url" value="<?= e($s['url']) ?>"><?php endif; ?>
         <?php if ($s['type'] === 'xml'): ?><label>Ürün düğümü<input name="item_path" value="<?= e($s['item_path']) ?>" placeholder="otomatik"></label><?php else: ?><input type="hidden" name="item_path" value=""><?php endif; ?>
         <?php if ($s['type'] === 'site'): ?>
             <label>Ürün adresi kalıbı<input name="opt_site_pattern" value="<?= $opt('site_pattern') ?>" placeholder="ör. /urun/"></label>
@@ -188,7 +190,7 @@ $running = $runs && in_array($runs[0]['status'], ['queued', 'running'], true);
     </tbody></table><?php endif; ?>
 </section>
 <aside>
-    <?php if ($s['type'] !== 'site'): ?>
+    <?php if (isset(Importer::TYPES[$s['type']]) && $s['type'] !== 'site'): ?>
     <section class="card">
         <h2>Yeni dosya yükle</h2>
         <form class="form" method="post" action="<?= e(url('/yonetim/aktarim/' . $s['id'] . '/dosya')) ?>" enctype="multipart/form-data">

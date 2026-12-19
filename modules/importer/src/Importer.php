@@ -7,6 +7,7 @@ use Sp\Core\Api\Webhooks;
 use Sp\Core\App;
 use Sp\Core\Queue\JobResult;
 use Sp\Modules\Importer\Reader\CsvSource;
+use Sp\Modules\Importer\Reader\JsonlSource;
 use Sp\Modules\Importer\Reader\SiteSource;
 use Sp\Modules\Importer\Reader\Source;
 use Sp\Modules\Importer\Reader\XlsxSource;
@@ -50,6 +51,12 @@ final class Importer
 
     // ---------------------------------------------------------------- kaynaklar
 
+    /** Kaynak türleri (diğer modüller ekleyebilir, ör. pazaryeri mağazası) @return array<string, string> */
+    public function types(): array
+    {
+        return (array) $this->app->events()->filter('importer.source_types', self::TYPES);
+    }
+
     /** @return array<string, mixed>|null */
     public function source(int $id): ?array
     {
@@ -81,7 +88,7 @@ final class Importer
                 $row[$k] = json_encode($data[$k], JSON_UNESCAPED_UNICODE);
             }
         }
-        if (isset($row['type']) && !isset(self::TYPES[$row['type']])) {
+        if (isset($row['type']) && !isset($this->types()[$row['type']])) {
             $row['type'] = 'xml';
         }
         $row['updated_at'] = $this->db()->now();
@@ -162,6 +169,15 @@ final class Importer
     /** Kaynağın güncel dosyasını hazırlar (adresse indirir). @return string yerel yol */
     public function fetch(array $s, string $suffix = 'analiz'): string
     {
+        if (!isset(self::TYPES[$s['type']])) {
+            // modül kaynağı (ör. pazaryeri): dosyayı ilgili modül yazar
+            $path = $this->dir() . '/src-' . (int) ($s['id'] ?? 0) . "-$suffix.jsonl";
+            $file = $this->app->events()->filter('importer.fetch', null, ['source' => $s, 'path' => $path]);
+            if (!is_string($file) || !is_file($file)) {
+                throw new \RuntimeException('Bu kaynak türünü okuyacak modül açık değil.');
+            }
+            return $file;
+        }
         if ($s['type'] === 'site') {
             $urls = SiteSource::collectUrls($this->app, (string) $s['url'], (string) ($s['options']['site_pattern'] ?? ''));
             if (!$urls) {
@@ -229,7 +245,8 @@ final class Importer
             'csv' => new CsvSource($file),
             'xlsx' => new XlsxSource($file),
             'site' => new SiteSource($this->app, $file, (int) ($s['options']['site_delay_ms'] ?? 400)),
-            default => new XmlSource($file, (string) $s['item_path']),
+            'xml' => new XmlSource($file, (string) $s['item_path']),
+            default => new JsonlSource($file),
         };
     }
 

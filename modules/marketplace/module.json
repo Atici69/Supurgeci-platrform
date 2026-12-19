@@ -1,0 +1,8 @@
+{
+    "slug": "marketplace",
+    "name": "Pazaryeri entegrasyonu",
+    "version": "1.0.0",
+    "description": "Trendyol, Hepsiburada, N11, Amazon Türkiye, Çiçeksepeti, Pazarama, PttAVM ve İdefix: panelden API bilgileri, ürün bağlama (barkodla), pazaryerine özel fiyat (marj, sabit ek, yuvarlama) ve stok tamponu, stok ve fiyat eşitleme, pazaryeri siparişlerini siteye alma ve stoktan düşme, kendi mağazadaki ürünleri siteye aktarma, kâr-zarara komisyon. Yeni pazaryeri için 'marketplace.connectors' kancası.",
+    "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0", "catalog": ">=1.0.0" } },
+    "permissions": { "marketplace.manage": "Pazaryeri bağlantılarını ve ürünlerini yönet" }
+}
