@@ -1,0 +1,11 @@
+/config/config.php
+/storage/logs/*
+/storage/cache/*
+/storage/tmp/*
+/storage/backups/*
+/storage/uploads/*
+!/storage/**/.gitkeep
+!/storage/uploads/.htaccess
+*.sqlite
+.DS_Store
+/vendor/

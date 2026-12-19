@@ -1,0 +1,109 @@
+<?php
+/**
+ * Şablonlarda ve modüllerde kullanılan kısa yardımcılar.
+ */
+declare(strict_types=1);
+
+use Sp\Core\App;
+
+/** HTML kaçırma — şablonlarda her değişken için kullanılır. */
+function e(mixed $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function app(): App
+{
+    return App::get();
+}
+
+/** Site köküne göre tam adres. */
+function url(string $path = ''): string
+{
+    $base = '';
+    try {
+        $base = rtrim((string) App::get()->config->get('app.url', ''), '/');
+    } catch (Throwable) {
+    }
+    if (preg_match('~^https?://~', $path)) {
+        return $path;
+    }
+    return $base . '/' . ltrim($path, '/');
+}
+
+/** Adlandırılmış rotadan adres. */
+function route(string $name, array $params = []): string
+{
+    return url(App::get()->router()->url($name, $params));
+}
+
+function asset(string $path): string
+{
+    $file = SP_ROOT . '/' . ltrim($path, '/');
+    $v = is_file($file) ? substr((string) filemtime($file), -6) : SP_VERSION;
+    return url($path) . '?v=' . $v;
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . e(App::get()->session()->csrfToken()) . '">';
+}
+
+function csrf_token(): string
+{
+    return App::get()->session()->csrfToken();
+}
+
+function setting(string $key, string $default = ''): string
+{
+    return App::get()->settings()->get($key, $default);
+}
+
+/** 1234.5 → "1.234,50 TL" */
+function money(float|int|string|null $amount, bool $symbol = true): string
+{
+    return number_format((float) $amount, 2, ',', '.') . ($symbol ? ' TL' : '');
+}
+
+function old(string $key, string $default = ''): string
+{
+    return App::get()->session()->old($key, $default);
+}
+
+/** Türkçe karakterleri dönüştürerek adres dostu metin üretir. */
+function slugify(string $text, string $fallback = 'kayit'): string
+{
+    $text = strtr($text, ['ç' => 'c', 'Ç' => 'c', 'ğ' => 'g', 'Ğ' => 'g', 'ı' => 'i', 'I' => 'i', 'İ' => 'i',
+        'ö' => 'o', 'Ö' => 'o', 'ş' => 's', 'Ş' => 's', 'ü' => 'u', 'Ü' => 'u']);
+    $text = mb_strtolower($text);
+    $text = (string) preg_replace('~[^a-z0-9]+~', '-', $text);
+    $text = trim($text, '-');
+    return $text !== '' ? mb_substr($text, 0, 180) : $fallback;
+}
+
+/**
+ * Dışarıdan gelen ürün açıklaması gibi HTML'i temizler: izinli etiketler
+ * kalır, tüm öznitelikler (on*, style, href…) silinir.
+ */
+function clean_html(string $html): string
+{
+    $html = (string) preg_replace('~<(script|style|iframe|object|embed|form|svg|math)\b[^>]*>.*?</\1>~is', '', $html);
+    $html = strip_tags($html, '<p><br><b><strong><i><em><u><ul><ol><li><table><thead><tbody><tr><td><th><h2><h3><h4><h5><span><div><blockquote>');
+    return (string) preg_replace('~<(/?)([a-z0-9]+)\b[^>]*?(/?)>~i', '<$1$2$3>', $html);
+}
+
+/** "3 gün önce" gibi okunur zaman. */
+function ago(?string $datetime): string
+{
+    if (!$datetime) {
+        return '—';
+    }
+    $d = time() - (int) strtotime($datetime);
+    return match (true) {
+        $d < 60 => 'az önce',
+        $d < 3600 => intdiv($d, 60) . ' dk önce',
+        $d < 86400 => intdiv($d, 3600) . ' sa önce',
+        $d < 86400 * 30 => intdiv($d, 86400) . ' gün önce',
+        default => date('d.m.Y', (int) strtotime($datetime)),
+    };
+}

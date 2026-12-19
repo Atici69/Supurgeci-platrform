@@ -1,0 +1,98 @@
+#!/usr/bin/env php
+<?php
+/**
+ * Süpürgeci komut satırı aracı.
+ *   php bin/console upgrade                 çekirdek + modül migration'ları
+ *   php bin/console module:list
+ *   php bin/console module:install <ad>
+ *   php bin/console module:disable <ad>
+ *   php bin/console module:uninstall <ad> --yes   (modül tablolarını siler)
+ *   php bin/console queue:work [saniye]
+ *   php bin/console api:key <ad> <kapsamlar...>  (ör. catalog:read orders:read)
+ *   php bin/console user:create <e-posta> <ad> [rol]   (şifre sorulur)
+ *   php bin/console routes
+ */
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+require dirname(__DIR__) . '/core/bootstrap.php';
+
+use Sp\Core\App;
+use Sp\Core\Config;
+use Sp\Core\Install\Installer;
+
+$cmd = $argv[1] ?? 'help';
+$args = array_slice($argv, 2);
+$app = new App(Config::load());
+$out = fn(string $s) => fwrite(STDOUT, $s . PHP_EOL);
+
+try {
+    switch ($cmd) {
+        case 'upgrade':
+            $r = Installer::upgrade($app);
+            $out('Çekirdek: ' . (count($r['core']) ? implode(', ', $r['core']) : 'güncel'));
+            foreach ($r['modules'] as $slug => $from) {
+                $out("Modül $slug: $from → " . $app->modules()->discover()[$slug]->version);
+            }
+            $out('Tamam.');
+            break;
+        case 'module:list':
+            $app->boot();
+            $states = $app->modules()->states();
+            foreach ($app->modules()->discover() as $slug => $m) {
+                $s = $states[$slug] ?? null;
+                $out(sprintf('%-16s %-8s %-10s %s', $slug, $m->version, $s ? ($s['enabled'] ? 'açık' : 'kapalı') : 'kurulu değil', $m->name));
+            }
+            break;
+        case 'module:install':
+            $app->boot();
+            $app->modules()->install($args[0] ?? '', $app);
+            $out('Kuruldu ve açıldı: ' . $args[0]);
+            break;
+        case 'module:disable':
+            $app->boot();
+            $app->modules()->disable($args[0] ?? '', $app);
+            $out('Kapatıldı: ' . $args[0]);
+            break;
+        case 'module:uninstall':
+            if (!in_array('--yes', $args, true)) {
+                $out('Bu işlem modülün tablolarını ve verisini siler. Onaylamak için --yes ekleyin.');
+                exit(1);
+            }
+            $app->boot();
+            $app->modules()->uninstall($args[0] ?? '', $app);
+            $out('Kaldırıldı: ' . $args[0]);
+            break;
+        case 'queue:work':
+            $app->boot();
+            $out(json_encode($app->queue()->work((int) ($args[0] ?? 55))));
+            break;
+        case 'api:key':
+            $app->boot();
+            $name = $args[0] ?? 'Entegrasyon';
+            $k = $app->container->get('api.auth')->create($name, array_slice($args, 1) ?: ['catalog:read']);
+            $out("Anahtar oluşturuldu (#{$k['id']}). Bir daha gösterilmeyecek:");
+            $out($k['token']);
+            break;
+        case 'user:create':
+            $app->boot();
+            fwrite(STDOUT, 'Şifre: ');
+            $pass = trim((string) fgets(STDIN));
+            $id = $app->auth()->createUser($args[0] ?? '', $pass, $args[1] ?? 'Yönetici', [$args[2] ?? 'admin']);
+            $out("Kullanıcı #$id oluşturuldu.");
+            break;
+        case 'routes':
+            $app->boot();
+            foreach ($app->router()->all() as $r) {
+                $out(sprintf('%-12s %-45s %s', implode('|', $r->methods), $r->path, implode(',', $r->middleware)));
+            }
+            break;
+        default:
+            $out((string) preg_replace('/^.*?\/\*\*\n|\*\/.*$/s', '', (string) file_get_contents(__FILE__)));
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Hata: ' . $e->getMessage() . PHP_EOL);
+    exit(1);
+}

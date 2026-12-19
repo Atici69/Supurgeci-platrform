@@ -1,0 +1,17 @@
+{
+    "slug": "system",
+    "name": "Sistem ve Yönetim Paneli",
+    "version": "1.0.0",
+    "description": "Yönetim paneli kabuğu, giriş, kullanıcı/rol, modül yönetimi, ayarlar, API anahtarları, webhook, iş kuyruğu, günlükler, yönlendirmeler ve sağlık kontrolü.",
+    "requires": { "core": ">=0.1.0" },
+    "required": true,
+    "permissions": {
+        "system.dashboard": "Paneli görüntüle",
+        "system.settings": "Mağaza ayarlarını değiştir",
+        "system.users": "Kullanıcı ve rolleri yönet",
+        "system.modules": "Modülleri yönet",
+        "system.integrations": "API anahtarları ve webhook'ları yönet",
+        "system.logs": "Sistem kayıtlarını ve işleri görüntüle",
+        "system.seo": "Yönlendirmeleri yönet"
+    }
+}
