@@ -131,3 +131,5 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
 - Sırada: kurulum ve güncelleme belgeleri + zip; sonra mobil uygulama.
 - Pazaryeri listesine Ozon ve Temu eklendi, Amazon Türkiye, Avrupa ve Amerika ayrı kanallar oldu (Yakup 2026-12-20). Bağlantılar resmi belgelere göre yazılacak; canlı deneme satıcı hesabının API bilgileriyle. Temu'da API erişimi Temu'nun satıcıyı onaylamasına bağlı.
 - Banka sanal POS'ları (Yakup 2026-12-20): NestPay (Akbank, İş Bankası, Halkbank, Ziraat vb.), Garanti BBVA, Yapı Kredi PosNet, Kuveyt Türk, Vakıfbank. 3D Host modeli (kart bilgisi sunucuda durmaz), taksit tablosu, karta göre banka yönlendirme. Her banka için sözleşme ve test bilgileri gerekir. Sıra: kurulum belgelerinden sonra.
+- Belgeler yazıldı: docs/ARCHITECTURE.md (geliştirici), docs/KURULUM.md, docs/GUNCELLEME.md, docs/CANLIYA-GECIS.md. Kurulum sihirbazı boş bir MariaDB'ye kurulumla denendi.
+- Veritabanı yedeği eklendi: Sistem > Yedekler (otomatik günlük, son 14).

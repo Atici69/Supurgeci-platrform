@@ -5,7 +5,11 @@ bağımlı olmayan modüler e-ticaret platformu. FriSay'den hiçbir kod içermez
 
 - **Ürün gereksinimleri ve yol haritası:** [docs/ROADMAP.md](docs/ROADMAP.md)
 - **Aşama 1 denetim raporu (FriSay, lisans, veri eşlemesi):** [docs/AUDIT.md](docs/AUDIT.md)
-- **Mimari ve modül geliştirme:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Mimari, modül geliştirme, olaylar ve REST API:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Kurulum (Natro / cPanel):** [docs/KURULUM.md](docs/KURULUM.md)
+- **Güncelleme ve geri dönüş:** [docs/GUNCELLEME.md](docs/GUNCELLEME.md)
+- **Canlıya geçiş planı:** [docs/CANLIYA-GECIS.md](docs/CANLIYA-GECIS.md)
+- **Plan, istekler ve durum:** [docs/PLAN.md](docs/PLAN.md)
 
 ## Gereksinimler
 
