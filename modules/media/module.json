@@ -1,0 +1,9 @@
+{
+    "slug": "media",
+    "name": "Medya kütüphanesi",
+    "version": "1.0.0",
+    "description": "Güvenli görsel yükleme, adresten indirme, otomatik boyutlandırma (WebP) ve medya kütüphanesi.",
+    "requires": { "core": ">=0.1.0", "modules": { "system": ">=1.0.0" } },
+    "required": true,
+    "permissions": { "media.manage": "Medya yükle ve sil" }
+}

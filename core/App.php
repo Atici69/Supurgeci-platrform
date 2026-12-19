@@ -140,7 +140,8 @@ final class App
             }
             $request->params = $params;
             $middleware = $route->middleware;
-            if (!in_array('api', $middleware, true) && !in_array('nocsrf', $middleware, true)) {
+            $isApi = (bool) array_filter($middleware, fn($m) => $m === 'api' || str_starts_with($m, 'api:'));
+            if (!$isApi && !in_array('nocsrf', $middleware, true)) {
                 array_unshift($middleware, 'csrf');
             }
             $handler = fn(Request $r): Response => $this->callHandler($route->handler, $r);

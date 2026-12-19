@@ -10,6 +10,8 @@ final class Request
     public array $params = [];
     /** @var array<string, mixed> istek boyunca taşınan değerler (api anahtarı, kullanıcı…) */
     public array $attributes = [];
+    /** @var array<string, mixed>|null */
+    private ?array $jsonCache = null;
 
     /**
      * @param array<string, mixed> $query
@@ -70,13 +72,12 @@ final class Request
     /** @return array<string, mixed> */
     public function json(): array
     {
-        static $cache = [];
-        $k = spl_object_id($this);
-        if (!array_key_exists($k, $cache)) {
+        if ($this->jsonCache === null) {
             $ct = (string) ($this->server['CONTENT_TYPE'] ?? '');
-            $cache[$k] = str_contains($ct, 'application/json') ? (json_decode($this->body, true) ?: []) : [];
+            $d = str_contains($ct, 'application/json') ? json_decode($this->body, true) : null;
+            $this->jsonCache = is_array($d) ? $d : [];
         }
-        return is_array($cache[$k]) ? $cache[$k] : [];
+        return $this->jsonCache;
     }
 
     public function header(string $name): string

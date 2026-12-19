@@ -1,0 +1,14 @@
+{
+    "slug": "catalog",
+    "name": "Katalog",
+    "version": "1.0.0",
+    "description": "Ürün, kategori, marka, varyant, teknik özellik ve görsel yönetimi; toplu işlemler, eksik görsel raporu ve katalog REST API'si.",
+    "requires": { "core": ">=0.1.0", "modules": { "system": ">=1.0.0", "media": ">=1.0.0" } },
+    "required": true,
+    "permissions": {
+        "catalog.view": "Kataloğu görüntüle",
+        "catalog.manage": "Ürün, kategori ve marka ekle/düzenle",
+        "catalog.delete": "Ürün sil",
+        "catalog.prices": "Toplu fiyat değiştir"
+    }
+}

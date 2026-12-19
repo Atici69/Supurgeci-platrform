@@ -42,6 +42,11 @@ abstract class TestCase
         $fresh = new App($cfg, new Session(false));
         $fresh->container->instance('db', $db);
         $fresh->boot();
+        if ($fresh->container->has('media')) {
+            // Testlerde görseller geçici klasöre yazılır
+            mkdir($this->tmp . '/uploads');
+            $fresh->container->instance('media', new \Sp\Modules\Media\MediaService($fresh->db(), $this->tmp . '/uploads', 'http://test.local/storage/uploads'));
+        }
         return $this->app = $fresh;
     }
 
@@ -68,14 +73,26 @@ abstract class TestCase
     }
 
     /** @param array<string, mixed> $post */
-    protected function request(string $method, string $path, array $post = [], array $server = [], string $body = ''): Response
+    protected function request(string $method, string $path, array $post = [], array $server = [], string $body = '', array $files = []): Response
     {
         if ($method !== 'GET' && !isset($post['_csrf']) && !isset($server['HTTP_AUTHORIZATION'])) {
             $post['_csrf'] = $this->app->session()->csrfToken();
         }
         [$p, $q] = array_pad(explode('?', $path, 2), 2, '');
         parse_str($q, $query);
-        return $this->app->handle(new Request($method, $p, $query, $post, $server + ['REMOTE_ADDR' => '127.0.0.1'], [], [], $body));
+        return $this->app->handle(new Request($method, $p, $query, $post, $server + ['REMOTE_ADDR' => '127.0.0.1'], $files, [], $body));
+    }
+
+    /** Gerçek bir PNG üretir (GD) ve $_FILES biçiminde döndürür. @return array<string, mixed> */
+    protected function fakeImage(int $w = 900, int $h = 900, string $name = 'urun.png'): array
+    {
+        $img = imagecreatetruecolor($w, $h);
+        imagefill($img, 0, 0, imagecolorallocate($img, 240, 244, 250));
+        imagefilledellipse($img, intdiv($w, 2), intdiv($h, 2), intdiv($w, 2), intdiv($w, 2), imagecolorallocate($img, 11, 95, 255));
+        $path = $this->tmp . '/' . bin2hex(random_bytes(4)) . '.png';
+        imagepng($img, $path);
+        imagedestroy($img);
+        return ['name' => $name, 'type' => 'image/png', 'tmp_name' => $path, 'error' => UPLOAD_ERR_OK, 'size' => filesize($path)];
     }
 
     protected function loginAsAdmin(): void

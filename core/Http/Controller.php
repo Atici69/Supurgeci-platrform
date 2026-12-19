@@ -53,7 +53,7 @@ abstract class Controller
                     $empty => null,
                     $name === 'email' && !filter_var($v, FILTER_VALIDATE_EMAIL) => "$label geçerli bir e-posta olmalı.",
                     $name === 'int' && filter_var($v, FILTER_VALIDATE_INT) === false => "$label tam sayı olmalı.",
-                    $name === 'numeric' && !is_numeric(str_replace(',', '.', (string) $v)) => "$label sayı olmalı.",
+                    $name === 'numeric' && !is_numeric(self::normalizeNumber((string) $v)) => "$label sayı olmalı.",
                     $name === 'min' && is_string($v) && mb_strlen($v) < (int) $arg => "$label en az $arg karakter olmalı.",
                     $name === 'max' && is_string($v) && mb_strlen($v) > (int) $arg => "$label en fazla $arg karakter olabilir.",
                     $name === 'in' && !in_array((string) $v, explode(',', $arg), true) => "$label geçersiz.",
@@ -71,10 +71,14 @@ abstract class Controller
     /** "1.234,50" veya "1234.50" → 1234.5 */
     protected static function decimal(mixed $v): float
     {
-        $s = trim((string) $v);
-        if (str_contains($s, ',')) {
-            $s = str_replace(['.', ','], ['', '.'], $s);
-        }
+        $s = self::normalizeNumber((string) $v);
         return is_numeric($s) ? round((float) $s, 2) : 0.0;
+    }
+
+    /** Türkçe sayı biçimini ("12.499,90") PHP biçimine ("12499.90") çevirir. */
+    protected static function normalizeNumber(string $s): string
+    {
+        $s = str_replace([' ', '₺', 'TL'], '', trim($s));
+        return str_contains($s, ',') ? str_replace(['.', ','], ['', '.'], $s) : $s;
     }
 }
