@@ -40,3 +40,27 @@ document.querySelectorAll('.adm-content table').forEach((tb) => {
     [...tr.children].forEach((td, i) => { if (!td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] ?? ''); });
   });
 });
+
+// Özet kartlarında sayılar kısa bir sayma animasyonuyla gelir (hareket azaltma tercihine uyar)
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.stat-value').forEach((el) => {
+    const txt = el.textContent.trim();
+    const m = txt.match(/^([\d.]+)(,\d+)?(.*)$/);            // 139.247,73 TL → 139247 + ",73" + " TL"
+    if (!m) return;
+    const target = parseInt(m[1].replace(/\./g, ''), 10);
+    if (!isFinite(target) || target === 0) return;
+    const dec = m[2] || '';
+    const rest = m[3] || '';
+    const fmt = new Intl.NumberFormat('tr-TR');
+    const start = performance.now();
+    const dur = Math.min(900, 400 + String(target).length * 80);
+    function step(now) {
+      const p = Math.min(1, (now - start) / dur);
+      const v = Math.round(target * (1 - Math.pow(1 - p, 3)));
+      el.textContent = fmt.format(v) + (p === 1 ? dec : '') + rest;
+      if (p < 1) requestAnimationFrame(step); else el.textContent = txt;
+    }
+    requestAnimationFrame(step);
+  });
+})();

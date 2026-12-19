@@ -125,3 +125,44 @@ progress{width:90px;height:8px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:8px 0 14px}
 .text-ok{color:#15803d}
 .stat.is-on{border-color:var(--blue);box-shadow:0 0 0 2px rgba(10,162,216,.15)}
+
+/* ---------- canlı görünüm: yumuşak geçişler, hafif hareket (lacivert-mavi palet) ---------- */
+:root{--grad:linear-gradient(135deg,#0b5fff 0%,#3b82f6 55%,#38bdf8 100%);--ease:cubic-bezier(.2,.7,.2,1)}
+body.adm{background:linear-gradient(180deg,#eef4ff 0,#f5f7fb 340px) no-repeat,var(--bg)}
+.adm-side{background:linear-gradient(180deg,#0b1530 0%,#0e1d42 60%,#10275a 100%)}
+.adm-logo{background:var(--grad);box-shadow:0 6px 16px rgba(11,95,255,.35)}
+.adm-nav a{transition:background .2s var(--ease),color .2s,transform .2s var(--ease)}
+.adm-nav a:hover{transform:translateX(3px);background:rgba(148,197,255,.10)}
+.adm-nav a.is-active{background:linear-gradient(90deg,rgba(59,130,246,.95),rgba(56,189,248,.75));box-shadow:0 6px 18px rgba(11,95,255,.30);position:relative}
+.adm-nav a.is-active::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:#7dd3fc}
+.adm-nav a svg{transition:transform .2s var(--ease)}.adm-nav a:hover svg{transform:scale(1.1)}
+.adm-top{background:rgba(255,255,255,.82);backdrop-filter:saturate(1.4) blur(10px);-webkit-backdrop-filter:saturate(1.4) blur(10px)}
+.card{transition:box-shadow .25s var(--ease),transform .25s var(--ease)}
+.card:hover{box-shadow:0 2px 4px rgba(15,23,42,.05),0 12px 28px rgba(15,23,42,.07)}
+.btn{transition:transform .15s var(--ease),box-shadow .2s,background .2s,border-color .2s}
+.btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(0) scale(.98)}
+.btn-primary{background:var(--grad);border-color:transparent;box-shadow:0 4px 12px rgba(11,95,255,.25)}
+.btn-primary:hover{background:var(--grad);box-shadow:0 8px 20px rgba(11,95,255,.32);filter:brightness(1.04)}
+.tabs a{transition:background .2s,color .2s,box-shadow .2s}.tabs a.is-active{background:var(--grad);border-color:transparent;box-shadow:0 4px 12px rgba(11,95,255,.22)}
+.table tr td{transition:background .15s}.table tr:hover td{background:#f3f7ff}
+.form input:focus,.form select:focus,.form textarea:focus{outline:0;box-shadow:0 0 0 4px rgba(59,130,246,.15);transition:box-shadow .2s}
+
+/* özet kartları: renkli simge alanı, hafif renk geçişi, üzerine gelince kalkma */
+.stat{position:relative;overflow:hidden;padding-left:18px;transition:transform .25s var(--ease),box-shadow .25s var(--ease),border-color .25s;--t1:#eaf1ff;--t2:#0b5fff}
+.stat::after{content:"";position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle,var(--t1) 0%,transparent 70%);opacity:.9;pointer-events:none;transition:transform .4s var(--ease)}
+.stat:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(15,23,42,.08);border-color:#c7dafe}.stat:hover::after{transform:scale(1.25)}
+.stat-icon{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--t2);background:var(--t1);margin-bottom:6px;position:relative;z-index:1}
+.stat-label,.stat-value,.stat-hint{position:relative;z-index:1}
+.stat.tone-0{--t1:#e6efff;--t2:#0b5fff}.stat.tone-1{--t1:#e0f7f6;--t2:#0f9488}.stat.tone-2{--t1:#efeafe;--t2:#6d4fd8}.stat.tone-3{--t1:#fff2e0;--t2:#c2610c}
+.stat-value{background:linear-gradient(90deg,#0f172a,#1e3a8a);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* sayfa açılışı: kartlar sırayla yumuşakça belirir */
+@keyframes adm-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.adm-content>.card,.adm-content>section,.stat-grid>.stat,.adm-content>.toolbar{animation:adm-rise .45s var(--ease) both}
+.stat-grid>.stat{animation-delay:calc(var(--i,0) * 45ms)}
+.adm-content>.card:nth-of-type(2),.adm-content>section:nth-of-type(2){animation-delay:.08s}
+.adm-content>.card:nth-of-type(n+3),.adm-content>section:nth-of-type(n+3){animation-delay:.14s}
+.alert{animation:adm-rise .35s var(--ease) both}
+
+@media (max-width:640px){.adm-top{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff}.stat:hover,.btn:hover,.adm-nav a:hover{transform:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
