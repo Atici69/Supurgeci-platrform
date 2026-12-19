@@ -50,6 +50,12 @@ final class Cart
         return $this->row;
     }
 
+    /** Bellekteki sepeti unut (uygulama API'si sepeti başlıktaki anahtarla bağlar). */
+    public function reset(): void
+    {
+        $this->row = null;
+    }
+
     private function touch(): void
     {
         if ($this->row) {

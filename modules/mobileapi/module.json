@@ -1,0 +1,8 @@
+{
+    "slug": "mobileapi",
+    "name": "Mobil uygulama API'si",
+    "version": "1.0.0",
+    "description": "Süpürgeci Android ve iOS uygulamasının kullandığı mağaza API'si: ana sayfa, ürünler, parça bulucu, sepet, üyelik, sipariş, favoriler ve sipariş durumu bildirimleri (Expo push). Ödeme sitenin güvenli ödeme sayfasında alınır.",
+    "requires": { "core": ">=0.1.0", "modules": { "shop": ">=1.0.0", "catalog": ">=1.0.0", "storefront": ">=1.0.0" } },
+    "permissions": { "mobileapi.manage": "Mobil uygulama ayarlarını yönet" }
+}

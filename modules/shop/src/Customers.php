@@ -29,6 +29,13 @@ final class Customers
         return $this->current;
     }
 
+    /** Bellekteki müşteriyi unut (uygulama API'si her istekte kimliği yeniden okur). */
+    public function reset(): void
+    {
+        $this->current = null;
+        $this->loaded = false;
+    }
+
     public function id(): int
     {
         return (int) ($this->current()['id'] ?? 0);
