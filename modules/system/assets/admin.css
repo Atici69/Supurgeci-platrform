@@ -86,7 +86,20 @@ progress{width:90px;height:8px}
   .adm-side{position:fixed;left:-260px;top:0;z-index:20;transition:left .2s}.adm-side.is-open{left:0;box-shadow:0 0 0 100vmax rgba(11,21,48,.45)}
   .adm-burger{display:block}.adm-content{padding:16px}.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}.span-2{grid-column:auto}
   .adm-top-right .btn-ghost:first-child,.adm-user{display:none}
-  .card{overflow-x:auto}.card table{min-width:560px}.card table.kv,.card .form table{min-width:0}
+  .card{overflow-x:auto}
+}
+/* telefonda tablolar: her satır alt alta bir kutu, sütun adları solda; yazı kesilmez, yana kaydırma gerekmez */
+@media (max-width:640px){
+  table.is-stacked thead{display:none}
+  table.is-stacked,table.is-stacked tbody,table.is-stacked tr,table.is-stacked td{display:block;width:100%}
+  table.is-stacked tr{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:10px;background:var(--card)}
+  table.is-stacked td{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border:0;border-bottom:1px solid #eef2f7;text-align:right;overflow-wrap:anywhere}
+  table.is-stacked td:last-child{border-bottom:0}
+  table.is-stacked td::before{content:attr(data-label);color:var(--muted);font-size:12px;text-align:left;flex-shrink:0;max-width:45%}
+  table.is-stacked td[data-label=""]::before{content:none}
+  table.is-stacked td[data-label=""]{justify-content:flex-end}
+  table.is-stacked select,table.is-stacked input:not([type=checkbox]){min-width:0;max-width:62%}
+  .card-head{flex-wrap:wrap;gap:6px}
 }
 .media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .media-item{padding:10px;margin:0;display:flex;flex-direction:column;gap:6px}

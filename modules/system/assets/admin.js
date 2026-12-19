@@ -30,3 +30,13 @@ document.querySelectorAll('[data-check-all]').forEach((all) => {
     document.querySelectorAll(all.dataset.checkAll).forEach((cb) => { cb.checked = all.checked; });
   });
 });
+
+// Telefonda tablolar alt alta kutulara dönüşür: her hücreye sütun adını yaz
+document.querySelectorAll('.adm-content table').forEach((tb) => {
+  const heads = [...tb.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+  if (!heads.length || tb.closest('form.map-form') || tb.classList.contains('no-stack')) return;
+  tb.classList.add('is-stacked');
+  tb.querySelectorAll('tbody tr').forEach((tr) => {
+    [...tr.children].forEach((td, i) => { if (!td.hasAttribute('data-label')) td.setAttribute('data-label', heads[i] ?? ''); });
+  });
+});
