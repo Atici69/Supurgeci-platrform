@@ -1,0 +1,8 @@
+{
+    "slug": "growth",
+    "name": "Satış artırma",
+    "version": "1.0.0",
+    "description": "Satıcıya sor, takım (set) ürünler, satış ortaklığı (affiliate), koleksiyonlar, sepette öneriler, sepette favoriler, sepetten çıkarılanlar, ürün çöp kutusu, süreli pop-up, sadakat seviyeleri ve bonuslar, iade kargo kodu.",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0", "shop": ">=1.0.0", "storefront": ">=1.0.0" } },
+    "permissions": { "growth.manage": "Satış artırma araçlarını yönet" }
+}

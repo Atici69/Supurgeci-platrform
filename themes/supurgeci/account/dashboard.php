@@ -6,6 +6,7 @@ $this->extend('layout', ['title' => $title, 'canonical' => $canonical, 'noindex'
     <div class="acc-head"><h1>Merhaba <?= e($customer['first_name']) ?></h1>
         <?php if (setting('shop.points_enabled', '1') === '1'): ?><div class="points"><strong><?= (int) $customer['points'] ?></strong> Süpürgeci puanı <span class="muted small">(<?= e(money((float) $customer['points'])) ?> değerinde)</span></div><?php endif; ?></div>
     <?= $this->insert('account/_nav', ['active' => '/hesabim']) ?>
+    <?= implode('', (array) app()->events()->filter('storefront.account_dashboard', [], ['customer' => $customer])) ?>
     <section class="box">
         <h2>Siparişlerim</h2>
         <?php if ($orders): ?>

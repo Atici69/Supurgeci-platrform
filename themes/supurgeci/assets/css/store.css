@@ -499,3 +499,25 @@ details.box summary{cursor:pointer}
 .consents{border:0;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:6px}
 .consents legend{margin-bottom:4px;color:var(--ink-2)}
 @media(max-width:560px){.deal{grid-template-columns:1fr}.deal-media{max-width:260px;margin:0 auto;width:100%}.deal-clock span{min-width:40px}}
+/* satış artırma: takım, soru-cevap, pop-up, sepet önerileri, sadakat */
+.bundle{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0;background:var(--card)}
+.bundle-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.bundle-items{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.bundle-items li{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.bundle-items a{display:flex;gap:8px;align-items:center;color:var(--ink);min-width:0}
+.bundle-items img{width:40px;height:40px;object-fit:contain;background:var(--sky);border-radius:8px;flex:none}
+.bundle-foot{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.qa{display:flex;flex-direction:column;gap:12px}
+.qa-item{border-bottom:1px solid var(--line);padding-bottom:10px}
+.qa-q{margin:0 0 4px}.qa-a{margin:0;background:var(--sky);border-radius:var(--r-sm);padding:8px 10px}
+.sp-popup{position:fixed;inset:0;background:rgba(11,31,58,.55);display:flex;align-items:center;justify-content:center;z-index:90;padding:16px}
+.sp-popup[hidden]{display:none}
+.sp-popup-box{position:relative;background:#fff;border-radius:var(--r);max-width:440px;width:100%;overflow:hidden;box-shadow:var(--shadow-h)}
+.sp-popup-box img{width:100%;max-height:240px;object-fit:cover;display:block}
+.sp-popup-body{padding:20px;display:flex;flex-direction:column;gap:10px}
+.sp-popup-body h2{margin:0;font-size:20px}
+.sp-popup-x{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:var(--shadow)}
+.cart-extra{margin-top:28px}
+.tier p{margin:0 0 6px}
+.aff-stats .box{display:flex;flex-direction:column;gap:4px}.aff-stats b{font-size:22px}
+.code{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--sky);padding:2px 8px;border-radius:6px}
