@@ -47,7 +47,7 @@ final class MarketplaceTest extends TestCase
         $catalog->save(['name' => 'Barkodsuz', 'price' => 10, 'stock' => 1]);
         $page = $this->request('GET', '/yonetim/pazaryeri');
         $this->assertSame(200, $page->status, mb_substr(strip_tags($page->body), 0, 400));
-        foreach (['Trendyol', 'Hepsiburada', 'N11', 'Amazon (Türkiye ve Avrupa)', 'Çiçeksepeti', 'Pazarama', 'PttAVM', 'İdefix'] as $n) {
+        foreach (['Trendyol', 'Hepsiburada', 'N11', 'Amazon Türkiye', 'Çiçeksepeti', 'Pazarama', 'PttAVM', 'İdefix'] as $n) {
             $this->assertContains($n, $page->body);
         }
         $this->request('POST', '/yonetim/pazaryeri/trendyol', ['f_seller_id' => '12345', 'f_api_key' => 'KEY', 'f_api_secret' => 'SECRET', 'markup_percent' => '15',
