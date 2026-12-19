@@ -85,6 +85,7 @@ progress{width:90px;height:8px}
   .adm-side{position:fixed;left:-260px;z-index:20;transition:left .2s}.adm-side.is-open{left:0}
   .adm-burger{display:block}.adm-content{padding:16px}.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}.span-2{grid-column:auto}
   .adm-top-right .btn-ghost:first-child,.adm-user{display:none}
+  .card{overflow-x:auto}.card table{min-width:560px}.card table.kv,.card .form table{min-width:0}
 }
 .media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
 .media-item{padding:10px;margin:0;display:flex;flex-direction:column;gap:6px}
