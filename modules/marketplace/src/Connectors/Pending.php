@@ -15,13 +15,16 @@ final class Pending implements Connector
         'hepsiburada' => ['Hepsiburada', 12.0, [['key' => 'merchant_id', 'label' => 'Merchant ID', 'type' => 'text'], ['key' => 'username', 'label' => 'API kullanıcı adı', 'type' => 'text'],
             ['key' => 'password', 'label' => 'API şifresi', 'type' => 'secret']]],
         'n11' => ['N11', 12.0, [['key' => 'app_key', 'label' => 'App Key', 'type' => 'text'], ['key' => 'app_secret', 'label' => 'App Secret', 'type' => 'secret']]],
-        'amazon' => ['Amazon Türkiye', 15.0, [['key' => 'seller_id', 'label' => 'Satıcı ID', 'type' => 'text'], ['key' => 'client_id', 'label' => 'LWA Client ID', 'type' => 'text'],
+        'amazon' => ['Amazon (Türkiye ve Avrupa)', 15.0, [['key' => 'seller_id', 'label' => 'Satıcı ID', 'type' => 'text'], ['key' => 'client_id', 'label' => 'LWA Client ID', 'type' => 'text'],
             ['key' => 'client_secret', 'label' => 'LWA Client Secret', 'type' => 'secret'], ['key' => 'refresh_token', 'label' => 'Refresh token', 'type' => 'secret']]],
         'ciceksepeti' => ['Çiçeksepeti', 15.0, [['key' => 'api_key', 'label' => 'API anahtarı', 'type' => 'secret']]],
         'pazarama' => ['Pazarama', 12.0, [['key' => 'client_id', 'label' => 'Client ID', 'type' => 'text'], ['key' => 'client_secret', 'label' => 'Client Secret', 'type' => 'secret']]],
         'pttavm' => ['PttAVM', 10.0, [['key' => 'username', 'label' => 'Kullanıcı adı', 'type' => 'text'], ['key' => 'password', 'label' => 'Şifre', 'type' => 'secret']]],
         'idefix' => ['İdefix', 12.0, [['key' => 'vendor_id', 'label' => 'Satıcı ID', 'type' => 'text'], ['key' => 'api_key', 'label' => 'API Key', 'type' => 'text'],
             ['key' => 'api_secret', 'label' => 'API Secret', 'type' => 'secret']]],
+        'temu' => ['Temu', 15.0, [['key' => 'app_key', 'label' => 'App Key', 'type' => 'text'], ['key' => 'app_secret', 'label' => 'App Secret', 'type' => 'secret'],
+            ['key' => 'access_token', 'label' => 'Access token', 'type' => 'secret']]],
+        'ozon' => ['Ozon', 15.0, [['key' => 'client_id', 'label' => 'Client-Id', 'type' => 'text'], ['key' => 'api_key', 'label' => 'Api-Key', 'type' => 'secret']]],
     ];
 
     public function __construct(private string $code)

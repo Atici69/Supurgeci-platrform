@@ -129,3 +129,4 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
 - Panel: logo, yeni giriş ekranı, katlanır menü (8 grup), telefon düzeni, canlı görünüm.
 - FriSay'den veri taşıma iptal (Yakup: eski site boş, yeni sistem temiz kurulacak).
 - Sırada: kurulum ve güncelleme belgeleri + zip; sonra mobil uygulama.
+- Pazaryeri listesine Ozon ve Temu eklendi, Amazon Türkiye ve Avrupa olarak genişletildi (Yakup 2026-12-20). Bağlantılar resmi belgelere göre yazılacak; canlı deneme satıcı hesabının API bilgileriyle. Temu'da API erişimi Temu'nun satıcıyı onaylamasına bağlı.
