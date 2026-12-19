@@ -1,0 +1,8 @@
+{
+    "slug": "marketing",
+    "name": "Pazarlama",
+    "version": "1.0.0",
+    "description": "Kupon ve kampanya kodları, ürün yorumları (onaylı alıcı işareti, moderasyon, yıldız ortalaması), stok ve fiyat alarmı, Google Merchant / Akakçe / Cimri / TikTok ürün feed'leri, saatlik fırsat ürünü (geri sayım), İYS uyumlu ileti izinleri.",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0", "shop": ">=1.0.0", "storefront": ">=1.0.0" } },
+    "permissions": { "marketing.manage": "Kupon, yorum, fırsat ve ileti izinlerini yönet" }
+}

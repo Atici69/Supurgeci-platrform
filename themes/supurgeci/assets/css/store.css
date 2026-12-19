@@ -466,3 +466,15 @@ details.box summary{cursor:pointer}
 .etbis img{height:58px;width:auto;background:#fff;border-radius:6px;padding:2px}
 .checkout-ssl{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:10px;font-size:13px;color:var(--muted,#64748b)}
 @media (max-width:720px){.ftr-trust{justify-content:flex-start}}
+/* kupon, yorum, alarm */
+.coupon-form{margin:0 0 14px}.coupon-row{display:flex;gap:8px}.coupon-row input{flex:1;min-width:0}
+.coupon-on{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#eef6ee;border-radius:10px;padding:10px 12px;font-size:14px}
+.link{background:none;border:0;color:var(--action,#0877b8);cursor:pointer;font-weight:600;padding:0}
+.stars{color:#f5a524;letter-spacing:1px}.rv{border-top:1px solid #e8edf3;padding:14px 0}.rv-head{margin-bottom:4px}.verified{color:#16834a}
+.rv-reply{background:#f4f8fc;border-radius:10px;padding:10px 12px;font-size:14px}.rv-form{margin-top:18px;display:grid;gap:10px;max-width:560px}
+.rv-form label{display:grid;gap:4px;font-size:14px}.rv-rate{border:0;padding:0;display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:2px}
+.rv-rate legend{font-size:14px;margin-bottom:4px}.rv-rate input{position:absolute;opacity:0}.rv-rate label{font-size:26px;color:#cbd5e1;cursor:pointer}
+.rv-rate input:checked~label,.rv-rate label:hover,.rv-rate label:hover~label{color:#f5a524}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.alert-box{margin:12px 0;font-size:14px}.alert-box summary{cursor:pointer;color:var(--action,#0877b8);font-weight:600;display:inline-flex;gap:6px;align-items:center}
+.alert-form{display:flex;gap:8px;margin-top:8px}.alert-form input[type=email]{flex:1;min-width:0}

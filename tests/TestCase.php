@@ -102,6 +102,13 @@ abstract class TestCase
         $this->assertSame(302, $r->status, 'giriş yönlendirmesi');
     }
 
+    protected function assertNotSame(mixed $unexpected, mixed $actual, string $message = ''): void
+    {
+        if ($unexpected === $actual) {
+            throw new \RuntimeException('Beklenmeyen değer: ' . var_export($actual, true) . ($message !== '' ? ' ' . $message : ''));
+        }
+    }
+
     protected function assertTrue(mixed $v, string $msg = ''): void
     {
         if ($v !== true) {

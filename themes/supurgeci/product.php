@@ -30,6 +30,8 @@ if ($p['barcode']) {
 if ($p['brand_name']) {
     $ld['brand'] = ['@type' => 'Brand', 'name' => $p['brand_name']];
 }
+$ld = (array) app()->events()->filter('storefront.product_ld', $ld, ['product' => $p]);
+$extraTabs = (array) app()->events()->filter('storefront.product_tabs', [], ['product' => $p]);
 ?>
 <?php $this->start('head') ?><script type="application/ld+json"><?= json_encode($ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG) ?></script><?php $this->stop() ?>
 <div class="container">
@@ -102,6 +104,7 @@ if ($p['brand_name']) {
                     <button class="btn btn-light" type="button" data-fav="<?= (int) $p['id'] ?>"><?= ic('heart', 18) ?> <span>Favorilere ekle</span></button>
                 </div>
             </form>
+            <?php foreach ((array) app()->events()->filter('storefront.product_after_buy', [], ['product' => $p, 'in_stock' => $inStock]) as $block): ?><?= $block ?><?php endforeach; ?>
 
             <?php if (app()->container->has('compat') && ($fits = app()->container->get('compat')->modelsForProduct((int) $p['id']))): ?>
                 <div class="fits">
@@ -124,6 +127,7 @@ if ($p['brand_name']) {
             <button type="button" class="is-active" data-tab="t-desc" role="tab">Ürün açıklaması</button>
             <?php if ($p['specs']): ?><button type="button" data-tab="t-specs" role="tab">Teknik özellikler</button><?php endif; ?>
             <button type="button" data-tab="t-ship" role="tab">Kargo ve iade</button>
+            <?php foreach ($extraTabs as $tab): ?><button type="button" data-tab="<?= e($tab['id']) ?>" role="tab"><?= e($tab['label']) ?></button><?php endforeach; ?>
         </nav>
         <div class="tab-panel is-active" id="t-desc" role="tabpanel">
             <?= trim(strip_tags((string) $p['description'])) !== '' ? clean_html((string) $p['description']) : '<p class="muted">Bu ürün için ayrıntılı açıklama hazırlanıyor. Sorunuzu WhatsApp hattımıza yazabilirsiniz.</p>' ?>
@@ -138,6 +142,7 @@ if ($p['brand_name']) {
             <p><strong>Uymazsa ücretsiz değişim:</strong> Aldığınız parça robotunuza uymazsa, kullanılmamış olarak geri gönderin; doğru parçayı ek ücret almadan gönderelim.</p>
             <p><strong>İade:</strong> Teslimattan itibaren <?= $exchangeDays ?> gün içinde iade talebi oluşturabilirsiniz. Ayrıntılar: <a href="<?= e(url('/sayfa/iade-ve-degisim')) ?>" style="color:var(--action)">İade ve değişim</a>.</p>
         </div>
+        <?php foreach ($extraTabs as $tab): ?><div class="tab-panel" id="<?= e($tab['id']) ?>" role="tabpanel"><?= $tab['html'] ?></div><?php endforeach; ?>
     </section>
 
     <?php if ($related): ?>

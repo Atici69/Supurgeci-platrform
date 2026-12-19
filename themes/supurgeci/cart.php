@@ -40,6 +40,7 @@ $this->extend('layout', ['title' => $title, 'canonical' => $canonical, 'noindex'
             </form>
             <aside class="summary">
                 <h2>Sipariş özeti</h2>
+                <?php foreach ((array) app()->events()->filter('storefront.cart_summary', [], ['totals' => $totals]) as $block): ?><?= $block ?><?php endforeach; ?>
                 <?= $this->insert('partials/totals', ['totals' => $totals]) ?>
                 <?= implode('', (array) app()->events()->filter('shop.cart.summary_extra', [], ['cart' => $cartRow, 'customer' => $customer])) ?>
                 <?php if ($totals['has_problem']): ?><p class="problem">Satışta olmayan ya da stoğu yetmeyen ürünleri çıkarın.</p><?php endif; ?>
