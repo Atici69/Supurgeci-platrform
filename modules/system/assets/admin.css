@@ -82,7 +82,8 @@ progress{width:90px;height:8px}
 .login-card .btn{margin-top:6px;padding:11px}
 
 @media (max-width:900px){
-  .adm-side{position:fixed;left:-260px;z-index:20;transition:left .2s}.adm-side.is-open{left:0}
+  .adm{display:block}.adm-main{width:100%;overflow-x:hidden}
+  .adm-side{position:fixed;left:-260px;top:0;z-index:20;transition:left .2s}.adm-side.is-open{left:0;box-shadow:0 0 0 100vmax rgba(11,21,48,.45)}
   .adm-burger{display:block}.adm-content{padding:16px}.grid-2,.grid-3,.grid-4{grid-template-columns:1fr}.span-2{grid-column:auto}
   .adm-top-right .btn-ghost:first-child,.adm-user{display:none}
   .card{overflow-x:auto}.card table{min-width:560px}.card table.kv,.card .form table{min-width:0}

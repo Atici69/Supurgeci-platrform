@@ -2,6 +2,9 @@
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-toggle]');
   if (t) { document.querySelector(t.dataset.toggle)?.classList.toggle('is-open'); }
+  // telefonda açık menü: dışına dokununca kapanır
+  const side = document.getElementById('adm-side');
+  if (!t && side?.classList.contains('is-open') && !e.target.closest('#adm-side')) { side.classList.remove('is-open'); }
   const c = e.target.closest('[data-confirm]');
   if (c && !window.confirm(c.dataset.confirm)) { e.preventDefault(); }
   const cp = e.target.closest('code.copy');
