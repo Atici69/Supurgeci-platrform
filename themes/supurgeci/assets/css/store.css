@@ -77,7 +77,7 @@ h1,h2,h3,h4{margin:0;font-weight:600;line-height:1.25;letter-spacing:-.01em}
 
 /* bölümler */
 main{min-height:50vh}
-.section{margin:44px 0}
+.section{margin-block:44px}
 .section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:20px}
 .section-head h2{font-size:26px}.section-head p{margin:4px 0 0;color:var(--muted)}
 .section-head a.more{font-weight:600;color:var(--action);white-space:nowrap}
@@ -361,7 +361,7 @@ main{min-height:50vh}
   .nav.is-open .container{flex-direction:column;align-items:stretch;padding:16px 0}
   .nav.is-open .mega{position:static;display:grid;grid-template-columns:1fr 1fr;box-shadow:none;border:0;padding:8px 0;width:auto}
   .nav.is-open .nav-links{flex-direction:column}
-  .section{margin:32px 0}.section-head h2{font-size:21px}
+  .section{margin-block:32px}.section-head h2{font-size:21px}
   .slider,.slide,.welcome{min-height:340px}.slide-text,.welcome-text{padding:26px}
   .side-banners,.side-tiles{grid-template-columns:1fr 1fr}.banner,.side-tile{min-height:150px}.side-tile{padding:18px}.side-tile h3{font-size:16px}
   .trust{grid-template-columns:1fr 1fr;padding:14px}.trust div:last-child{grid-column:1/-1}
