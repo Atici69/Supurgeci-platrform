@@ -129,8 +129,8 @@ final class Growth
             WHERE i1.product_id IN ($in) GROUP BY i2.product_id ORDER BY n DESC LIMIT 30") as $r) {
             $score[(int) $r['product_id']] = (int) $r['n'] * 10;
         }
-        if ($db->tableExists('product_fits')) {
-            foreach ($db->all("SELECT f2.product_id, COUNT(*) AS n FROM product_fits f1 JOIN product_fits f2 ON f2.model_id = f1.model_id AND f2.product_id NOT IN ($in)
+        if ($db->tableExists('product_models')) {
+            foreach ($db->all("SELECT f2.product_id, COUNT(*) AS n FROM product_models f1 JOIN product_models f2 ON f2.model_id = f1.model_id AND f2.product_id NOT IN ($in)
                 WHERE f1.product_id IN ($in) GROUP BY f2.product_id ORDER BY n DESC LIMIT 30") as $r) {
                 $score[(int) $r['product_id']] = ($score[(int) $r['product_id']] ?? 0) + (int) $r['n'] * 5;
             }

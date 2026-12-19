@@ -1,0 +1,8 @@
+{
+    "slug": "ai",
+    "name": "Yapay zeka metinleri",
+    "version": "1.0.0",
+    "description": "Claude ile ürün açıklaması, SEO başlığı ve kampanya metni (e-posta, SMS, sosyal medya) taslakları. Anthropic API anahtarı panelden girilir; kullanım kayıt altında tutulur. Metinler hiçbir yere kendiliğinden yazılmaz, yönetici okuyup kaydeder.",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0" } },
+    "permissions": { "ai.use": "Yapay zekayla metin taslağı oluştur" }
+}

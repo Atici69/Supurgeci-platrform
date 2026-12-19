@@ -1,6 +1,6 @@
 # Süpürgeci platformu: plan ve durum
 
-Son güncelleme: 20 Aralık 2026, 01:20 (İstanbul)
+Son güncelleme: 20 Aralık 2026, 01:40 (İstanbul)
 
 Not: `wip-growth` dalı eski bir ara kayıttır; içeriği tamamlanıp `develop` dalına alındı, kullanılmasına gerek yok.
 
@@ -44,7 +44,7 @@ Farklılaştırıcılar: uymazsa ücretsiz değişim, düşük ücretsiz kargo e
 | Mikro ihracat altyapısı (GTİP, menşe, ölçü, pil uyarısı, bölge kargo tablosu, IOSS, gümrük CSV) | Bitti |
 | Pazarlama 1: kupon, yorum, stok/fiyat alarmı, saatlik fırsat (geri sayım), İYS izinleri, Google/TikTok/Akakçe feed | Bitti |
 | Pazarlama 2: satıcıya sor, takım ürün, affiliate + koleksiyon, sepet önerileri, sepette favoriler, sepetten çıkarılanlar, ürün çöp kutusu, süreli pop-up, sadakat seviyeleri, iade kargo kodu | Bitti (modül `growth`; iade kodunu kargo firmasından otomatik alma, firma bağlantısı gelince) |
-| Yapay zeka destekli pazarlama (ürün açıklaması, kampanya metni; anahtar panelden) | Yazılıyor |
+| Yapay zeka destekli pazarlama (ürün açıklaması, SEO, kampanya metni; Claude, anahtar panelden) | Bitti (modül `ai`; anahtar girilince çalışır) |
 | CRM segmentleri, kurye paneli, toplu e-posta ve SMS (İYS'li), GA4 ve Google Ads dönüşüm, TikTok piksel, paylaş butonları, ürün özel alanları (not ve dosya) | Sırada |
 | Robotunu sat formu | Sırada |
 | FriSay'den veri taşıma | Sırada: cPanel dosya yedeği ve `.sql` veritabanı yedeği gerekiyor (henüz gelmedi) |
@@ -52,7 +52,7 @@ Farklılaştırıcılar: uymazsa ücretsiz değişim, düşük ücretsiz kargo e
 | Android ve iOS uygulaması | Web bittikten sonra |
 | Canlıya geçiş | Yedek ve geri dönüş planıyla, Yakup onaylayınca |
 
-Testler: 91 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
+Testler: 93 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
 
 ## Yakup'un istekleri (tarih sırasıyla, 19-20 Aralık 2026)
 
@@ -105,6 +105,7 @@ Testler: 91 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
 | marketplace | Pazaryerleri ve buybox |
 | export | Mikro ihracat |
 | marketing | Kupon, yorum, alarm, saatlik fırsat, İYS izinleri, feed'ler |
+| ai | Claude ile ürün açıklaması, SEO alanları, kampanya metni taslağı; kullanım ve maliyet kaydı |
 | growth | Satıcıya sor, takım ürün, affiliate, koleksiyon, sepet önerileri, çöp kutusu, pop-up, sadakat, iade kodu |
 
 ## Tasarım önizlemesi
