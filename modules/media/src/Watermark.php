@@ -12,8 +12,8 @@ namespace Sp\Modules\Media;
  */
 final class Watermark
 {
-    public const POSITIONS = ['bottom-center' => 'Altta ortada', 'bottom-right' => 'Sağ altta', 'bottom-left' => 'Sol altta', 'center' => 'Ortada'];
-    public const DEFAULTS = ['enabled' => 0, 'image' => '', 'position' => 'bottom-center', 'width_percent' => 26, 'opacity' => 35, 'margin_percent' => 4, 'sizes' => ['medium', 'large']];
+    public const POSITIONS = ['diagonal' => 'Çapraz (sol üstten sağ alta)', 'bottom-center' => 'Altta ortada', 'bottom-right' => 'Sağ altta', 'bottom-left' => 'Sol altta', 'center' => 'Ortada'];
+    public const DEFAULTS = ['enabled' => 0, 'image' => '', 'position' => 'diagonal', 'width_percent' => 26, 'opacity' => 22, 'margin_percent' => 4, 'sizes' => ['medium', 'large']];
 
     /** @param array<string, mixed> $cfg */
     public function __construct(private array $cfg, private string $defaultImage)
@@ -23,7 +23,7 @@ final class Watermark
         $this->cfg['opacity'] = max(5, min(100, (int) $this->cfg['opacity']));
         $this->cfg['margin_percent'] = max(0, min(20, (int) $this->cfg['margin_percent']));
         if (!isset(self::POSITIONS[$this->cfg['position']])) {
-            $this->cfg['position'] = 'bottom-center';
+            $this->cfg['position'] = 'diagonal';
         }
     }
 
@@ -69,11 +69,18 @@ final class Watermark
         $h = imagesy($img);
         $mw = imagesx($mark);
         $mh = imagesy($mark);
-        $tw = max(40, (int) round($w * $this->cfg['width_percent'] / 100));
-        $th = max(1, (int) round($mh * $tw / $mw));
-        if ($th > $h * 0.4) {                                  // çok yüksek logolar görseli kapatmasın
-            $th = (int) round($h * 0.4);
-            $tw = (int) round($mw * $th / $mh);
+        $diagonal = $this->cfg['position'] === 'diagonal';
+        if ($diagonal) {
+            // çapraz: logo köşegenin yaklaşık %85'i uzunluğunda, sol üstten sağ alta
+            $tw = (int) round(sqrt($w * $w + $h * $h) * 0.92);
+            $th = max(1, (int) round($mh * $tw / $mw));
+        } else {
+            $tw = max(40, (int) round($w * $this->cfg['width_percent'] / 100));
+            $th = max(1, (int) round($mh * $tw / $mw));
+            if ($th > $h * 0.4) {                              // çok yüksek logolar görseli kapatmasın
+                $th = (int) round($h * 0.4);
+                $tw = (int) round($mw * $th / $mh);
+            }
         }
         // ölçekle ve saydamlığı uygula (PNG'nin kendi saydamlığı korunur)
         $scaled = imagecreatetruecolor($tw, $th);
@@ -93,14 +100,46 @@ final class Watermark
                 imagesetpixel($scaled, $x, $y, ($na << 24) | ($c & 0xFFFFFF));
             }
         }
+        if ($diagonal) {
+            // saat yönünde köşegen açısı kadar döndür (imagerotate saat yönünün tersine döndürür)
+            $rot = imagerotate($scaled, -rad2deg(atan2($h, $w)), imagecolorallocatealpha($scaled, 0, 0, 0, 127));
+            if ($rot) {
+                imagealphablending($rot, false);
+                imagesavealpha($rot, true);
+                imagedestroy($scaled);
+                $scaled = $rot;
+                $tw = imagesx($scaled);
+                $th = imagesy($scaled);
+            }
+        }
         $m = (int) round(min($w, $h) * $this->cfg['margin_percent'] / 100);
         [$x, $y] = match ($this->cfg['position']) {
             'bottom-right' => [$w - $tw - $m, $h - $th - $m],
             'bottom-left' => [$m, $h - $th - $m],
-            'center' => [intdiv($w - $tw, 2), intdiv($h - $th, 2)],
+            'center', 'diagonal' => [intdiv($w - $tw, 2), intdiv($h - $th, 2)],
             default => [intdiv($w - $tw, 2), $h - $th - $m],
         };
-        imagecopy($img, $scaled, max(0, $x), max(0, $y), 0, 0, $tw, $th);
+        // açık renkli ince bir hale: koyu ürünlerde de filigran seçilsin
+        $halo = imagecreatetruecolor($tw, $th);
+        imagealphablending($halo, false);
+        imagesavealpha($halo, true);
+        for ($x2 = 0; $x2 < $tw; $x2++) {
+            for ($y2 = 0; $y2 < $th; $y2++) {
+                $a = (imagecolorat($scaled, $x2, $y2) >> 24) & 0x7F;
+                imagesetpixel($halo, $x2, $y2, ($a << 24) | 0xFFFFFF);
+            }
+        }
+        // döndürülen logo görselden büyükse taşan kısım kırpılır
+        $sx = max(0, -$x);
+        $sy = max(0, -$y);
+        $cw = min($tw - $sx, $w);
+        $ch = min($th - $sy, $h);
+        $d = max(1, (int) round(min($w, $h) / 400));
+        foreach ([[-$d, 0], [$d, 0], [0, -$d], [0, $d]] as [$ox, $oy]) {
+            imagecopy($img, $halo, max(0, $x) + $ox, max(0, $y) + $oy, $sx, $sy, $cw, $ch);
+        }
+        imagecopy($img, $scaled, max(0, $x), max(0, $y), $sx, $sy, $cw, $ch);
+        imagedestroy($halo);
         $ok = imagewebp($img, $dest, 84);
         imagedestroy($img);
         imagedestroy($mark);
