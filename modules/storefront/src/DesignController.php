@@ -13,6 +13,12 @@ use Sp\Modules\System\AdminController;
 /** Ana sayfa bölüm düzenleyicisi ve slider/banner yönetimi. */
 final class DesignController extends AdminController
 {
+    /** @return array<string, string> */
+    private function sectionTypes(): array
+    {
+        return (array) $this->app->events()->filter('storefront.section_types', self::SECTION_TYPES);
+    }
+
     public const SECTION_TYPES = [
         'hero' => 'Ana slider (büyük kampanya görselleri + yan bannerlar)',
         'trust' => 'Hizmet şeridi (kargo, değişim, garanti, destek)',
@@ -25,7 +31,7 @@ final class DesignController extends AdminController
         'faq' => 'Sık sorulan sorular',
         'newsletter' => 'E-bülten',
     ];
-    public const POSITIONS = ['hero' => 'Ana slider (1600×640)', 'side' => 'Slider yanı (800×310)', 'campaign' => 'Kampanya bandı (800×400)'];
+    public const POSITIONS = ['hero' => 'Ana slider (1750×750, 7:3)', 'side' => 'Slider yanı (1750×750, 7:3)', 'campaign' => 'Kampanya bandı (1750×750, 7:3)'];
 
     public function index(Request $r): Response
     {
@@ -33,7 +39,7 @@ final class DesignController extends AdminController
         return $this->page('storefront::admin/design', 'Ana sayfa ve slider', [
             'sections' => $db->all('SELECT * FROM home_sections ORDER BY sort, id'),
             'sliders' => $db->all('SELECT s.*, m.path AS image FROM sliders s LEFT JOIN media m ON m.id = s.media_id ORDER BY s.position, s.sort, s.id'),
-            'types' => self::SECTION_TYPES, 'positions' => self::POSITIONS, 'media' => $this->app->container->get('media'),
+            'types' => $this->sectionTypes(), 'positions' => self::POSITIONS, 'media' => $this->app->container->get('media'),
         ]);
     }
 
@@ -56,8 +62,8 @@ final class DesignController extends AdminController
                 'active' => !empty($s['active']) ? 1 : 0, 'config' => json_encode($config, JSON_UNESCAPED_UNICODE)], ['id' => (int) $id]);
         }
         if ($type = $r->str('add_type')) {
-            if (isset(self::SECTION_TYPES[$type])) {
-                $db->insert('home_sections', ['type' => $type, 'title' => self::SECTION_TYPES[$type], 'config' => '{}',
+            if (isset($this->sectionTypes()[$type])) {
+                $db->insert('home_sections', ['type' => $type, 'title' => $this->sectionTypes()[$type], 'config' => '{}',
                     'sort' => (int) $db->value('SELECT COALESCE(MAX(sort), 0) + 1 FROM home_sections'), 'active' => 1]);
             }
         }
@@ -89,7 +95,7 @@ final class DesignController extends AdminController
             'position' => array_key_exists($r->str('position'), self::POSITIONS) ? $r->str('position') : 'hero',
             'title' => mb_substr($r->str('title'), 0, 150), 'subtitle' => mb_substr($r->str('subtitle'), 0, 255),
             'button_text' => mb_substr($r->str('button_text'), 0, 60), 'link' => $link,
-            'theme' => $r->str('theme') === 'light' ? 'light' : 'dark', 'sort' => $r->int('sort'), 'active' => $r->input('active') ? 1 : 0,
+            'theme' => $r->str('theme') === 'light' ? 'light' : 'dark', 'show_text' => $r->input('show_text') ? 1 : 0, 'sort' => $r->int('sort'), 'active' => $r->input('active') ? 1 : 0,
             'starts_at' => $r->str('starts_at') !== '' ? date('Y-m-d H:i:s', (int) strtotime($r->str('starts_at'))) : null,
             'ends_at' => $r->str('ends_at') !== '' ? date('Y-m-d H:i:s', (int) strtotime($r->str('ends_at'))) : null,
             'updated_at' => $db->now(),
@@ -103,6 +109,9 @@ final class DesignController extends AdminController
                     $this->app->session()->flash($e->getMessage(), 'error');
                 }
             }
+        }
+        if ($data['title'] === '') {
+            return $this->redirect($id ? "/yonetim/vitrin/slider/$id" : '/yonetim/vitrin/slider/yeni', 'Başlık gerekli: görselde yazı olsa bile arama motorları ve ekran okuyucular için kullanılır.', 'error');
         }
         if (!$id && empty($data['media_id'])) {
             return $this->redirect('/yonetim/vitrin/slider/yeni', 'Slider için gerçek bir kampanya/ürün fotoğrafı yükleyin.', 'error');

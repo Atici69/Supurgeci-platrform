@@ -21,6 +21,7 @@ $pageUrl = function (int $n) use ($query) {
 ?>
 <div class="container">
     <?= $this->insert('partials/crumbs', ['breadcrumbs' => $breadcrumbs]) ?>
+    <?php if (!empty($finder) && app()->container->has('compat')): ?><div class="finder-wrap" style="margin:0 0 22px"><?= $this->insert('partials/partfinder', ['store' => $store, 'selected' => $finder_selected ?? null]) ?></div><?php endif; ?>
     <div class="listing">
         <form class="filters" id="filters" method="get">
             <?php if ($q('q') !== ''): ?><input type="hidden" name="q" value="<?= e($q('q')) ?>"><?php endif; ?>
@@ -62,6 +63,10 @@ $pageUrl = function (int $n) use ($query) {
                 </div>
             </div>
             <?php if (!empty($intro)): ?><p class="muted" style="margin-top:-6px"><?= e($intro) ?> <?php if (str_contains($intro, 'teklif')): ?><a href="<?= e(url('/robotunu-sat')) ?>" style="color:var(--action);font-weight:600">Teklif al →</a><?php endif; ?></p><?php endif; ?>
+            <?php if (!empty($lead)): ?><p class="muted" style="margin-top:-6px"><?= e($lead) ?></p><?php endif; ?>
+            <?php if (!empty($chips)): ?>
+                <div class="subcats chips"><?php foreach ($chips as $ch): ?><a href="<?= e($ch['url']) ?>" class="<?= $ch['active'] ? 'is-on' : '' ?>" <?= $ch['active'] ? 'aria-current="page"' : '' ?>><?= e($ch['label']) ?></a><?php endforeach; ?></div>
+            <?php endif; ?>
             <?php if (!empty($subcategories)): ?>
                 <div class="subcats"><?php foreach ($subcategories as $sc): ?><a href="<?= e(Catalog::categoryUrl($sc)) ?>"><?= e($sc['name']) ?></a><?php endforeach; ?></div>
             <?php endif; ?>

@@ -26,6 +26,8 @@ return [
             $t->string('name', 120);
             $t->string('slug', 150)->unique();
             $t->foreignId('logo_id');
+            $t->foreignId('card_image_id');               // yedek parça marka kartı görseli (boşsa ürün fotoğraflarından)
+            $t->string('color', 9);                        // kart başlık rengi, ör. #e4002b
             $t->longText('description');
             $t->boolean('active')->default(1);
             $t->boolean('featured');

@@ -65,6 +65,7 @@ final class ProductsController extends AdminController
             return $this->redirect('/yonetim/urunler/yeni', implode(' ', $errors), 'error');
         }
         $id = $this->catalog()->save($data);
+        $this->app->events()->dispatch('catalog.product_form.saved', ['id' => $id, 'request' => $r]);
         $this->storeImages($r, $id);
         Activity::log('product.create', 'product', $id, ['sku' => $data['sku'], 'name' => $data['name']]);
         $this->app->session()->clearOld();
@@ -83,6 +84,7 @@ final class ProductsController extends AdminController
             return $this->redirect("/yonetim/urunler/$id", implode(' ', $errors), 'error');
         }
         $this->catalog()->save($data, $id);
+        $this->app->events()->dispatch('catalog.product_form.saved', ['id' => $id, 'request' => $r]);
         $after = $this->app->db()->first('SELECT slug, price FROM products WHERE id = ?', [$id]);
         if ($after && $after['slug'] !== $before['slug']) {
             $this->app->events()->dispatch('product.slug_changed', ['id' => $id, 'old' => $before['slug'], 'new' => $after['slug']]);

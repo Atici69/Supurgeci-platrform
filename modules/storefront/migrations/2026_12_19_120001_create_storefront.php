@@ -17,6 +17,7 @@ return [
             $t->foreignId('media_id');                     // masaüstü görseli (gerçek fotoğraf)
             $t->foreignId('mobile_media_id');              // mobil görseli (isteğe bağlı)
             $t->string('theme', 10)->default('dark');      // yazı rengi: dark (beyaz yazı) | light
+            $t->boolean('show_text')->default(1);           // 0: görselin kendi yazısı var, başlık yalnızca alt metin olur
             $t->integer('sort');
             $t->boolean('active')->default(1);
             $t->dateTime('starts_at');

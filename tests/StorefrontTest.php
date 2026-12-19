@@ -100,10 +100,23 @@ final class StorefrontTest extends TestCase
         // slider görselsiz eklenemez (sahte görsel yok)
         $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kampanya', 'position' => 'hero', 'active' => '1']);
         $this->assertSame(0, (int) $app->db()->value('SELECT COUNT(*) FROM sliders'));
-        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kampanya', 'position' => 'hero', 'active' => '1', 'link' => '/kampanyalar'], [], '',
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kampanya', 'position' => 'hero', 'active' => '1', 'show_text' => '1', 'link' => '/kampanyalar'], [], '',
             ['image' => $this->fakeImage(1600, 640)]);
         $this->assertSame(1, (int) $app->db()->value('SELECT COUNT(*) FROM sliders'));
-        $this->assertContains('class="slider"', $this->request('GET', '/')->body);
+        $home = $this->request('GET', '/')->body;
+        $this->assertContains('class="slider"', $home);
+        $this->assertContains('slide-text', $home);
+        // görselin kendi yazısı varsa: yazı üstte gösterilmez, başlık alt metin olur, slider 7:3 oranında
+        $sid = (int) $app->db()->value('SELECT id FROM sliders');
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['id' => (string) $sid, 'title' => 'Yılın kampanyası', 'position' => 'hero', 'active' => '1', 'link' => '/kampanyalar']);
+        $home = $this->request('GET', '/')->body;
+        $this->assertContains('class="slider ratio"', $home);
+        $this->assertContains('is-image', $home);
+        $this->assertContains('alt="Yılın kampanyası"', $home);
+        $this->assertFalse(str_contains($home, 'slide-text'), 'görsel yazılı slider üstüne metin basılmamalı');
+        // başlıksız slider kaydedilmez
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['id' => (string) $sid, 'title' => '', 'position' => 'hero', 'active' => '1']);
+        $this->assertSame('Yılın kampanyası', $app->db()->value('SELECT title FROM sliders WHERE id = ?', [$sid]));
         // dış bağlantı reddedilir
         $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kötü', 'link' => 'https://kotu.site', 'position' => 'hero'], [], '', ['image' => $this->fakeImage(800, 300)]);
         $this->assertSame(1, (int) $app->db()->value('SELECT COUNT(*) FROM sliders'));

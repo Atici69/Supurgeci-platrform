@@ -9,14 +9,14 @@ use Sp\Core\Http\Request;
 use Sp\Core\Http\Response;
 use Sp\Modules\Catalog\Catalog;
 
-final class StoreController extends Controller
+class StoreController extends Controller
 {
-    private function catalog(): Catalog
+    protected function catalog(): Catalog
     {
         return $this->app->container->get('catalog');
     }
 
-    private function maintenance(): ?Response
+    protected function maintenance(): ?Response
     {
         if ($this->app->settings()->bool('site.maintenance') && !$this->app->auth()->check()) {
             return $this->view('maintenance', [], 503)->withHeader('Retry-After', '3600');
@@ -160,7 +160,7 @@ final class StoreController extends Controller
     }
 
     /** @param array<string, mixed> $base @param array<string, mixed> $extra */
-    private function listing(Request $r, array $base, string $title, string $canonical, array $extra = []): Response
+    protected function listing(Request $r, array $base, string $title, string $canonical, array $extra = []): Response
     {
         if ($m = $this->maintenance()) {
             return $m;

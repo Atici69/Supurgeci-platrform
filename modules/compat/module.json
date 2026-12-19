@@ -1,0 +1,10 @@
+{
+    "slug": "compat",
+    "name": "Parça bulucu",
+    "version": "1.0.0",
+    "description": "Robot ve dikey süpürge marka/model listesi, ürün-model uyumluluğu, ürün adlarından otomatik eşleştirme, 'Robotunuza uygun parçayı bulun' aracı ve markaya göre yedek parça sayfaları.",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0", "storefront": ">=1.0.0" } },
+    "permissions": {
+        "compat.manage": "Cihaz modellerini ve ürün uyumluluğunu yönet"
+    }
+}

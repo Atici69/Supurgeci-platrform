@@ -102,6 +102,13 @@ if ($p['brand_name']) {
                 </div>
             </form>
 
+            <?php if (app()->container->has('compat') && ($fits = app()->container->get('compat')->modelsForProduct((int) $p['id']))): ?>
+                <div class="fits">
+                    <h4><?= ic('check', 18) ?> Uyumlu modeller</h4>
+                    <div class="subcats chips"><?php foreach (array_slice($fits, 0, 24) as $f): ?><a href="<?= e(url('/yedek-parca/' . $f['brand_slug'] . '/' . $f['slug'])) ?>"><?= e($f['brand_name'] . ' ' . $f['name']) ?></a><?php endforeach; ?><?php if (count($fits) > 24): ?><span class="muted small">+<?= count($fits) - 24 ?> model</span><?php endif; ?></div>
+                    <p class="muted small">Robotunun modeli listede yoksa WhatsApp'tan sor, birlikte kontrol edelim.</p>
+                </div>
+            <?php endif; ?>
             <div class="assure">
                 <div><span class="ti"><?= ic('swap', 20) ?></span><span><strong>Uymazsa ücretsiz değişim</strong>Robotuna uymazsa değiştiriyoruz</span></div>
                 <div><span class="ti"><?= ic('truck', 20) ?></span><span><strong><?= $free > 0 ? e(number_format($free, 0, ',', '.')) . ' TL üzeri kargo bedava' : 'Hızlı kargo' ?></strong>Kargo takip numarası e-postanda</span></div>

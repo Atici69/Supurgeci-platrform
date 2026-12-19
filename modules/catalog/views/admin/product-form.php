@@ -130,6 +130,7 @@ while (count($options) < 2) { $options[] = ['name' => '', 'values' => []]; }
                 <label>Kondisyon<select name="item_condition"><?php foreach ($conditions as $k => $l): ?><option value="<?= e($k) ?>" <?= $v('item_condition', 'new') === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></label>
                 <label>Garanti (ay)<input name="warranty_months" value="<?= e($v('warranty_months', '24')) ?>"></label>
             </section>
+            <?php foreach ((array) app()->events()->filter('catalog.product_form.panels', [], ['product' => $p]) as $panel): ?><?= $panel /* modül panelleri kendi içeriğini kaçışlar */ ?><?php endforeach; ?>
         </aside>
     </div>
 </form>

@@ -5,19 +5,21 @@ $slides = $store->sliders('hero');
 $side = array_slice($store->sliders('side'), 0, 2);
 $featured = $slides ? [] : ($store->products('one-cikan', 1) ?: $store->products('cok-satan', 1));
 $fp = $featured[0] ?? null;
+$hasText = fn(array $s): bool => $s['show_text'] && ($s['title'] || $s['subtitle']);
+$allImage = $slides && !array_filter($slides, $hasText);
 ?>
 <div class="container">
 <section class="hero" aria-label="Kampanyalar">
     <?php if ($slides): ?>
-        <div class="slider">
+        <div class="slider<?= $allImage ? ' ratio' : '' ?>">
             <div class="slides">
                 <?php foreach ($slides as $i => $s): ?>
-                    <a class="slide <?= e($s['theme']) ?>" href="<?= e($s['link'] ? url($s['link']) : '#') ?>">
+                    <a class="slide <?= e($s['theme']) ?><?= $hasText($s) ? '' : ' is-image' ?>" href="<?= e($s['link'] ? url($s['link']) : '#') ?>">
                         <picture>
                             <?php if ($s['mobile_image']): ?><source media="(max-width: 768px)" srcset="<?= e($store->img($s['mobile_image'], 'large')) ?>"><?php endif; ?>
                             <img src="<?= e($store->img($s['image'], 'large')) ?>" alt="<?= e($s['title']) ?>" <?= $i ? 'loading="lazy"' : 'fetchpriority="high"' ?> width="1600" height="640">
                         </picture>
-                        <?php if ($s['title'] || $s['subtitle']): ?>
+                        <?php if ($hasText($s)): ?>
                             <div class="slide-text">
                                 <?php if ($s['title']): ?><h2><?= e($s['title']) ?></h2><?php endif; ?>
                                 <?php if ($s['subtitle']): ?><p><?= e($s['subtitle']) ?></p><?php endif; ?>
@@ -53,9 +55,9 @@ $fp = $featured[0] ?? null;
     <?php if ($side): ?>
         <div class="side-banners">
             <?php foreach ($side as $s): ?>
-                <a class="banner <?= e($s['theme']) ?>" href="<?= e($s['link'] ? url($s['link']) : '#') ?>">
-                    <img src="<?= e($store->img($s['image'], 'medium')) ?>" alt="<?= e($s['title']) ?>" loading="lazy" width="800" height="310">
-                    <?php if ($s['title']): ?><div class="banner-text"><h3><?= e($s['title']) ?></h3><?php if ($s['button_text']): ?><span><?= e($s['button_text']) ?> →</span><?php endif; ?></div><?php endif; ?>
+                <a class="banner <?= e($s['theme']) ?><?= $hasText($s) ? '' : ' is-image' ?>" href="<?= e($s['link'] ? url($s['link']) : '#') ?>">
+                    <img src="<?= e($store->img($s['image'], 'medium')) ?>" alt="<?= e($s['title']) ?>" loading="lazy" width="700" height="300">
+                    <?php if ($hasText($s)): ?><div class="banner-text"><h3><?= e($s['title']) ?></h3><?php if ($s['button_text']): ?><span><?= e($s['button_text']) ?> →</span><?php endif; ?></div><?php endif; ?>
                 </a>
             <?php endforeach; ?>
         </div>

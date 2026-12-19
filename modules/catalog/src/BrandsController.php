@@ -22,7 +22,7 @@ final class BrandsController extends AdminController
     public function form(Request $r): Response
     {
         $id = (int) $r->param('id');
-        $b = $id ? $this->app->db()->first('SELECT b.*, m.path AS logo FROM brands b LEFT JOIN media m ON m.id = b.logo_id WHERE b.id = ?', [$id]) : null;
+        $b = $id ? $this->app->db()->first('SELECT b.*, m.path AS logo, c.path AS card_image FROM brands b LEFT JOIN media m ON m.id = b.logo_id LEFT JOIN media c ON c.id = b.card_image_id WHERE b.id = ?', [$id]) : null;
         if ($id && !$b) {
             return $this->redirect('/yonetim/markalar', 'Marka bulunamadı.', 'error');
         }
@@ -41,15 +41,21 @@ final class BrandsController extends AdminController
             'name' => mb_substr($r->str('name'), 0, 120), 'slug' => $catalog->uniqueSlug('brands', slugify($r->str('slug') ?: $r->str('name'), 'marka'), $id),
             'description' => clean_html((string) ($r->post['description'] ?? '')), 'active' => $r->input('active') ? 1 : 0,
             'featured' => $r->input('featured') ? 1 : 0, 'sort' => $r->int('sort'),
+            'color' => preg_match('/^#[0-9a-fA-F]{6}$/', $r->str('color')) ? strtolower($r->str('color')) : '',
             'seo_title' => mb_substr($r->str('seo_title'), 0, 190), 'seo_description' => mb_substr($r->str('seo_description'), 0, 320), 'updated_at' => $db->now(),
         ];
-        $files = MediaController::normalizeFiles($r->files['logo'] ?? []);
-        if ($files) {
-            try {
-                $data['logo_id'] = (int) $this->app->container->get('media')->storeUpload($files[0], $this->app->auth()->id(), $data['name'])['id'];
-            } catch (MediaException $e) {
-                $this->app->session()->flash($e->getMessage(), 'error');
+        foreach (['logo' => 'logo_id', 'card_image' => 'card_image_id'] as $field => $col) {
+            $files = MediaController::normalizeFiles($r->files[$field] ?? []);
+            if ($files) {
+                try {
+                    $data[$col] = (int) $this->app->container->get('media')->storeUpload($files[0], $this->app->auth()->id(), $data['name'])['id'];
+                } catch (MediaException $e) {
+                    $this->app->session()->flash($e->getMessage(), 'error');
+                }
             }
+        }
+        if ($r->input('remove_card_image')) {
+            $data['card_image_id'] = 0;
         }
         if ($id) {
             $db->update('brands', $data, ['id' => $id]);

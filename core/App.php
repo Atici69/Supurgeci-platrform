@@ -51,7 +51,7 @@ final class App
         $c->set('settings', fn(Container $c) => new Settings($c->get('db'), (string) $config->get('app.key', '')));
         $c->set('auth', fn(Container $c) => new Auth($c->get('db'), $c->get('session')));
         $c->set('logger', fn() => new Logger($this->path('storage/logs')));
-        $c->set('cache', fn() => new Cache($this->path('storage/cache')));
+        $c->set('cache', fn() => new Cache((string) ($config->get('paths.cache') ?: $this->path('storage/cache'))));
         $c->set('queue', fn(Container $c) => new Queue($c->get('db')));
         $c->set('scheduler', fn(Container $c) => new Scheduler($c->get('db')));
         $c->set('view', fn() => new View($this->path('themes'), 'default'));

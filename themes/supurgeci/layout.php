@@ -82,7 +82,7 @@ $primary = setting('theme.primary');
                     <div><h4><a href="<?= e(\Sp\Modules\Catalog\Catalog::categoryUrl($c)) ?>"><?= e($c['name']) ?></a></h4>
                         <?php if ($c['kids']): ?><ul><?php foreach ($c['kids'] as $k): ?><li><a href="<?= e(\Sp\Modules\Catalog\Catalog::categoryUrl($k)) ?>"><?= e($k['name']) ?></a></li><?php endforeach; ?></ul><?php endif; ?></div>
                 <?php endforeach; ?>
-                <div><h4><a href="<?= e(url('/markalar')) ?>">Markalar</a></h4><ul><li><a href="<?= e(url('/markalar')) ?>">Tüm markalar</a></li><li><a href="<?= e(url('/urunler')) ?>">Tüm ürünler</a></li></ul></div>
+                <div><h4><a href="<?= e(url('/markalar')) ?>">Markalar</a></h4><ul><?php if (app()->container->has('compat')): ?><li><a href="<?= e(url('/yedek-parca')) ?>">Markaya göre yedek parça</a></li><?php endif; ?><li><a href="<?= e(url('/markalar')) ?>">Tüm markalar</a></li><li><a href="<?= e(url('/urunler')) ?>">Tüm ürünler</a></li></ul></div>
             </div>
         </div>
         <div class="nav-links">

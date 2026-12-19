@@ -186,6 +186,10 @@ main{min-height:50vh}
 
 /* kampanya bannerları */
 .banner-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}.banner-row .banner{min-height:230px}
+/* kendi yazısı olan kampanya görselleri: kırpılmadan 7:3, üstüne karartma yok */
+.slider.ratio,.slider.ratio .slide{min-height:0}.slider.ratio{aspect-ratio:7/3}.slider.ratio .slides{height:100%}
+.slide.is-image::after,.banner.is-image::after{display:none}
+.banner.is-image,.banner-row .banner.is-image{min-height:0;aspect-ratio:7/3}.banner.is-image:hover img{transform:scale(1.02)}
 
 /* neden biz */
 .why{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
@@ -240,6 +244,40 @@ main{min-height:50vh}
 .list-head h1{font-size:26px}.list-head .count{color:var(--muted);font-size:14px}
 .list-head select{height:42px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:#fff}
 .subcats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.subcats a{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:13.5px}.subcats a:hover{border-color:var(--blue);color:var(--action)}
+.subcats.chips a.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
+
+/* parça bulucu */
+.finder-wrap{margin-top:16px}
+.finder{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:center;background:linear-gradient(100deg,#0b1f3a 0%,#14305a 100%);color:#fff;border-radius:22px;padding:22px 26px;box-shadow:var(--shadow)}
+.finder-text h2{font-size:21px;font-weight:700;line-height:1.25}
+.finder-text p{color:#c9dbef;font-size:14px;margin:4px 0 2px}
+.finder-text a{color:#ffc93c;font-size:13.5px;font-weight:600}
+.finder select{height:54px;border-radius:14px;border:0;padding:0 44px 0 18px;font:500 15.5px Poppins,sans-serif;color:var(--navy);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%230b1f3a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 18px center;appearance:none;width:100%;cursor:pointer}
+.finder select:disabled{background-color:#aab4c8;color:#5d6a82;cursor:not-allowed}
+.finder select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.finder-go{height:54px;border-radius:14px;padding:0 24px;background:var(--action);color:#fff;font-weight:600;white-space:nowrap}
+.finder-go:hover{background:#0a8ad6}
+
+/* markaya göre yedek parça kartları */
+.brand-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.brand-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.9fr);align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 18px 18px 20px;min-height:132px;box-shadow:0 2px 10px rgba(11,31,58,.05);transition:transform .2s,box-shadow .2s}
+.brand-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-h)}
+.bc-logo{height:22px;width:auto;max-width:110px;object-fit:contain;margin-bottom:8px}
+.brand-card h3{font-size:17px;font-weight:700;line-height:1.2;color:var(--bc)}
+.brand-card h3 span{display:block}
+.bc-btn{display:inline-block;margin-top:12px;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--ink-2)}
+.brand-card:hover .bc-btn{border-color:var(--bc);color:var(--bc)}
+.bc-media{display:flex;justify-content:flex-end;align-items:center;gap:6px;height:100%}
+.bc-media img{max-height:96px;width:auto;max-width:100%;object-fit:contain}
+.bc-media img+img{max-width:48%}
+.bc-models{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+.bc-models li{font-size:11.5px;font-weight:500;background:var(--sky);color:var(--navy);border-radius:999px;padding:3px 9px}
+.bc-models li.more{background:none;color:var(--muted)}
+
+/* ürün sayfası: uyumlu modeller */
+.fits{margin-top:18px;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:#fbfdff}
+.fits h4{display:flex;align-items:center;gap:6px;font-size:15px;margin-bottom:10px;color:#0b6e4e}
+.fits .subcats{margin-bottom:6px}
 .filter-toggle{display:none}
 .empty{background:#fff;border:1px dashed var(--line);border-radius:var(--r);padding:48px;text-align:center;color:var(--muted)}
 .pager{display:flex;justify-content:center;gap:6px;margin:28px 0}
@@ -307,6 +345,8 @@ main{min-height:50vh}
   .filters.is-open{transform:none;box-shadow:var(--shadow-h)}
   .filter-toggle{display:inline-flex}
   .nav-cta{display:none}
+  .finder{grid-template-columns:1fr 1fr;padding:20px}.finder-text{grid-column:1/-1}.finder-go{grid-column:1/-1}
+  .brand-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:768px){
   body{font-size:14.5px}
@@ -330,6 +370,8 @@ main{min-height:50vh}
   .cat-grid{grid-template-columns:1fr 1fr;gap:10px}.cat-tile{grid-template-columns:1fr;padding:14px;min-height:0}.cat-tile img,.cat-tile .noimg{width:100%;height:110px;order:-1}
   .sh-steps{grid-template-columns:1fr;padding:20px}.secondhand .sh-text{padding:28px}
   .brand-strip{grid-template-columns:repeat(3,1fr)}.banner-row{grid-template-columns:1fr}
+  .finder{grid-template-columns:1fr;padding:18px;border-radius:18px}.finder-text h2{font-size:18px}.finder select,.finder-go{height:50px}
+  .brand-cards{grid-template-columns:1fr}
   .why{grid-template-columns:1fr}.faq{grid-template-columns:1fr}.newsletter{grid-template-columns:1fr;padding:24px}
   .newsletter form{grid-template-columns:1fr}
   .ftr-top{grid-template-columns:1fr 1fr}.ftr-bottom{flex-direction:column}
@@ -339,3 +381,4 @@ main{min-height:50vh}
   .sticky-buy b{font-size:18px}.sticky-buy .btn{flex:1}
   .page-box{padding:24px}
 }
+@media (max-width:560px){.side-banners{grid-template-columns:1fr}.brand-card{padding:14px;min-height:110px}.brand-card h3{font-size:15px}.bc-media img{max-height:76px}.slider.ratio .dots{bottom:10px;right:12px}}

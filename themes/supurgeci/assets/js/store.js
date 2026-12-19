@@ -118,4 +118,21 @@
     $$('.opt input').forEach((i) => i.addEventListener('change', update));
     update();
   }
+
+  // Parça bulucu: marka seçilince model listesini doldur
+  $$('[data-finder]').forEach((f) => {
+    const brand = $('select[name="marka"]', f); const model = $('select[name="model"]', f);
+    const dataEl = $('[data-finder-models]', f);
+    if (!brand || !model || !dataEl) return;
+    let data = {};
+    try { data = JSON.parse(dataEl.textContent || '{}'); } catch (err) { return; }
+    brand.addEventListener('change', () => {
+      const list = data[brand.value] || [];
+      while (model.options.length > 1) model.remove(1);
+      list.forEach(([slug, name]) => model.add(new Option(name, slug)));
+      model.disabled = !brand.value || !list.length;
+      model.options[0].textContent = brand.value && !list.length ? 'Bu markada model yok' : '2. Model seçin';
+      if (!model.disabled) model.focus();
+    });
+  });
 })();
