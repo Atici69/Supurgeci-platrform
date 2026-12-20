@@ -122,8 +122,8 @@ class StoreController extends Controller
         return $this->view('product', [
             'p' => $p,
             // Manual SEO fields take priority; otherwise generate consistent metadata from real product fields.
-            'title' => trim((string) ($p['seo_title'] ?? '')) !== '' ? $p['seo_title'] : ProductSeo::title($p),
-            'description' => trim((string) ($p['seo_description'] ?? '')) !== '' ? $p['seo_description'] : ProductSeo::description($p),
+            'title' => ProductSeo::brandTitle(trim((string) ($p['seo_title'] ?? '')) !== '' ? (string) $p['seo_title'] : ProductSeo::title($p)),
+            'description' => ProductSeo::brandDescription(trim((string) ($p['seo_description'] ?? '')) !== '' ? (string) $p['seo_description'] : ProductSeo::description($p)),
             'canonical' => Catalog::productUrl($p),
             'breadcrumbs' => array_merge(array_map(fn($x) => ['label' => $x['name'], 'url' => Catalog::categoryUrl($x)], $path), [['label' => $p['name'], 'url' => Catalog::productUrl($p)]]),
             'related' => array_slice($related, 0, 8),
@@ -216,4 +216,26 @@ class StoreController extends Controller
         }
         return $this->app->db()->all('SELECT id, name FROM brands WHERE id IN (' . implode(',', $ids) . ') ORDER BY name');
     }
+    /** Süpürgeci adını elle girilmiş başlıklarda da korur. */
+    public static function brandTitle(string $value): string
+    {
+        $value = self::clean($value);
+        if (self::contains($value, 'Süpürgeci')) {
+            return self::limit($value, 65);
+        }
+        $suffix = ' | Süpürgeci';
+        return self::limit($value, 65 - mb_strlen($suffix, 'UTF-8')) . $suffix;
+    }
+
+    /** Meta açıklamasında marka adını doğal biçimde bulundurur. */
+    public static function brandDescription(string $value): string
+    {
+        $value = self::clean(strip_tags($value));
+        if (self::contains($value, 'Süpürgeci')) {
+            return self::limit($value, 160);
+        }
+        $suffix = ' Süpürgeci’de keşfedin.';
+        return self::limit($value, 160 - mb_strlen($suffix, 'UTF-8')) . $suffix;
+    }
+
 }
