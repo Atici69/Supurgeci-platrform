@@ -158,6 +158,30 @@ final class StorefrontTest extends TestCase
         $this->assertSame(1, (int) $app->db()->value('SELECT COUNT(*) FROM newsletter_subscribers'));
     }
 
+    /** Dosyalar güncellenip veritabanı güncellemesi uygulanmadıysa Vitrin yine açılır, panel uyarır. */
+    public function testSliderScreenWorksBeforeDatabaseUpdate(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'storefront']);
+        $this->loginAsAdmin();
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kampanya', 'position' => 'hero', 'active' => '1'], [], '', ['image' => $this->fakeImage(1600, 640)]);
+        // güncellemeden önceki durum: sütun ve migration kaydı yok
+        $app->db()->query('ALTER TABLE sliders DROP COLUMN mobile_auto');
+        $app->db()->query("DELETE FROM migrations WHERE name = '2026_12_20_240001_slider_mobile_auto'");
+        $app->db()->query('UPDATE sliders SET mobile_media_id = 0 WHERE id > 0');
+        $page = $this->request('GET', '/yonetim/vitrin');
+        $this->assertSame(200, $page->status, 'Vitrin açılmalı');
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'İkinci', 'position' => 'hero', 'active' => '1'], [], '', ['image' => $this->fakeImage(1500, 640)]);
+        $this->assertSame(2, (int) $app->db()->value('SELECT COUNT(*) FROM sliders'), 'slider yine kaydedilir');
+        $this->assertSame(200, $this->request('GET', '/')->status);
+        $dash = $this->request('GET', '/yonetim')->body;
+        $this->assertContains('Veritabanı güncellemesi bekliyor', $dash);
+        // güncelleme uygulanınca özellik çalışır
+        $this->request('POST', '/yonetim/moduller/guncelle');
+        $this->request('GET', '/yonetim/vitrin');
+        $this->assertSame(0, (int) $app->db()->value('SELECT COUNT(*) FROM sliders WHERE mobile_media_id = 0'), 'eksik mobil görseller tamamlandı');
+        $this->assertNotContains('Veritabanı güncellemesi bekliyor', $this->request('GET', '/yonetim')->body);
+    }
+
     public function testMaintenanceMode(): void
     {
         $app = $this->store();

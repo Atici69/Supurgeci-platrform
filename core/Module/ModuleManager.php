@@ -139,6 +139,23 @@ final class ModuleManager
      * Diskteki sürümü kurulu sürümden yeni olan açık modülleri günceller.
      * @return array<string, string> slug => eski sürüm
      */
+    /** Dosyaları güncellenmiş ama veritabanı güncellemesi uygulanmamış etkin modüller. @return list<string> */
+    public function pendingUpdates(): array
+    {
+        $out = [];
+        $all = $this->discover();
+        foreach ($this->states() as $slug => $s) {
+            if (!(bool) $s['enabled'] || !isset($all[$slug])) {
+                continue;
+            }
+            if (version_compare($all[$slug]->version, (string) $s['version'], '>')
+                || $this->migrator->pending('module:' . $slug, $this->dir . '/' . $slug . '/migrations')) {
+                $out[] = $slug;
+            }
+        }
+        return $out;
+    }
+
     public function upgradeAll(App $app): array
     {
         $done = [];

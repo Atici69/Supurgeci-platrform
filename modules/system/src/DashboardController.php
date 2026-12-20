@@ -33,6 +33,14 @@ final class DashboardController extends AdminController
         if ($failed) {
             $w[] = ['level' => 'error', 'message' => "$failed arka plan işi başarısız oldu.", 'url' => '/yonetim/sistem/isler?durum=failed'];
         }
+        try {
+            $pending = $this->app->modules()->pendingUpdates();
+        } catch (\Throwable) {
+            $pending = [];
+        }
+        if ($pending) {
+            $w[] = ['level' => 'error', 'message' => 'Veritabanı güncellemesi bekliyor (' . implode(', ', $pending) . '). Sistem › Modüller ekranında "Veritabanı güncellemelerini uygula"ya basın; yoksa bazı ekranlar hata verebilir.', 'url' => '/yonetim/moduller'];
+        }
         if ($this->app->config->get('app.debug')) {
             $w[] = ['level' => 'warning', 'message' => 'Hata ayıklama modu açık. Canlıda kapatılmalı (config/config.php › app.debug).'];
         }

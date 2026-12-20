@@ -193,13 +193,15 @@ final class MediaService
         if (!$m || !is_file($this->root . '/' . $m['path'])) {
             return null;
         }
-        $tmp = tempnam(sys_get_temp_dir(), 'spmb') . '.jpg';
+        // geçici dosya yükleme klasöründe: paylaşımlı sunucularda /tmp'ye erişim kapalı olabilir (open_basedir)
+        $tmp = $this->root . '/.mb-' . bin2hex(random_bytes(6)) . '.jpg';
         try {
             if (!MobileBanner::make($this->root . '/' . $m['path'], $tmp)) {
                 return null;
             }
             return $this->storeFile($tmp, 'mobil-' . pathinfo((string) $m['original_name'], PATHINFO_FILENAME) . '.jpg', $userId, (string) $m['alt']);
-        } catch (MediaException) {
+        } catch (\Throwable $e) {
+            error_log('Süpürgeci mobil görsel: ' . $e->getMessage());
             return null;
         } finally {
             @unlink($tmp);

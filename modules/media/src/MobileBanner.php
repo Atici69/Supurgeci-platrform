@@ -15,7 +15,12 @@ final class MobileBanner
 
     public static function make(string $src, string $out, int $w = self::W, int $h = self::H): bool
     {
-        if (!function_exists('imagecreatefromstring') || !is_file($src)) {
+        if (!function_exists('imagecreatefromstring') || !function_exists('imagejpeg') || !is_file($src)) {
+            return false;
+        }
+        $info = @getimagesize($src);
+        // çok büyük görselde bellek sınırına takılmasın (yaklaşık 5 bayt/piksel, iki kopya)
+        if (!$info || $info[0] * $info[1] > 12_000_000) {
             return false;
         }
         $img = @imagecreatefromstring((string) file_get_contents($src));

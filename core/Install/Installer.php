@@ -62,6 +62,7 @@ final class Installer
         $settings->set('theme', 'supurgeci');
         $settings->set('system.installed_at', date('Y-m-d H:i:s'));
         $settings->set('system.version', SP_VERSION);
+        $settings->set('system.default_modules_seen', (string) json_encode(self::DEFAULT_MODULES));
         if (!$app->db()->value('SELECT COUNT(*) FROM users')) {
             $app->auth()->createUser($adminEmail, $adminPass, $adminName, ['admin']);
         }
@@ -73,6 +74,23 @@ final class Installer
         $core = $app->migrateCore();
         $app->boot();
         $modules = $app->modules()->upgradeAll($app);
+        // Sonraki sürümlerde varsayılanlara eklenen modüller bir kez kurulur. Kullanıcının kaldırdığı modül
+        // yeniden kurulmaz: hangi varsayılanların görüldüğü kayıtlıdır.
+        $s = $app->settings();
+        $seenRaw = $s->get('system.default_modules_seen');
+        if ($seenRaw === '') {
+            $s->set('system.default_modules_seen', (string) json_encode(self::DEFAULT_MODULES));
+        } else {
+            $seen = (array) json_decode($seenRaw, true);
+            $states = $app->modules()->states();
+            foreach (array_diff(self::DEFAULT_MODULES, $seen) as $slug) {
+                if (!isset($states[$slug]) && isset($app->modules()->discover()[$slug])) {
+                    $app->modules()->install($slug, $app);
+                    $modules[$slug] = 'yeni';
+                }
+            }
+            $s->set('system.default_modules_seen', (string) json_encode(array_values(array_unique(array_merge($seen, self::DEFAULT_MODULES)))));
+        }
         $app->settings()->set('system.version', SP_VERSION);
         $app->cache()->flush();
         return ['core' => $core, 'modules' => $modules];

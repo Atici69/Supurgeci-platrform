@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Sp\Modules\Storefront;
 
+use Sp\Core\Database\Schema;
 use Sp\Core\Http\Request;
 use Sp\Core\Http\Response;
 use Sp\Core\Support\Activity;
@@ -44,14 +45,48 @@ final class DesignController extends AdminController
         ]);
     }
 
-    /** Mobil görseli olmayan sliderlar için (ör. güncellemeden önce eklenenler) kare sürümü hazırla. */
+    private ?bool $mobileAuto = null;
+
+    /** Veritabanı güncellemesi uygulanmadan yeni dosyalar yüklendiyse sütun henüz yoktur: o durumda özellik atlanır. */
+    private function hasMobileAuto(): bool
+    {
+        if ($this->mobileAuto === null) {
+            try {
+                $this->mobileAuto = (new Schema($this->app->db()))->hasColumn('sliders', 'mobile_auto');
+            } catch (\Throwable) {
+                $this->mobileAuto = false;
+            }
+        }
+        return $this->mobileAuto;
+    }
+
+    /**
+     * Mobil görseli olmayan sliderlar için (ör. güncellemeden önce eklenenler) kare sürümü hazırla.
+     * Bir görsel hatası bu ekranı asla açılmaz hâle getirmez: hata günlüğe yazılır, ekran açılır.
+     */
     private function fillMobileImages(): void
     {
+        if (!$this->hasMobileAuto()) {
+            return;
+        }
         $db = $this->app->db();
-        foreach ($db->all('SELECT id, media_id FROM sliders WHERE media_id > 0 AND mobile_media_id = 0 AND mobile_auto = 0 ORDER BY id LIMIT 12') as $s) {
-            $mb = $this->app->container->get('media')->mobileBanner((int) $s['media_id'], (int) $this->app->auth()->id());
-            // hazırlanamazsa bir daha denenmesin diye işaretlenir; masaüstü görseli yüklenince yeniden denenir
-            $db->update('sliders', ['mobile_media_id' => $mb ? (int) $mb['id'] : 0, 'mobile_auto' => 1], ['id' => $s['id']]);
+        try {
+            $rows = $db->all('SELECT id, media_id FROM sliders WHERE media_id > 0 AND mobile_media_id = 0 AND mobile_auto = 0 ORDER BY id LIMIT 4');
+        } catch (\Throwable $e) {
+            $this->app->logger()->log('error', 'Slider mobil görsel listesi okunamadı', ['error' => $e->getMessage()], 'media');
+            return;
+        }
+        foreach ($rows as $s) {
+            // önce işaretle: üretim yarıda kesilse (bellek, süre) bir sonraki açılışta aynı görsel yeniden denenmez
+            $db->update('sliders', ['mobile_auto' => 1], ['id' => $s['id']]);
+            try {
+                $mb = $this->app->container->get('media')->mobileBanner((int) $s['media_id'], (int) $this->app->auth()->id());
+                if ($mb) {
+                    $db->update('sliders', ['mobile_media_id' => (int) $mb['id']], ['id' => $s['id']]);
+                }
+            } catch (\Throwable $e) {
+                $this->app->logger()->log('error', 'Slider mobil görseli hazırlanamadı', ['slider' => $s['id'], 'error' => $e->getMessage()], 'media');
+            }
         }
     }
 
@@ -125,19 +160,30 @@ final class DesignController extends AdminController
             }
         }
         // Mobil görsel: elle yüklenen önceliklidir; yoksa masaüstü görselinden kendiliğinden hazırlanır
-        // ve masaüstü görseli değiştiğinde yenilenir.
-        $old = $id ? $db->first('SELECT media_id, mobile_media_id, mobile_auto FROM sliders WHERE id = ?', [$id]) : null;
-        if (isset($uploaded['mobile_media_id'])) {
-            $data['mobile_auto'] = 0;
-        } else {
-            $reset = (bool) $r->input('mobile_reset');
-            $noMobile = !$old || !(int) $old['mobile_media_id'];
-            $autoStale = $old && (int) $old['mobile_auto'] && isset($uploaded['media_id']);
-            $desktop = (int) ($data['media_id'] ?? ($old['media_id'] ?? 0));
-            if ($desktop && ($reset || $noMobile || $autoStale)) {
-                $mb = $this->app->container->get('media')->mobileBanner($desktop, (int) $this->app->auth()->id());
-                $data['mobile_media_id'] = $mb ? (int) $mb['id'] : 0;
-                $data['mobile_auto'] = $mb ? 1 : 0;
+        // ve masaüstü görseli değiştiğinde yenilenir. Hazırlanamazsa slider yine kaydedilir.
+        if ($this->hasMobileAuto()) {
+            try {
+                $old = $id ? $db->first('SELECT media_id, mobile_media_id, mobile_auto FROM sliders WHERE id = ?', [$id]) : null;
+                if (isset($uploaded['mobile_media_id'])) {
+                    $data['mobile_auto'] = 0;
+                } else {
+                    $reset = (bool) $r->input('mobile_reset');
+                    $noMobile = !$old || !(int) $old['mobile_media_id'];
+                    $autoStale = $old && (int) $old['mobile_auto'] && isset($uploaded['media_id']);
+                    $desktop = (int) ($data['media_id'] ?? ($old['media_id'] ?? 0));
+                    if ($desktop && ($reset || $noMobile || $autoStale)) {
+                        $mb = $this->app->container->get('media')->mobileBanner($desktop, (int) $this->app->auth()->id());
+                        if ($mb) {
+                            $data['mobile_media_id'] = (int) $mb['id'];
+                            $data['mobile_auto'] = 1;
+                        } elseif ($autoStale || $reset) {
+                            $data['mobile_media_id'] = 0;
+                            $data['mobile_auto'] = 0;
+                        }
+                    }
+                }
+            } catch (\Throwable $e) {
+                $this->app->logger()->log('error', 'Slider mobil görseli hazırlanamadı', ['error' => $e->getMessage()], 'media');
             }
         }
         if ($data['title'] === '') {
