@@ -6,6 +6,7 @@ namespace Sp\Core\Install;
 use Sp\Core\App;
 use Sp\Core\Config;
 use Sp\Core\Support\Crypto;
+use Sp\Core\Support\Backup;
 
 /**
  * Kurulum ve güncelleme işlemleri (web sihirbazı ve bin/console ortak kullanır).
@@ -72,7 +73,7 @@ final class Installer
     public static function upgrade(App $app): array
     {
         // Migration öncesi veritabanını otomatik yedekle; yedek başarısızsa güncellemeyi başlatma.
-        (new \\Sp\\Core\\Support\\Backup($app))->create(max(14, (int) setting('backup.keep', '14')));
+        (new Backup($app))->create(max(14, (int) setting('backup.keep', '14')));
         $core = $app->migrateCore();
         $app->boot();
         $modules = $app->modules()->upgradeAll($app);
