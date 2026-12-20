@@ -3,8 +3,8 @@
 Bu değişiklik, ürün detay sayfalarında SEO başlığı ve meta açıklamasının otomatik oluşturulmasını sağlar.
 
 ## Güvenlik davranışı
-- `products.seo_title` doluysa aynen kullanılır.
-- `products.seo_description` doluysa aynen kullanılır.
+- `products.seo_title` doluysa metni korunur ve eksikse başlığa `| Süpürgeci` eklenir.
+- `products.seo_description` doluysa metni korunur ve eksikse açıklamaya Süpürgeci doğal biçimde eklenir.
 - Yalnızca boş alanlar için ürün adı, marka, model ve kısa açıklamadan deterministik metin üretilir.
 - Ürün, fiyat, stok, sipariş veya veritabanı kayıtları değiştirilmez.
 - Yeni SEO veritabanı migration'ı veya üçüncü taraf API anahtarı gerekmez.
