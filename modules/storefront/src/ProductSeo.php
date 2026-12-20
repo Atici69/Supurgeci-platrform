@@ -26,8 +26,9 @@ final class ProductSeo
         if ($title === '') {
             $title = 'Robot süpürge yedek parça ve aksesuarları';
         }
-        $title .= ' | Süpürgeci';
-        return self::limit($title, 65);
+        $suffix = ' | Süpürgeci';
+        $title = self::limit($title, 65 - mb_strlen($suffix, 'UTF-8'));
+        return $title . $suffix;
     }
 
     /** @param array<string, mixed> $product */
