@@ -8,7 +8,7 @@ require_once __DIR__ . '/icons.php';
 $siteName = setting('site.name', 'Süpürgeci');
 $pageTitle = isset($title) && $title !== '' ? ($title === $siteName || str_contains($title, $siteName) ? $title : $title . ' | ' . $siteName) : $siteName;
 $desc = $description ?? setting('seo.description');
-if ($desc && !mb_stripos(strip_tags((string) $desc), (string) $siteName, 0, 'UTF-8')) {
+if ($desc && mb_stripos(strip_tags((string) $desc), (string) $siteName, 0, 'UTF-8') === false) {
     $brandSuffix = ' ' . $siteName . ' üzerinde keşfedin.';
     $desc = rtrim(mb_substr(strip_tags((string) $desc), 0, max(0, 300 - mb_strlen($brandSuffix, 'UTF-8')), 'UTF-8')) . $brandSuffix;
 }
