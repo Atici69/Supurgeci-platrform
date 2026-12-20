@@ -225,4 +225,37 @@ final class ProductCheckTest extends TestCase
         $migration['up'](new \Sp\Core\Database\Schema($db));
         $this->assertSame(0, (int) $db->value('SELECT COUNT(*) FROM product_categories WHERE product_id = ?', [$p2]), 'eski aktarım bağlantısı silindi');
     }
+
+    public function testMarketPriceSetsMarginLocksAndUndoes(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'shop', 'storefront', 'importer']);
+        $robots = $this->cat($app, 'Robot Süpürgeler');
+        $parts = $this->cat($app, 'Robot Süpürge Yedek Parçaları');
+        $a = $this->product($app, 'ROBOROCK S5 Max Robot Süpürge Beyaz', $robots, 50000);
+        $b = $this->product($app, 'Philips XC7043/01 Şarjlı Dikey Süpürge', $parts, 20000);
+        $c = $this->product($app, 'Roborock S5 Max Uyumlu Yan Fırça', $parts, 300);
+        $mp = new \Sp\Modules\Catalog\MarketPrice($app);
+        $ids = array_map(fn($d) => (int) $d['id'], $mp->devices());
+        $this->assertTrue(in_array($a, $ids, true) && in_array($b, $ids, true), 'robot ve dikey listede');
+        $this->assertFalse(in_array($c, $ids, true), 'parça listede değil');
+        $this->assertSame([$a => 31499.1, $b => 8749.9], \Sp\Modules\Catalog\MarketPrice::parse("$a;31.499,10\n# not\n$b 8749,90 TL\nbozuk satır"));
+        $this->assertSame(40948.9, \Sp\Modules\Catalog\MarketPrice::salePrice(31499.10, 30));
+
+        $this->loginAsAdmin();
+        $res = $this->request('POST', '/yonetim/urun-kontrol/piyasa', ['margin' => '30', 'lock' => '1', 'prices' => "$a;31.499,10\n$c;100"]);
+        $this->assertSame(302, $res->status);
+        $row = $app->db()->first('SELECT price, cost, price_locked FROM products WHERE id = ?', [$a]);
+        $this->assertSame(40948.9, (float) $row['price']);
+        $this->assertSame(31499.1, (float) $row['cost']);
+        $this->assertSame(1, (int) $row['price_locked']);
+        $this->assertSame(300.0, (float) $app->db()->value('SELECT price FROM products WHERE id = ?', [$c]), 'parça atlandı');
+        $page = $this->request('GET', '/yonetim/urun-kontrol?sekme=piyasa');
+        $this->assertSame(200, $page->status);
+        $this->assertContains('ROBOROCK S5 Max Robot Süpürge Beyaz', $page->body);
+
+        $this->request('POST', '/yonetim/urun-kontrol/piyasa/geri-al', []);
+        $row = $app->db()->first('SELECT price, price_locked FROM products WHERE id = ?', [$a]);
+        $this->assertSame(50000.0, (float) $row['price']);
+        $this->assertSame(0, (int) $row['price_locked']);
+    }
 }

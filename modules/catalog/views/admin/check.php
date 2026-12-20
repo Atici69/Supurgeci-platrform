@@ -5,9 +5,39 @@ $tl = fn($v) => money((float) $v);
 <div class="toolbar">
     <a class="btn <?= $tab === 'kategori' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol')) ?>">Kategoriler</a>
     <a class="btn <?= $tab === 'fiyat' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=fiyat')) ?>">Süpürge fiyatları</a>
+    <a class="btn <?= $tab === 'piyasa' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=piyasa')) ?>">Piyasa fiyatı + kâr</a>
 </div>
 
-<?php if ($tab === 'kategori'): /** @var array $suggestions @var int $total @var array $byTarget */ ?>
+<?php if ($tab === 'piyasa'): /** @var array $devices @var string $listText @var ?string $lastBackup @var float $margin */ ?>
+<section class="card">
+    <div class="card-head"><h2>Piyasa fiyatına göre fiyatlandır</h2><span class="muted"><?= count($devices) ?> robot ve dikey süpürge yayında</span></div>
+    <p class="muted">Her süpürge için piyasadaki en ucuz yeni ürün fiyatını (ör. Akakçe veya Cimri'deki en ucuz satıcı) her satıra
+        <code>ürün no;fiyat</code> olarak yazın. Satış fiyatı = piyasa fiyatı + kâr oranı (x,90 ile yuvarlanır). Piyasa fiyatı alış maliyeti olarak kaydedilir,
+        fiyat kilitlenir; XML güncellemesi bu fiyatları değiştirmez. Listede olmayan ürünler atlanır. Uygulamadan önce eski fiyatlar yedeklenir.</p>
+    <form method="post" action="<?= e(url('/yonetim/urun-kontrol/piyasa')) ?>">
+        <?= csrf_field() ?>
+        <div class="grid-2">
+            <label>Kâr oranı (%)<input type="text" name="margin" value="<?= e(rtrim(rtrim(number_format($margin, 2, ',', ''), '0'), ',')) ?>" inputmode="decimal"></label>
+            <label class="check" style="align-self:end"><input type="checkbox" name="lock" value="1" checked> Fiyatı kilitle</label>
+        </div>
+        <label>Piyasa fiyatları<textarea name="prices" rows="10" placeholder="12345;13499&#10;12346;8.749,90"></textarea></label>
+        <button class="btn btn-primary" data-confirm="Yazılan süpürgelerin fiyatı güncellensin mi?">Fiyatları uygula</button>
+    </form>
+    <?php if ($lastBackup): ?>
+    <form method="post" action="<?= e(url('/yonetim/urun-kontrol/piyasa/geri-al')) ?>" style="margin-top:12px">
+        <?= csrf_field() ?>
+        <button class="btn" data-confirm="Son fiyat değişikliği geri alınsın mı?">Son değişikliği geri al</button>
+        <span class="muted small">Yedek: <?= e($lastBackup) ?></span>
+    </form>
+    <?php endif; ?>
+</section>
+<section class="card">
+    <div class="card-head"><h2>Süpürge listesi</h2><span class="muted">no;barkod;marka;ad;şu anki fiyat</span></div>
+    <textarea readonly rows="14" class="mono" aria-label="Süpürge listesi"><?= e($listText) ?></textarea>
+</section>
+
+<?php elseif ($tab === 'kategori'): /** @var array $suggestions @var int $total @var array $byTarget */ ?>
+
 <section class="card">
     <div class="card-head"><h2>Kendi kategorisinde olmayan ürünler</h2><span class="muted"><?= (int) $total ?> ürün</span></div>
     <p class="muted">Ürün adına bakılarak bulunur: robot süpürgeler Robot Süpürgeler'e, dikey ve ıslak-kuru dikey süpürgeler Dikey Süpürgeler'e,

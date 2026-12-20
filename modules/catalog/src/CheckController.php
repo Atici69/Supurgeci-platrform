@@ -13,7 +13,7 @@ final class CheckController extends AdminController
 {
     public function index(Request $r): Response
     {
-        $tab = $r->str('sekme') === 'fiyat' ? 'fiyat' : 'kategori';
+        $tab = in_array($r->str('sekme'), ['fiyat', 'piyasa'], true) ? $r->str('sekme') : 'kategori';
         $data = ['tab' => $tab];
         if ($tab === 'kategori') {
             $audit = new CategoryAudit($this->app);
@@ -24,6 +24,10 @@ final class CheckController extends AdminController
             }
             arsort($byTarget);
             $data += ['suggestions' => array_slice($all, 0, 300), 'total' => count($all), 'byTarget' => $byTarget, 'types' => CategoryAudit::TYPES];
+        } elseif ($tab === 'piyasa') {
+            $mp = new MarketPrice($this->app);
+            $data += ['devices' => $mp->devices(), 'listText' => $mp->listText(), 'lastBackup' => $mp->lastBackup(), 'types' => CategoryAudit::TYPES,
+                'margin' => (float) (setting('catalog.market_margin') ?: 30)];
         } else {
             $data += ['report' => (new PriceAudit($this->app))->report(), 'types' => CategoryAudit::TYPES];
         }
@@ -47,5 +51,32 @@ final class CheckController extends AdminController
         $n = (new PriceAudit($this->app))->unpublish($ids);
         Activity::log('catalog.price_audit_unpublish', 'product', 0, ['count' => $n]);
         return $this->redirect('/yonetim/urun-kontrol?sekme=fiyat', $n ? $n . ' ürün yayından kaldırıldı. Ürünler silinmedi; Ürünler sayfasından tekrar yayına alabilirsiniz.' : 'Ürün seçmediniz.', $n ? 'success' : 'error');
+    }
+
+    public function applyMarket(Request $r): Response
+    {
+        $margin = (float) str_replace(',', '.', (string) $r->input('margin', '30'));
+        if ($margin < 0 || $margin > 300) {
+            return $this->redirect('/yonetim/urun-kontrol?sekme=piyasa', 'Kâr oranı 0 ile 300 arasında olmalı.', 'error');
+        }
+        $market = MarketPrice::parse((string) $r->input('prices', ''));
+        if (!$market) {
+            return $this->redirect('/yonetim/urun-kontrol?sekme=piyasa', 'Fiyat satırı bulunamadı. Her satıra "ürün no;piyasa fiyatı" yazın.', 'error');
+        }
+        $this->app->container->get('settings')->set('catalog.market_margin', (string) $margin);
+        $res = (new MarketPrice($this->app))->apply($market, $margin, (bool) $r->input('lock', 1));
+        Activity::log('catalog.market_price', 'product', 0, ['updated' => $res['updated'], 'margin' => $margin, 'backup' => $res['backup']]);
+        $msg = $res['updated'] . ' süpürgenin fiyatı piyasa fiyatı + %' . rtrim(rtrim(number_format($margin, 2, ',', ''), '0'), ',') . ' olarak güncellendi.';
+        if ($res['skipped']) {
+            $msg .= ' Listede olmayan ' . count($res['skipped']) . ' satır atlandı (no: ' . implode(', ', array_slice($res['skipped'], 0, 10)) . ').';
+        }
+        return $this->redirect('/yonetim/urun-kontrol?sekme=piyasa', $msg);
+    }
+
+    public function undoMarket(Request $r): Response
+    {
+        $n = (new MarketPrice($this->app))->undo();
+        Activity::log('catalog.market_price_undo', 'product', 0, ['restored' => $n]);
+        return $this->redirect('/yonetim/urun-kontrol?sekme=piyasa', $n ? $n . ' ürünün eski fiyatı geri yüklendi.' : 'Geri alınacak değişiklik yok.', $n ? 'success' : 'error');
     }
 }

@@ -73,6 +73,8 @@ final class Module extends BaseModule
                 $r->get('/', [CheckController::class, 'index'])->name('admin.catalog_check');
                 $r->post('/kategori', [CheckController::class, 'applyCategories']);
                 $r->post('/yayindan-kaldir', [CheckController::class, 'unpublish']);
+                $r->post('/piyasa', [CheckController::class, 'applyMarket']);
+                $r->post('/piyasa/geri-al', [CheckController::class, 'undoMarket']);
             });
             $r->group('/markalar', ['perm:catalog.manage'], function (Router $r) {
                 $r->get('/', [BrandsController::class, 'index'])->name('admin.brands');
