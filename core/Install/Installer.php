@@ -71,6 +71,8 @@ final class Installer
     /** Kod güncellendikten sonra: çekirdek + modül migration'ları. @return array<string, mixed> */
     public static function upgrade(App $app): array
     {
+        // Migration öncesi veritabanını otomatik yedekle; yedek başarısızsa güncellemeyi başlatma.
+        (new \\Sp\\Core\\Support\\Backup($app))->create(max(14, (int) setting('backup.keep', '14')));
         $core = $app->migrateCore();
         $app->boot();
         $modules = $app->modules()->upgradeAll($app);
