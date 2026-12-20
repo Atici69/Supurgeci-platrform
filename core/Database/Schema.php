@@ -13,6 +13,12 @@ final class Schema
     }
 
     /** @param Closure(Blueprint): void $define */
+    /** Veri onaran güncellemeler için (ör. yanlış yazılmış adları düzeltmek). */
+    public function db(): Database
+    {
+        return $this->db;
+    }
+
     public function create(string $table, Closure $define): void
     {
         if ($this->db->tableExists($table)) {

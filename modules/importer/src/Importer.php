@@ -31,6 +31,7 @@ final class Importer
         'update_images' => 0, 'update_category' => 0, 'create_categories' => 1, 'create_brands' => 1, 'base_category_id' => 0,
         'in_stock_qty' => 10, 'min_stock' => 0, 'skip_without_image' => 0, 'skip_out_of_stock_new' => 0, 'new_active' => 1,
         'missing' => 'stock0', 'item_condition' => 'new', 'site_pattern' => '', 'site_delay_ms' => 400,
+        'stock_binary' => 'auto',   // auto: kaynakta stok hep 0/1 ise 1 "stokta var" demektir; yes / no elle seçim
     ];
 
     private const CHUNK = 250;
@@ -431,6 +432,9 @@ final class Importer
         $cursor = (int) $run['processed'];
         $stats = ['created' => 0, 'updated' => 0, 'unchanged' => 0, 'skipped' => 0, 'errors' => 0];
         $limit = $s['type'] === 'site' ? 15 : self::CHUNK;
+        if ($cursor === 0 && ($s['options']['stock_binary'] ?? 'auto') === 'auto' && $s['type'] !== 'site') {
+            $s = $this->detectBinaryStock($s, $reader);
+        }
         $seen = 0;
         foreach ($reader->items($cursor, $limit) as $item) {
             $seen++;
@@ -806,6 +810,40 @@ final class Importer
     // ---------------------------------------------------------------- eşleştirme
 
     /** Ham kaynak ürününü düz bir kayda çevirir. @return array<string, mixed> */
+    /**
+     * Birçok tedarikçi stok alanına adet değil 1 (var) / 0 (yok) yazar. Kaynağın ilk ürünlerinde stok hep 0 ya da 1 ise
+     * 1 "stokta var" sayılır ve "Stok yoksa kaç adet sayılsın" değeri kullanılır; böylece her ürün "Son 1 ürün" görünmez.
+     */
+    private function detectBinaryStock(array $s, Source $reader): array
+    {
+        $path = $s['mapping']['stock'] ?? '';
+        if ($path === '' || $path === []) {
+            return $s;
+        }
+        $numbers = 0;
+        $binary = true;
+        foreach ($reader->items(0, 300) as $item) {
+            $raw = trim((string) ($this->value($item, $path)[0] ?? ''));
+            $n = Detector::number($raw);
+            if ($raw === '' || $n === null || !preg_match('/\d/', $raw)) {
+                continue;
+            }
+            $numbers++;
+            if (!in_array((float) $n, [0.0, 1.0], true)) {
+                $binary = false;
+                break;
+            }
+        }
+        $detected = $binary && $numbers >= 10 ? 1 : 0;
+        if ((int) ($s['options']['stock_binary_detected'] ?? -1) !== $detected) {
+            $o = $s['options'];
+            $o['stock_binary_detected'] = $detected;
+            $this->db()->update('import_sources', ['options' => json_encode($o, JSON_UNESCAPED_UNICODE)], ['id' => (int) $s['id']]);
+            $s['options'] = $o;
+        }
+        return $s;
+    }
+
     public function record(array $s, array $item): array
     {
         $m = $s['mapping'];
@@ -819,6 +857,10 @@ final class Importer
             $n = Detector::number($stockRaw);
             if ($n !== null && preg_match('/\d/', $stockRaw)) {
                 $stock = max(0, (int) floor($n));
+                $binary = $o['stock_binary'] === 'yes' || ($o['stock_binary'] === 'auto' && !empty($o['stock_binary_detected']));
+                if ($binary && $stock === 1) {
+                    $stock = (int) $o['in_stock_qty'];
+                }
             } else {
                 $t = Detector::norm($stockRaw);
                 $stock = preg_match('/(yok|tukendi|outofstock|soldout|false|hayir|passive|pasif|0)$/', $t) ? 0
@@ -987,9 +1029,10 @@ final class Importer
         $catalog = $this->app->container->get('catalog');
         $id = $parentId;
         foreach ($path as $name) {
+            $name = self::cleanName((string) $name);
             $existing = null;
             foreach ($db->all('SELECT id, name FROM categories WHERE parent_id = ?', [$id]) as $c) {
-                if (tr_lower((string) $c['name']) === tr_lower($name)) {
+                if (slugify((string) $c['name'], '') === slugify($name, '')) {
                     $existing = (int) $c['id'];
                     break;
                 }
@@ -1007,14 +1050,31 @@ final class Importer
         return $id;
     }
 
+    /**
+     * Tedarikçi verisindeki bozuk büyük/küçük harf dönüşümlerini düzeltir: İngilizce kelimelerde
+     * Türkçe "ı" kalması ("Hikıng" → "Hiking"), fazla boşluklar.
+     */
+    public static function cleanName(string $name): string
+    {
+        $name = trim((string) preg_replace('/\s+/u', ' ', $name));
+        // "-ıng" Türkçede yok; İngilizce "-ing" ekinin bozulmuş hâli (kelimenin öncesi de düzeltilir: Hıkıng → Hiking)
+        return (string) preg_replace_callback('/\b([\p{L}]*?)ıng(s?)\b/u', function ($m) {
+            return strtr($m[1], ['ı' => 'i', 'I' => 'I']) . 'ing' . $m[2];
+        }, $name);
+    }
+
     private function resolveBrand(string $name, bool $create): int
     {
-        $key = tr_lower(trim($name));
+        $name = self::cleanName($name);
+        $key = slugify($name, '');   // "Hikıng" ile panelde düzeltilen "Hiking" aynı marka sayılır
+        if ($key === '') {
+            return 0;
+        }
         if (isset($this->brandCache[$key])) {
             return $this->brandCache[$key];
         }
         foreach ($this->db()->all('SELECT id, name FROM brands') as $b) {
-            if (tr_lower(trim((string) $b['name'])) === $key) {
+            if (slugify((string) $b['name'], '') === $key) {
                 return $this->brandCache[$key] = (int) $b['id'];
             }
         }

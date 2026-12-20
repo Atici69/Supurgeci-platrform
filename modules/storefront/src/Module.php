@@ -17,6 +17,7 @@ final class Module extends BaseModule
                 ['key' => 'store.announcements', 'label' => 'Üst duyuru şeridi (her satır bir mesaj)', 'type' => 'textarea',
                     'help' => 'Ör. "Uymazsa ücretsiz değişim" · "750 TL üzeri ücretsiz kargo"'],
                 ['key' => 'store.free_shipping_limit', 'label' => 'Ücretsiz kargo alt sınırı (TL)', 'type' => 'number'],
+                ['key' => 'store.low_stock_badge', 'label' => '"Son X ürün" uyarısı (stok bu sayı ve altındaysa; 0 kapatır)', 'type' => 'number', 'help' => 'Boş bırakılırsa 3'],
                 ['key' => 'store.shipping_fee', 'label' => 'Kargo ücreti (TL)', 'type' => 'number'],
                 ['key' => 'store.dispatch_text', 'label' => 'Ürün sayfasında kargo bilgisi', 'type' => 'text', 'help' => 'Ör. "1-2 iş gününde kargoda"'],
                 ['key' => 'store.exchange_days', 'label' => 'Değişim/iade süresi (gün)', 'type' => 'number'],

@@ -73,6 +73,13 @@ final class Storefront
         return array_values(array_filter(array_map('trim', explode("\n", $raw))));
     }
 
+    /** "Son X ürün" uyarısının eşiği; 0 uyarıyı kapatır. */
+    public function lowStockLimit(): int
+    {
+        $v = trim((string) setting('store.low_stock_badge', '3'));
+        return $v === '' ? 3 : max(0, (int) $v);
+    }
+
     public function freeShippingLimit(): float
     {
         return (float) setting('store.free_shipping_limit', '0');
@@ -112,7 +119,15 @@ final class Storefront
         }, $this->app->db()->all('SELECT * FROM home_sections WHERE active = 1 ORDER BY sort, id'));
     }
 
-    /** Ana sayfa ürün sekmesi. @return list<array<string, mixed>> */
+    /** @var array<int, true> Bu sayfada vitrinlerde zaten gösterilen ürünler (sekmeler aynı ürünleri tekrar etmesin). */
+    private array $shown = [];
+
+    /**
+     * Ana sayfa ürün sekmesi. Aynı ürünün renk/koku seçeneklerini yan yana dizmemek için her ürün ailesinden
+     * bir, her markadan en çok iki ürün seçilir; fotoğraflılar önce gelir. Satış verisi yokken "çok satanlar"
+     * her gün değişen karışık bir seçkiye döner, böylece "yeni gelenler"le aynı listeyi göstermez.
+     * @return list<array<string, mixed>>
+     */
     public function products(string $tab, int $limit = 10): array
     {
         $f = match ($tab) {
@@ -122,7 +137,75 @@ final class Storefront
             'used' => ['condition' => 'used', 'sort' => 'yeni'],
             default => ['sort' => 'cok-satan'],
         };
-        return $this->catalog()->query($f + ['in_stock' => true], 1, $limit)['rows'];
+        if ($tab === 'cok-satan' && !$this->hasSales()) {
+            $f['sort'] = 'karisik';
+        }
+        $pool = $this->catalog()->query($f + ['in_stock' => true, 'with_image' => true], 1, min(200, $limit * 8))['rows'];
+        if (count($pool) < $limit) {   // fotoğraflı ürün azsa fotoğrafsızlar da girsin
+            $ids = array_column($pool, 'id');
+            foreach ($this->catalog()->query($f + ['in_stock' => true], 1, min(200, $limit * 8))['rows'] as $r) {
+                if (!in_array($r['id'], $ids, true)) {
+                    $pool[] = $r;
+                }
+            }
+        }
+        $picked = $this->diversify($pool, $limit);
+        foreach ($picked as $r) {
+            $this->shown[(int) $r['id']] = true;
+        }
+        return $picked;
+    }
+
+    /** @param list<array<string, mixed>> $rows @return list<array<string, mixed>> */
+    public function diversify(array $rows, int $limit): array
+    {
+        $family = function (array $r): string {
+            $n = tr_lower((string) $r['name']);
+            $n = preg_replace('/\s+[-–—|]\s+.*$/u', '', $n);   // "… - Lavanta", "… | Siyah" gibi seçenek ekleri
+            $n = preg_replace('/\b\d+([.,]\d+)?\s*(ml|l|lt|litre|gr|g|kg|adet|li|lı|lu|lü)\b/u', '', $n);
+            $words = array_slice(preg_split('/\s+/u', trim((string) $n)) ?: [], 0, 6);
+            return implode(' ', $words);
+        };
+        // Öncelik: 1) bu sayfada henüz gösterilmemiş yeni bir ürün ailesi, 2) başka sekmede gösterilmiş ama bu listede
+        // yeni bir aile, 3) aynı ailenin diğer seçenekleri. Her markadan en çok iki ürün (yetmezse sınır kalkar).
+        $out = [];
+        $families = [];
+        $brands = [];
+        $taken = [];
+        $pass = function (bool $allowShown, bool $allowSameFamily, bool $brandCap) use (&$out, &$families, &$brands, &$taken, $rows, $limit, $family) {
+            foreach ($rows as $r) {
+                if (count($out) >= $limit) {
+                    return;
+                }
+                $id = (int) $r['id'];
+                if (isset($taken[$id]) || (!$allowShown && isset($this->shown[$id]))) {
+                    continue;
+                }
+                $fam = $family($r);
+                $brand = (int) ($r['brand_id'] ?? 0);
+                if ((!$allowSameFamily && isset($families[$fam])) || ($brandCap && $brand && ($brands[$brand] ?? 0) >= 2)) {
+                    continue;
+                }
+                $taken[$id] = true;
+                $families[$fam] = true;
+                if ($brand) {
+                    $brands[$brand] = ($brands[$brand] ?? 0) + 1;
+                }
+                $out[] = $r;
+            }
+        };
+        $pass(false, false, true);
+        $pass(true, false, true);
+        $pass(false, true, true);
+        $pass(true, true, false);
+        return $out;
+    }
+
+    private ?bool $hasSales = null;
+
+    private function hasSales(): bool
+    {
+        return $this->hasSales ??= (int) $this->app->db()->value('SELECT COUNT(*) FROM products WHERE active = 1 AND sold_count > 0') >= 4;
     }
 
     /** Görseli olan kategoriler (yoksa kategorideki ilk ürünün fotoğrafı). @return list<array<string, mixed>> */
@@ -134,6 +217,9 @@ final class Storefront
             $count = $this->catalog()->query(['category' => (int) $c['id']], 1, 1);
             if (!$image && $count['rows']) {
                 $image = $count['rows'][0]['image'];
+            }
+            if (!$count['total']) {
+                continue;   // ürünü olmayan kategori kutusu gösterilmez
             }
             $c['image'] = $image;
             $c['product_count'] = $count['total'];

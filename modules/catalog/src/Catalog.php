@@ -193,6 +193,12 @@ final class Catalog
         }
         $w = $where ? 'WHERE ' . implode(' AND ', $where) : '';
         $order = self::SORTS[$f['sort'] ?? 'onerilen'] ?? self::SORTS['onerilen'];
+        if (($f['sort'] ?? '') === 'karisik') {   // her gün değişen ama gün içinde sabit karışık sıra (vitrinlerde satış verisi yokken)
+            $order = 'p.featured DESC, ((p.id * 37 + ' . ((int) date('z') * 101 + 13) . ') % 997), p.id DESC';
+        }
+        if (!empty($f['with_image'])) {
+            $w .= ($w ? ' AND ' : 'WHERE ') . 'EXISTS (SELECT 1 FROM product_images pi2 WHERE pi2.product_id = p.id)';
+        }
         $per = max(1, min(200, $per));
         $page = max(1, $page);
         $total = (int) $this->db()->value("SELECT COUNT(*) FROM products p $w", $p);

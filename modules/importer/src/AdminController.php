@@ -127,7 +127,7 @@ final class AdminController extends BaseAdmin
                 'percent' => (float) (Detector::number($pct) ?? 0), 'fixed' => (float) (Detector::number($fix) ?? 0)];
         }
         $o = $s['options'];
-        foreach (['currency', 'price_base', 'rounding', 'compare_mode', 'name_prefix', 'missing', 'item_condition', 'site_pattern'] as $k) {
+        foreach (['currency', 'price_base', 'rounding', 'compare_mode', 'name_prefix', 'missing', 'item_condition', 'site_pattern', 'stock_binary'] as $k) {
             $o[$k] = mb_substr(trim($r->str('opt_' . $k)), 0, 190);
         }
         foreach (['default_percent', 'default_fixed', 'compare_percent'] as $k) {
@@ -139,6 +139,9 @@ final class AdminController extends BaseAdmin
         foreach (['prices_include_vat', 'create_new', 'update_price', 'update_stock', 'update_name', 'update_description', 'update_images', 'update_category',
             'create_categories', 'create_brands', 'skip_without_image', 'skip_out_of_stock_new', 'new_active'] as $k) {
             $o[$k] = $r->input('opt_' . $k) ? 1 : 0;
+        }
+        if (!in_array($o['stock_binary'], ['auto', 'yes', 'no'], true)) {
+            $o['stock_binary'] = 'auto';
         }
         if (!isset(Pricing::ROUNDING[$o['rounding']])) {
             $o['rounding'] = 'x90';

@@ -11,7 +11,7 @@ $free = $store->freeShippingLimit();
 <article class="card-p">
     <a class="card-media" href="<?= e($url) ?>" tabindex="-1" aria-hidden="true">
         <?php if ($p['image']): ?>
-            <?php if (!empty($p['image2'])): ?><img class="img2" src="<?= e($store->productImg($p['image2'], 'medium')) ?>" alt="" loading="lazy" width="400" height="400"><?php endif; ?>
+            <?php if (!empty($p['image2'])): ?><img class="img2" src="<?= e($store->productImg($p['image2'], 'medium')) ?>" alt="<?= e($p['name']) ?>" loading="lazy" width="400" height="400"><?php endif; ?>
             <img class="img1 <?= !empty($p['image2']) ? 'has2' : '' ?>" src="<?= e($store->productImg($p['image'], 'medium')) ?>" alt="<?= e($p['name']) ?>" loading="lazy" width="400" height="400">
         <?php else: ?>
             <span class="noimg-p">Ürün fotoğrafı hazırlanıyor</span>
@@ -27,7 +27,7 @@ $free = $store->freeShippingLimit();
     <div class="card-body">
         <?php if (!empty($p['brand_name'])): ?><span class="card-brand"><?= e($p['brand_name']) ?></span><?php endif; ?>
         <a class="card-title" href="<?= e($url) ?>"><?= e($p['name']) ?></a>
-        <?php if ($inStock && $p['track_stock'] && (int) $p['stock'] > 0 && (int) $p['stock'] <= 3): ?><span class="stock-low">Son <?= (int) $p['stock'] ?> ürün</span><?php endif; ?>
+        <?php $low = $store->lowStockLimit(); if ($low > 0 && $inStock && $p['track_stock'] && (int) $p['stock'] > 0 && (int) $p['stock'] <= $low): ?><span class="stock-low">Son <?= (int) $p['stock'] ?> ürün</span><?php endif; ?>
         <div class="price <?= $disc ? 'sale' : '' ?>">
             <?php if ($disc): ?><s><?= e(money(Catalog::comparePrice($p))) ?></s><?php endif; ?>
             <b><?= e(money($p['price'])) ?></b>

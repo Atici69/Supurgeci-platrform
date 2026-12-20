@@ -70,7 +70,7 @@ $primary = setting('theme.primary');
             <?php if ($wa): ?><a class="hide-m" href="<?= e($wa) ?>" target="_blank" rel="noopener"><?= ic('wa') ?><span><small>WhatsApp destek</small><b>Hemen yaz</b></span></a><?php endif; ?>
             <?php $me = isset($shopCustomer) && is_callable($shopCustomer) ? $shopCustomer() : null; ?>
             <a href="<?= e(url('/hesabim')) ?>"><?= ic('user') ?><span class="hide-m"><small>Hesabım</small><b><?= $me ? e(mb_strimwidth($me['first_name'], 0, 14, '…')) : 'Giriş yap' ?></b></span></a>
-            <a class="hide-m" href="<?= e(url('/favoriler')) ?>" aria-label="Favoriler"><?= ic('heart') ?></a>
+            <a class="hide-m" href="<?= e(url('/favoriler')) ?>" title="Favorilerim"><?= ic('heart') ?><span class="sr-only">Favorilerim</span></a>
             <a class="cart-link" href="<?= e(url('/sepet')) ?>"><?= ic('cart') ?><?php if ($n = $store->cartCount()): ?><span class="cart-count"><?= $n ?></span><?php endif; ?><span class="hide-m"><small>Sepetim</small><b>Sepete git</b></span></a>
         </div>
     </div>

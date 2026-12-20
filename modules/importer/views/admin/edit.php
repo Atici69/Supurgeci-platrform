@@ -164,6 +164,10 @@ $running = $runs && in_array($runs[0]['status'], ['queued', 'running'], true);
         <label class="check"><input type="checkbox" name="opt_update_category" value="1" <?= $chk('update_category') ?>> Kategoriyi güncelle</label>
         <label class="check"><input type="checkbox" name="opt_update_images" value="1" <?= $chk('update_images') ?>> Görselleri kaynaktakilerle değiştir</label>
         <label>Stok yoksa kaç adet sayılsın<input name="opt_in_stock_qty" value="<?= $opt('in_stock_qty') ?>" inputmode="numeric"></label>
+        <label>Kaynaktaki stok 1 ise<select name="opt_stock_binary">
+            <option value="auto" <?= $o['stock_binary'] === 'auto' ? 'selected' : '' ?>>Otomatik anla<?= ($o['stock_binary'] === 'auto' && isset($o['stock_binary_detected'])) ? ($o['stock_binary_detected'] ? ' (şu an: stokta var sayılıyor)' : ' (şu an: gerçek adet sayılıyor)') : '' ?></option>
+            <option value="yes" <?= $o['stock_binary'] === 'yes' ? 'selected' : '' ?>>Stokta var demek (yukarıdaki adet kullanılır)</option>
+            <option value="no" <?= $o['stock_binary'] === 'no' ? 'selected' : '' ?>>Gerçekten 1 adet</option></select></label>
         <label>Bu adedin altındaki stok 0 sayılsın<input name="opt_min_stock" value="<?= $opt('min_stock') ?>" inputmode="numeric"></label>
         <label>Kaynakta artık olmayan ürünler<select name="opt_missing">
             <option value="stock0" <?= $o['missing'] === 'stock0' ? 'selected' : '' ?>>Stoğu 0 yap</option>

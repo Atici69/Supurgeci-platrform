@@ -8,6 +8,12 @@ $fp = $featured[0] ?? null;
 $hasText = fn(array $s): bool => $s['show_text'] && ($s['title'] || $s['subtitle']);
 $allImage = $slides && !array_filter($slides, $hasText);
 $allMobile = $slides && !array_filter($slides, fn($s) => !$s['mobile_image']);
+// Görselin metni sayfada zaten yazıyorsa alt boş kalır (ekran okuyucu iki kez okumasın); yalnızca görselse başlık ya da genel bir ad verilir.
+$alt = fn(array $s, int $i): string => $hasText($s) ? '' : ((string) $s['title'] !== '' ? (string) $s['title'] : 'Süpürgeci kampanya ' . ($i + 1));
+$open = fn(array $s, string $class): string => $s['link']
+    ? '<a class="' . e($class) . '" href="' . e(url($s['link'])) . '">'
+    : '<div class="' . e($class) . '">';
+$close = fn(array $s): string => $s['link'] ? '</a>' : '</div>';
 ?>
 <div class="container">
 <section class="hero" aria-label="Kampanyalar">
@@ -15,10 +21,10 @@ $allMobile = $slides && !array_filter($slides, fn($s) => !$s['mobile_image']);
         <div class="slider<?= $allImage ? ' ratio' : '' ?><?= $allImage && $allMobile ? ' has-mobile' : '' ?>">
             <div class="slides">
                 <?php foreach ($slides as $i => $s): ?>
-                    <a class="slide <?= e($s['theme']) ?><?= $hasText($s) ? '' : ' is-image' ?>" href="<?= e($s['link'] ? url($s['link']) : '#') ?>">
+                    <?= $open($s, 'slide ' . $s['theme'] . ($hasText($s) ? '' : ' is-image')) ?>
                         <picture>
                             <?php if ($s['mobile_image']): ?><source media="(max-width: 768px)" srcset="<?= e($store->img($s['mobile_image'], 'large')) ?>"><?php endif; ?>
-                            <img src="<?= e($store->img($s['image'], 'large')) ?>" alt="<?= e($s['title']) ?>" <?= $i ? 'loading="lazy"' : 'fetchpriority="high"' ?> width="1600" height="640">
+                            <img src="<?= e($store->img($s['image'], 'large')) ?>" alt="<?= e($alt($s, $i)) ?>" <?= $i ? 'loading="lazy"' : 'fetchpriority="high"' ?> width="1600" height="640">
                         </picture>
                         <?php if ($hasText($s)): ?>
                             <div class="slide-text">
@@ -27,7 +33,7 @@ $allMobile = $slides && !array_filter($slides, fn($s) => !$s['mobile_image']);
                                 <?php if ($s['button_text']): ?><span class="btn btn-primary"><?= e($s['button_text']) ?> <?= ic('arrow', 18) ?></span><?php endif; ?>
                             </div>
                         <?php endif; ?>
-                    </a>
+                    <?= $close($s) ?>
                 <?php endforeach; ?>
             </div>
             <?php if (count($slides) > 1): ?><div class="dots"><?php foreach ($slides as $i => $s): ?><button type="button" class="<?= $i ? '' : 'is-on' ?>" aria-label="<?= $i + 1 ?>. kampanya"></button><?php endforeach; ?></div><?php endif; ?>
@@ -55,11 +61,11 @@ $allMobile = $slides && !array_filter($slides, fn($s) => !$s['mobile_image']);
 
     <?php if ($side): ?>
         <div class="side-banners">
-            <?php foreach ($side as $s): ?>
-                <a class="banner <?= e($s['theme']) ?><?= $hasText($s) ? '' : ' is-image' ?>" href="<?= e($s['link'] ? url($s['link']) : '#') ?>">
-                    <img src="<?= e($store->img($s['image'], 'medium')) ?>" alt="<?= e($s['title']) ?>" loading="lazy" width="700" height="300">
+            <?php foreach ($side as $i => $s): ?>
+                <?= $open($s, 'banner ' . $s['theme'] . ($hasText($s) ? '' : ' is-image')) ?>
+                    <img src="<?= e($store->img($s['image'], 'medium')) ?>" alt="<?= e($alt($s, $i)) ?>" loading="lazy" width="700" height="300">
                     <?php if ($hasText($s)): ?><div class="banner-text"><h3><?= e($s['title']) ?></h3><?php if ($s['button_text']): ?><span><?= e($s['button_text']) ?> →</span><?php endif; ?></div><?php endif; ?>
-                </a>
+                <?= $close($s) ?>
             <?php endforeach; ?>
         </div>
     <?php else: ?>

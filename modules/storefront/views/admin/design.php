@@ -33,6 +33,15 @@
             <?php if ($s['image']): ?><img src="<?= e($media->url($s['image'], 'medium')) ?>" alt=""><?php endif; ?>
             <strong><?= e($s['title'] ?: 'Başlıksız') ?></strong>
             <span class="small muted"><?= e($positions[$s['position']] ?? $s['position']) ?> · sıra <?= (int) $s['sort'] ?><?= $s['active'] ? '' : ' · kapalı' ?><?= $s['ends_at'] ? ' · bitiş ' . e(date('d.m.Y', strtotime((string) $s['ends_at']))) : '' ?></span>
+            <?php
+            $why = [];
+            if (!$s['active']) { $why[] = 'kapalı'; }
+            if ($s['starts_at'] && strtotime((string) $s['starts_at']) > time()) { $why[] = 'başlangıç tarihi gelmedi'; }
+            if ($s['ends_at'] && strtotime((string) $s['ends_at']) < time()) { $why[] = 'süresi bitti'; }
+            if (!$s['image']) { $why[] = 'görsel yok'; }
+            ?>
+            <?php if ($why): ?><span class="small" style="color:var(--danger,#c0392b)">Sitede görünmüyor: <?= e(implode(', ', $why)) ?></span>
+            <?php elseif (!$s['link']): ?><span class="small muted">Bağlantı yok: tıklanınca bir yere gitmez</span><?php endif; ?>
         </a>
     <?php endforeach; ?>
     <?php if (!$sliders): ?><p class="muted">Henüz slider yok. Slider eklenene kadar ana sayfada sade bir karşılama alanı görünür (sahte görsel kullanılmaz).</p><?php endif; ?>

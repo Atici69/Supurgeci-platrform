@@ -9,10 +9,10 @@ if (!$banners) {
     <div class="banner-row">
         <?php foreach ($banners as $s): ?>
             <?php $txt = $s['show_text'] && $s['title']; ?>
-            <a class="banner <?= e($s['theme']) ?><?= $txt ? '' : ' is-image' ?>" href="<?= e($s['link'] ? url($s['link']) : '#') ?>">
-                <img src="<?= e($store->img($s['image'], 'large')) ?>" alt="<?= e($s['title']) ?>" loading="lazy" width="1750" height="750">
+            <<?= $s['link'] ? 'a href="' . e(url($s['link'])) . '"' : 'div' ?> class="banner <?= e($s['theme']) ?><?= $txt ? '' : ' is-image' ?>">
+                <img src="<?= e($store->img($s['image'], 'large')) ?>" alt="<?= e($txt ? '' : ((string) $s['title'] !== '' ? $s['title'] : 'Süpürgeci kampanya')) ?>" loading="lazy" width="1750" height="750">
                 <?php if ($txt): ?><div class="banner-text"><h3><?= e($s['title']) ?></h3><?php if ($s['subtitle']): ?><span><?= e($s['subtitle']) ?></span><?php endif; ?></div><?php endif; ?>
-            </a>
+            </<?= $s['link'] ? 'a' : 'div' ?>>
         <?php endforeach; ?>
     </div>
 </section>

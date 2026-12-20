@@ -34,6 +34,37 @@ final class StorefrontTest extends TestCase
         $this->assertNotContains('Tükenen Fırça', $r->body, 'stoksuz ürün çok satan vitrininde gösterilmez');
     }
 
+    public function testHomeTabsAreVariedAndSlidesWithoutLinkAreNotLinks(): void
+    {
+        $app = $this->store();
+        $c = $app->container->get('catalog');
+        $cat = (int) $app->db()->value("SELECT id FROM categories WHERE slug = 'robot-supurge'");
+        $brand = (int) $app->db()->insert('brands', ['name' => 'Yeedi', 'slug' => 'yeedi', 'logo_id' => 0, 'card_image_id' => 0, 'color' => '', 'description' => '',
+            'active' => 1, 'featured' => 0, 'sort' => 0, 'seo_title' => '', 'seo_description' => '', 'legacy_id' => 0,
+            'created_at' => $app->db()->now(), 'updated_at' => $app->db()->now()]);
+        for ($i = 1; $i <= 15; $i++) {
+            $c->save(['name' => 'Yeedi Mop Bezi + Deterjan - Koku ' . $i, 'price' => 600, 'category_id' => $cat, 'stock' => 1, 'brand_id' => $brand]);
+        }
+        for ($i = 1; $i <= 20; $i++) {
+            $c->save(['name' => "Dreame Yedek Parça Model$i", 'price' => 200, 'category_id' => $cat, 'stock' => 20]);
+        }
+        $store = new \Sp\Modules\Storefront\Storefront($app);
+        $best = $store->products('cok-satan', 10);
+        $new = $store->products('yeni', 10);
+        $yeedi = fn(array $rows) => count(array_filter($rows, fn($r) => str_starts_with((string) $r['name'], 'Yeedi')));
+        $this->assertTrue($yeedi($best) <= 2 && $yeedi($new) <= 2, 'aynı ürünün seçenekleri vitrini doldurmaz: ' . implode(' | ', array_column($best, 'name')) . ' // ' . implode(' | ', array_column($new, 'name')));
+        $this->assertTrue(count(array_intersect(array_column($best, 'id'), array_column($new, 'id'))) < 4, 'iki sekme aynı listeyi göstermez');
+
+        $app->db()->insert('sliders', ['position' => 'hero', 'title' => 'Bağlantısız kampanya', 'subtitle' => '', 'button_text' => '', 'link' => '', 'media_id' => 0,
+            'mobile_media_id' => 0, 'theme' => 'dark', 'show_text' => 1, 'active' => 1, 'sort' => 0, 'starts_at' => null, 'ends_at' => null,
+            'created_at' => $app->db()->now(), 'updated_at' => $app->db()->now()]);
+        $r = $this->request('GET', '/');
+        $this->assertSame(200, $r->status, mb_substr(strip_tags($r->body), 0, 300));
+        $this->assertContains('Bağlantısız kampanya', $r->body);
+        $this->assertNotContains('href="#"', $r->body, 'bağlantısız slider "#" adresine gitmez');
+        $this->assertContains('<span class="sr-only">Favorilerim</span>', $r->body);
+    }
+
     public function testCategoryListingFiltersAndSort(): void
     {
         $this->store();

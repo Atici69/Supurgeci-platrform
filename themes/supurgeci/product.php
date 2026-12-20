@@ -72,7 +72,7 @@ $extraTabs = (array) app()->events()->filter('storefront.product_tabs', [], ['pr
                     <?php if ($disc >= 3): ?><span class="badge b-sale">%<?= $disc ?> indirim</span><?php endif; ?>
                 </div>
                 <div class="vat">KDV dahil<?= $free > 0 && (float) $p['price'] >= $free ? ' · Kargo bedava' : ($free > 0 ? ' · ' . e(money($free)) . ' üzeri kargo bedava' : '') ?></div>
-                <span data-stock class="stock <?= $inStock ? ($p['track_stock'] && (int) $p['stock'] <= 3 && !$p['allow_backorder'] ? 'low' : 'in') : 'out' ?>">
+                <span data-stock class="stock <?= $inStock ? ($store->lowStockLimit() > 0 && $p['track_stock'] && (int) $p['stock'] <= $store->lowStockLimit() && !$p['allow_backorder'] ? 'low' : 'in') : 'out' ?>">
                     <?= $inStock ? ($p['track_stock'] && (int) $p['stock'] <= 3 && !$p['allow_backorder'] ? 'Son ' . (int) $p['stock'] . ' ürün' : 'Stokta') : 'Tükendi' ?>
                 </span>
                 <?php if ($inStock && ($d = setting('store.dispatch_text'))): ?><span class="muted" style="margin-left:12px;font-size:13.5px"><?= ic('truck', 16) ?> <?= e($d) ?></span><?php endif; ?>

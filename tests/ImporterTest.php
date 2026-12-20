@@ -231,6 +231,48 @@ final class ImporterTest extends TestCase
         $this->assertSame(2, (int) $db->value('SELECT COUNT(*) FROM product_variants WHERE product_id = ?', [$pid]));
     }
 
+    public function testZeroOneStockMeansAvailableAndBrokenNamesAreFixed(): void
+    {
+        $app = $this->app2();
+        $imp = $this->imp($app);
+        $db = $app->db();
+        $csv = "Kod;Ürün Adı;Fiyat;Stok;Marka;Kategori\n";
+        for ($i = 1; $i <= 12; $i++) {
+            $csv .= "K$i;Deterjan $i;100;" . ($i === 12 ? 0 : 1) . ";Hikıng;Hikıng Batarya\n";
+        }
+        $id = $this->source($app, 'csv', $csv, ['default_percent' => 0, 'rounding' => 'none', 'name_prefix' => '', 'in_stock_qty' => 10]);
+        $run = $imp->runNow($id);
+        $this->assertSame('done', $run['status'], (string) $run['message']);
+        $this->assertSame(10, (int) $db->value("SELECT stock FROM products WHERE supplier_code = 'K1'"), 'kaynakta hep 0/1 varsa 1 "stokta var" demek');
+        $this->assertSame(0, (int) $db->value("SELECT stock FROM products WHERE supplier_code = 'K12'"));
+        $this->assertSame(1, (int) ($imp->source($id)['options']['stock_binary_detected'] ?? 0));
+        $this->assertSame(['Hiking'], array_column($db->all('SELECT name FROM brands'), 'name'), 'bozuk ad düzeltilir');
+        $this->assertSame(1, (int) $db->value("SELECT COUNT(*) FROM categories WHERE name = 'Hiking Batarya'"));
+
+        // panelde düzeltilen marka adı sonraki aktarımda yeni marka açtırmaz
+        $db->update('brands', ['name' => 'HIKING Pro'], ['name' => 'Hiking']);
+        $db->update('brands', ['name' => 'Hiking'], ['name' => 'HIKING Pro']);
+        $imp->runNow($id);
+        $this->assertSame(1, (int) $db->value('SELECT COUNT(*) FROM brands'));
+
+        // gerçek adet yazan kaynakta 1 adet 1 kalır
+        $csv2 = "Kod;Ürün Adı;Fiyat;Stok\nA1;Fırça;50;1\n";
+        for ($i = 2; $i <= 12; $i++) {
+            $csv2 .= "A$i;Filtre $i;50;" . ($i * 3) . "\n";
+        }
+        $id2 = $this->source($app, 'csv', $csv2, ['default_percent' => 0, 'rounding' => 'none', 'name_prefix' => '']);
+        $imp->runNow($id2);
+        $this->assertSame(1, (int) $db->value("SELECT stock FROM products WHERE supplier_code = 'A1'"));
+        $this->assertSame('Hiking', Importer::cleanName('Hikıng'));
+        // eski kayıtları onaran güncelleme
+        $db->update('brands', ['name' => 'Hikıng'], ['name' => 'Hiking']);
+        $mig = require dirname(__DIR__) . '/modules/importer/migrations/2026_12_20_250001_fix_imported_names.php';
+        $mig['up'](new \Sp\Core\Database\Schema($db));
+        $this->assertSame(['Hiking'], array_column($db->all('SELECT name FROM brands'), 'name'));
+        $this->assertSame('hiking', (string) $db->value('SELECT slug FROM brands'), 'adres değişmez');
+        $this->assertSame('Süpürge Fırçası', Importer::cleanName(' Süpürge   Fırçası '));
+    }
+
     public function testXlsxImport(): void
     {
         if (!class_exists(\ZipArchive::class)) {
