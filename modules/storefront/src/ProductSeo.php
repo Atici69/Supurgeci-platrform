@@ -54,6 +54,28 @@ final class ProductSeo
         return self::limit($text, 160);
     }
 
+    /** Süpürgeci adını elle girilmiş başlıklarda da korur. */
+    public static function brandTitle(string $value): string
+    {
+        $value = self::clean($value);
+        if (self::contains($value, 'Süpürgeci')) {
+            return self::limit($value, 65);
+        }
+        $suffix = ' | Süpürgeci';
+        return self::limit($value, 65 - mb_strlen($suffix, 'UTF-8')) . $suffix;
+    }
+
+    /** Meta açıklamasında marka adını doğal biçimde bulundurur. */
+    public static function brandDescription(string $value): string
+    {
+        $value = self::clean(strip_tags($value));
+        if (self::contains($value, 'Süpürgeci')) {
+            return self::limit($value, 160);
+        }
+        $suffix = ' Süpürgeci’de keşfedin.';
+        return self::limit($value, 160 - mb_strlen($suffix, 'UTF-8')) . $suffix;
+    }
+
     private static function clean(string $value): string
     {
         $value = html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
