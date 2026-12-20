@@ -69,6 +69,11 @@ final class Module extends BaseModule
                 $r->post('/kaydet', [CategoriesController::class, 'save']);
                 $r->post('/{id:int}/sil', [CategoriesController::class, 'destroy']);
             });
+            $r->group('/urun-kontrol', ['perm:catalog.manage'], function (Router $r) {
+                $r->get('/', [CheckController::class, 'index'])->name('admin.catalog_check');
+                $r->post('/kategori', [CheckController::class, 'applyCategories']);
+                $r->post('/yayindan-kaldir', [CheckController::class, 'unpublish']);
+            });
             $r->group('/markalar', ['perm:catalog.manage'], function (Router $r) {
                 $r->get('/', [BrandsController::class, 'index'])->name('admin.brands');
                 $r->get('/yeni', [BrandsController::class, 'form']);
@@ -99,6 +104,7 @@ final class Module extends BaseModule
         return [
             ['label' => 'Ürünler', 'url' => '/yonetim/urunler', 'icon' => 'box', 'permission' => 'catalog.view', 'order' => 100, 'group' => 'Katalog'],
             ['label' => 'Kategoriler', 'url' => '/yonetim/kategoriler', 'icon' => 'folder', 'permission' => 'catalog.manage', 'order' => 110, 'group' => 'Katalog'],
+            ['label' => 'Ürün kontrolü', 'url' => '/yonetim/urun-kontrol', 'icon' => 'check', 'permission' => 'catalog.manage', 'order' => 115, 'group' => 'Katalog'],
             ['label' => 'Markalar', 'url' => '/yonetim/markalar', 'icon' => 'tag', 'permission' => 'catalog.manage', 'order' => 120, 'group' => 'Katalog'],
         ];
     }

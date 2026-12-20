@@ -81,10 +81,11 @@ class StoreController extends Controller
             throw new HttpException(404);
         }
         $all = $this->catalog()->categories();
+        $filled = $this->catalog()->filledCategoryIds();
         return $this->listing($r, ['category' => (int) $c['id']], (string) $c['name'], url('/kategori/' . $c['slug']), [
             'category' => $c,
             'breadcrumbs' => array_map(fn($x) => ['label' => $x['name'], 'url' => Catalog::categoryUrl($x)], $this->catalog()->categoryPath((int) $c['id'])),
-            'subcategories' => array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($x) => $x['active'])),
+            'subcategories' => array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($x) => $x['active'] && isset($filled[(int) $x['id']]))),
             'seo_title' => $c['seo_title'], 'seo_description' => $c['seo_description'], 'bottom_text' => $c['description'],
         ]);
     }

@@ -89,12 +89,14 @@ final class Storefront
     public function menu(): array
     {
         $all = $this->catalog()->categories();
+        $filled = $this->catalog()->filledCategoryIds();
         $out = [];
         foreach ($all as $c) {
-            if ($c['parent_id'] || !$c['active'] || !$c['in_menu']) {
+            // boş kategoriler (ürünleri başka yere taşınmış tedarikçi dalları) menüde görünmez
+            if ($c['parent_id'] || !$c['active'] || !$c['in_menu'] || !isset($filled[(int) $c['id']])) {
                 continue;
             }
-            $c['kids'] = array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($k) => $k['active'] && $k['in_menu']));
+            $c['kids'] = array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($k) => $k['active'] && $k['in_menu'] && isset($filled[(int) $k['id']])));
             $out[] = $c;
         }
         return $out;
@@ -208,11 +210,47 @@ final class Storefront
         return $this->hasSales ??= (int) $this->app->db()->value('SELECT COUNT(*) FROM products WHERE active = 1 AND sold_count > 0') >= 4;
     }
 
+    /** Ana sayfadaki iki büyük kategori kartı (adresleri). */
+    public const BIG_CATEGORIES = ['robot-supurgeler' => 'Akıllı haritalama, istasyonlu ve paspaslı modeller', 'dikey-supurgeler' => 'Şarjlı, kablosuz ve ıslak-kuru dikey süpürgeler'];
+
+    /**
+     * Robot Süpürgeler ve Dikey Süpürgeler için büyük kartlar. Görsel: kategorinin kendi görseli, yoksa
+     * kategorideki en üst segment (en pahalı) fotoğraflı ürün. Ürünü olmasa da kart görünür ("Yakında").
+     * @return list<array<string, mixed>>
+     */
+    public function bigCategories(): array
+    {
+        $all = $this->catalog()->categories();
+        $out = [];
+        foreach (self::BIG_CATEGORIES as $slug => $tagline) {
+            $c = null;
+            foreach ($all as $x) {
+                if ($x['slug'] === $slug && $x['active']) {
+                    $c = $x;
+                    break;
+                }
+            }
+            if (!$c) {
+                continue;
+            }
+            $image = $c['image_id'] ? $this->app->db()->value('SELECT path FROM media WHERE id = ?', [$c['image_id']]) : null;
+            $q = $this->catalog()->query(['category' => (int) $c['id'], 'with_image' => true, 'sort' => 'pahali'], 1, 1);
+            $c['image'] = $image ?: ($q['rows'][0]['image'] ?? null);
+            $c['product_count'] = (int) $this->catalog()->query(['category' => (int) $c['id']], 1, 1)['total'];
+            $c['tagline'] = $tagline;
+            $out[] = $c;
+        }
+        return $out;
+    }
+
     /** Görseli olan kategoriler (yoksa kategorideki ilk ürünün fotoğrafı). @return list<array<string, mixed>> */
     public function categoryTiles(int $limit = 8): array
     {
         $out = [];
         foreach ($this->catalog()->rootCategories() as $c) {
+            if (isset(self::BIG_CATEGORIES[$c['slug']])) {
+                continue;   // büyük kartlarda zaten var
+            }
             $image = $c['image_id'] ? $this->app->db()->value('SELECT path FROM media WHERE id = ?', [$c['image_id']]) : null;
             $count = $this->catalog()->query(['category' => (int) $c['id']], 1, 1);
             if (!$image && $count['rows']) {

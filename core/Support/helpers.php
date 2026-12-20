@@ -60,10 +60,11 @@ function setting(string $key, string $default = ''): string
 }
 
 /** Sayı ayarı; panelde boş bırakılmışsa varsayılan kullanılır (boş alan 0 sayılmaz). */
-function setting_int(string $key, int $default): int
+function setting_int(string $key, int $default, int $min = PHP_INT_MIN): int
 {
     $v = trim(setting($key, (string) $default));
-    return $v === '' ? $default : (int) $v;
+    $n = $v === '' ? $default : (int) $v;
+    return $n < $min ? $default : $n;
 }
 
 /** 1234.5 → "1.234,50 TL" */

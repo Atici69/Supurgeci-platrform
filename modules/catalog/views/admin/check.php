@@ -1,0 +1,97 @@
+<?php
+/** @var string $tab @var array $types */
+$tl = fn($v) => money((float) $v);
+?>
+<div class="toolbar">
+    <a class="btn <?= $tab === 'kategori' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol')) ?>">Kategoriler</a>
+    <a class="btn <?= $tab === 'fiyat' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=fiyat')) ?>">Süpürge fiyatları</a>
+</div>
+
+<?php if ($tab === 'kategori'): /** @var array $suggestions @var int $total @var array $byTarget */ ?>
+<section class="card">
+    <div class="card-head"><h2>Kendi kategorisinde olmayan ürünler</h2><span class="muted"><?= (int) $total ?> ürün</span></div>
+    <p class="muted">Ürün adına bakılarak bulunur: robot süpürgeler Robot Süpürgeler'e, dikey ve ıslak-kuru dikey süpürgeler Dikey Süpürgeler'e,
+        yedek parça ve bataryalar kendi markasının kategorisine gider. Kategori yolu iki kez yazılmış ürünler ("A › B › C › A › B") doğru yere alınır.
+        Türü anlaşılmayan ürünlere dokunulmaz. Boşalan kategoriler vitrinde kendiliğinden gizlenir, silinmez.</p>
+    <?php if (!$total): ?>
+        <p><strong>Tüm ürünler kendi kategorisinde.</strong></p>
+    <?php else: ?>
+        <div class="stats-inline">
+            <?php foreach (array_slice($byTarget, 0, 8, true) as $name => $n): ?><span class="badge badge-muted"><?= e($name) ?>: <?= (int) $n ?></span> <?php endforeach; ?>
+        </div>
+        <form method="post" action="<?= e(url('/yonetim/urun-kontrol/kategori')) ?>" style="margin:14px 0">
+            <?= csrf_field() ?><input type="hidden" name="all" value="1">
+            <button class="btn btn-primary" data-confirm="<?= (int) $total ?> ürün önerilen kategoriye taşınsın mı?">Hepsini taşı (<?= (int) $total ?>)</button>
+        </form>
+        <form method="post" action="<?= e(url('/yonetim/urun-kontrol/kategori')) ?>">
+            <?= csrf_field() ?>
+            <table class="table">
+                <thead><tr><th><input type="checkbox" data-check-all=".js-cat-id" aria-label="Tümünü seç"></th><th>Ürün</th><th>Tür</th><th>Şu an</th><th>Önerilen</th></tr></thead>
+                <tbody>
+                <?php foreach ($suggestions as $s): ?>
+                    <tr>
+                        <td><input type="checkbox" class="js-cat-id" name="ids[]" value="<?= (int) $s['id'] ?>" aria-label="Seç"></td>
+                        <td><a href="<?= e(url('/yonetim/urunler/' . $s['id'])) ?>"><?= e($s['name']) ?></a><div class="muted"><?= e($s['why']) ?></div></td>
+                        <td><?= e($types[$s['type']] ?? $s['type']) ?></td>
+                        <td class="muted"><?= e($s['from_name']) ?></td>
+                        <td><strong><?= e($s['to_name']) ?></strong></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <?php if ($total > count($suggestions)): ?><p class="muted">İlk <?= count($suggestions) ?> ürün gösteriliyor. "Hepsini taşı" tümünü kapsar.</p><?php endif; ?>
+            <button class="btn">Seçilenleri taşı</button>
+        </form>
+    <?php endif; ?>
+</section>
+
+<?php else: /** @var array $report */ $rep = $report; ?>
+<section class="card">
+    <div class="card-head"><h2>Aynı ürünün pahalı kopyaları</h2><span class="muted"><?= count($rep['duplicates']) ?> ürün grubu · <?= (int) $rep['checked'] ?> süpürge tarandı</span></div>
+    <p class="muted">Aynı barkod ya da aynı marka ve model koduyla birden fazla kez eklenmiş ürünler. En ucuzu (en uygun kaynak fiyatı + kâr) satışta kalır,
+        pahalı kopyalar yayından kaldırılır. Ürünler silinmez.</p>
+    <?php if (!$rep['duplicates']): ?><p><strong>Kopya ürün yok.</strong></p><?php else: ?>
+    <form method="post" action="<?= e(url('/yonetim/urun-kontrol/yayindan-kaldir')) ?>">
+        <?= csrf_field() ?>
+        <table class="table">
+            <thead><tr><th></th><th>Ürün</th><th class="right">Fiyat</th><th>Durum</th></tr></thead>
+            <tbody>
+            <?php foreach ($rep['duplicates'] as $g): ?>
+                <tr><td></td><td><a href="<?= e(url('/yonetim/urunler/' . $g['keep']['id'])) ?>"><?= e($g['keep']['name']) ?></a></td><td class="right"><strong><?= $tl($g['keep']['price']) ?></strong></td><td><span class="badge badge-ok">Kalır</span></td></tr>
+                <?php foreach ($g['drop'] as $d): ?>
+                    <tr><td><input type="checkbox" name="ids[]" value="<?= (int) $d['id'] ?>" checked aria-label="Yayından kaldır"></td>
+                        <td class="muted"><a href="<?= e(url('/yonetim/urunler/' . $d['id'])) ?>"><?= e($d['name']) ?></a></td><td class="right"><?= $tl($d['price']) ?></td><td><span class="badge badge-warn">Kopya</span></td></tr>
+                <?php endforeach; ?>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <button class="btn btn-primary" data-confirm="İşaretli kopyalar yayından kaldırılsın mı?">İşaretli kopyaları yayından kaldır</button>
+    </form>
+    <?php endif; ?>
+</section>
+
+<section class="card">
+    <div class="card-head"><h2>Türüne göre çok pahalı süpürgeler</h2><span class="muted"><?= count($rep['outliers']) ?> ürün</span></div>
+    <p class="muted">Aynı türdeki süpürgelerin ortanca fiyatının <?= str_replace('.', ',', (string) \Sp\Modules\Catalog\PriceAudit::OUTLIER_FACTOR) ?> katından pahalı olanlar.
+        Genelde pazaryeri satıcılarının yüksek fiyatlı ilanlarından gelir. Ortanca fiyatlar:
+        <?php foreach ($rep['medians'] as $t => $m): ?><span class="badge badge-muted"><?= e($types[$t] ?? $t) ?> <?= $tl($m) ?></span> <?php endforeach; ?></p>
+    <?php if (!$rep['outliers']): ?><p><strong>Şüpheli fiyat yok.</strong></p><?php else: ?>
+    <form method="post" action="<?= e(url('/yonetim/urun-kontrol/yayindan-kaldir')) ?>">
+        <?= csrf_field() ?>
+        <table class="table">
+            <thead><tr><th><input type="checkbox" data-check-all=".js-out-id" aria-label="Tümünü seç"></th><th>Ürün</th><th>Tür</th><th class="right">Fiyat</th><th class="right">Ortancanın</th></tr></thead>
+            <tbody>
+            <?php foreach ($rep['outliers'] as $p): ?>
+                <tr><td><input type="checkbox" class="js-out-id" name="ids[]" value="<?= (int) $p['id'] ?>" aria-label="Seç"></td>
+                    <td><a href="<?= e(url('/yonetim/urunler/' . $p['id'])) ?>"><?= e($p['name']) ?></a></td>
+                    <td><?= e($types[$p['type']] ?? $p['type']) ?></td>
+                    <td class="right"><strong><?= $tl($p['price']) ?></strong></td>
+                    <td class="right"><?= number_format($p['ratio'], 1, ',', '.') ?> katı</td></tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+        <button class="btn" data-confirm="Seçilen ürünler yayından kaldırılsın mı?">Seçilenleri yayından kaldır</button>
+    </form>
+    <?php endif; ?>
+</section>
+<?php endif; ?>

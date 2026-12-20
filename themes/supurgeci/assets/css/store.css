@@ -577,3 +577,20 @@ body{overflow-x:clip}
 .card-media .img2{inset:0;width:100%;height:100%;padding:calc(14px + 7%);box-sizing:border-box}
 .g-main img{max-width:88%;max-height:88%}
 @media (max-width:768px){.card-media .img2{padding:calc(10px + 7%)}}
+/* ana sayfa: Robot Süpürgeler ve Dikey Süpürgeler büyük kartları */
+.cat-big{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.cat-big-tile{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,42%);align-items:center;gap:16px;min-height:230px;padding:26px 24px 26px 28px;border-radius:calc(var(--r) + 4px);border:1px solid var(--line);background:linear-gradient(135deg,#f2f8ff 0%,#fff 62%);box-shadow:var(--shadow);overflow:hidden;transition:.2s}
+.cat-big-tile:nth-child(2){background:linear-gradient(135deg,#eefaf6 0%,#fff 62%)}
+.cat-big-tile:hover{box-shadow:var(--shadow-h);border-color:var(--sky-2);transform:translateY(-2px)}
+.cat-big-tile h3{font-size:24px;line-height:1.2;margin:0 0 6px}
+.cat-big-tile p{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.45}
+.cat-big-tile .cb-count{display:block;font-size:13px;font-weight:600;color:var(--action);margin-bottom:14px}
+.cat-big-tile .cb-go{display:inline-flex;pointer-events:none}
+.cat-big-tile img{width:100%;max-height:210px;object-fit:contain;justify-self:center}
+.cat-big-tile .noimg{width:100%;height:180px;border-radius:16px;background:var(--sky)}
+@media (max-width:768px){
+  .cat-big{grid-template-columns:1fr;gap:12px}
+  .cat-big-tile{min-height:0;padding:18px;grid-template-columns:minmax(0,1fr) 38%}
+  .cat-big-tile h3{font-size:19px}.cat-big-tile p{font-size:13px}
+  .cat-big-tile img{max-height:150px}
+}

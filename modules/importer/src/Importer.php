@@ -956,12 +956,17 @@ final class Importer
                 }
             }
         }
-        // ardışık tekrarları ayıkla ("Süpürge > Süpürge")
+        // tekrarları ayıkla: "Süpürge > Süpürge" ya da hem "Kategori" (tam yol) hem "Kategori 1-3" seçildiğinde
+        // yolun ikinci kez eklenmesi ("A > B > C > A > B")
         $out = [];
+        $seen = [];
         foreach ($parts as $p) {
-            if (!$out || tr_lower(end($out)) !== tr_lower($p)) {
-                $out[] = $p;
+            $k = slugify(tr_lower($p), '');
+            if (isset($seen[$k])) {
+                continue;
             }
+            $seen[$k] = true;
+            $out[] = $p;
         }
         return array_slice($out, 0, 5);
     }
