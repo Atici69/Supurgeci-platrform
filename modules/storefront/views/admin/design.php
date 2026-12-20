@@ -28,8 +28,8 @@
     <div class="card-head"><h2>Slider ve bannerlar</h2><a class="btn btn-primary" href="<?= e(url('/yonetim/vitrin/slider/yeni')) ?>">Yeni slider / banner</a></div>
     <form method="post" action="<?= e(url('/yonetim/vitrin/slider/hazir-set')) ?>" class="slider-set">
         <?= csrf_field() ?>
-        <p class="small">Süpürgeci'nin hazır 8 kampanya görselini tek seferde ana slidera ekleyebilirsiniz. Telefon sürümleri kendiliğinden hazırlanır, bağlantılar ürünü olan sayfalara ayarlanır. Daha önce eklenenler tekrar eklenmez.</p>
-        <button class="btn" type="submit">Hazır slider setini ekle</button>
+        <p class="small">Süpürgeci'nin hazır 8 kampanya görselini tek seferde yerleştirebilirsiniz: 4'ü ana slidera, 2'si slider yanına, 2'si kampanya bandına. Telefon sürümleri kendiliğinden hazırlanır, bağlantılar ürünü olan sayfalara ayarlanır. Daha önce eklenenler çoğalmaz, yalnızca yerleri düzeltilir.</p>
+        <button class="btn" type="submit">Hazır slider setini ekle / yerleştir</button>
     </form>
     <p class="muted small">Yalnızca gerçek ürün ve kampanya fotoğrafları kullanın. Önerilen ölçüler: <?= e(implode(' · ', $positions)) ?>.</p>
     <div class="slider-admin-grid">

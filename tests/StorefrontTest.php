@@ -72,15 +72,24 @@ final class StorefrontTest extends TestCase
         $r = $this->request('POST', '/yonetim/vitrin/slider/hazir-set');
         $this->assertSame(302, $r->status, mb_substr(strip_tags($r->body), 0, 300));
         $db = $app->db();
-        $this->assertSame(8, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE position = 'hero' AND active = 1"));
-        $this->assertSame(8, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE mobile_media_id > 0"), 'telefon sürümleri hazır');
+        $this->assertSame(4, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE position = 'hero' AND active = 1"));
+        $this->assertSame(2, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE position = 'side'"));
+        $this->assertSame(2, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE position = 'campaign'"));
+        $this->assertSame(4, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE mobile_media_id > 0"), 'ana slider için telefon sürümleri hazır');
         $this->assertSame(0, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE link = '' OR show_text = 1"));
         $this->assertSame('/kampanyalar', $db->value("SELECT link FROM sliders WHERE title = 'Yılın en büyük süpürge kampanyası'"));
+        // önceki sürüm hepsini ana slidera koymuştu: aynı düğme yerlerini düzeltir, çoğaltmaz
+        $db->query("UPDATE sliders SET position = 'hero' WHERE id > 0");
+        $db->update('sliders', ['link' => '/ozel'], ['title' => 'Yedek parçalar']);
         $this->request('POST', '/yonetim/vitrin/slider/hazir-set');
         $this->assertSame(8, (int) $db->value('SELECT COUNT(*) FROM sliders'), 'ikinci basışta tekrar eklenmez');
+        $this->assertSame(2, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE position = 'side'"));
+        $this->assertSame('/ozel', $db->value("SELECT link FROM sliders WHERE title = 'Yedek parçalar'"), 'elle değiştirilen bağlantı korunur');
         $home = $this->request('GET', '/');
         $this->assertContains('has-mobile', $home->body);
-        $this->assertContains('alt="Akıllı robot süpürgeler"', $home->body);
+        $this->assertContains('alt="Evinizdeki yeni güç"', $home->body);
+        $this->assertContains('side-banners', $home->body);
+        $this->assertContains('banner-row', $home->body);
     }
 
     public function testCategoryListingFiltersAndSort(): void

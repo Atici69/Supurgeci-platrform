@@ -207,10 +207,14 @@ final class DesignController extends AdminController
     {
         $res = (new SliderSet($this->app))->install((int) $this->app->auth()->id());
         Activity::log('storefront.slider.set', 'slider', 0, $res);
-        $msg = $res['added'] ? $res['added'] . ' kampanya görseli ana slidera eklendi; telefon sürümleri de hazırlandı.' : 'Hazır görsellerin hepsi zaten ekli.';
-        if ($res['skipped'] && $res['added']) {
-            $msg .= ' ' . $res['skipped'] . ' görsel zaten ekli olduğu için atlandı.';
+        $parts = [];
+        if ($res['added']) {
+            $parts[] = $res['added'] . ' kampanya görseli eklendi';
         }
+        if ($res['moved']) {
+            $parts[] = $res['moved'] . ' görselin yeri düzeltildi';
+        }
+        $msg = $parts ? implode(', ', $parts) . ': ana slider 4, slider yanı 2, kampanya bandı 2 görsel.' : 'Hazır set zaten yerinde.';
         if ($res['errors']) {
             $msg .= ' Eklenemeyenler: ' . implode('; ', $res['errors']);
         }
