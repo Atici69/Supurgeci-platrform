@@ -202,4 +202,27 @@ final class ProductCheckTest extends TestCase
         $this->assertSame(['Dyson Süpürge Yedek Parçaları', 'Dyson DC Serisi', 'Dyson DC28c'],
             $imp->categoryPath(['Dyson Süpürge Yedek Parçaları > Dyson DC Serisi > Dyson DC28c', 'Dyson Süpürge Yedek Parçaları', 'Dyson DC Serisi', 'Dyson DC28c']));
     }
+
+    public function testBulkMoveDropsOldCategoryLinkAndMigrationCleansStaleLinks(): void
+    {
+        $this->app = $this->installedApp(['system', 'media', 'catalog', 'shop', 'storefront']);
+        $app = $this->app;
+        $db = $app->db();
+        $old = $this->cat($app, 'Ev Aletleri & Yaşam');
+        $new = $this->cat($app, 'Kablosuz Dikey Süpürge');
+        $catalog = $app->container->get('catalog');
+        $p1 = $catalog->save(['name' => 'Süpürgeci SINBO SVC-8620 Şarjlı Dikey Süpürge', 'price' => 1000, 'category_id' => $old, 'category_ids' => [$old], 'active' => 1, 'stock' => 5]);
+        $this->loginAsAdmin();
+        $r = $this->request('POST', '/yonetim/urunler/toplu', ['action' => 'category', 'category_id' => $new, 'ids' => [$p1]]);
+        $this->assertSame(302, $r->status);
+        $this->assertSame($new, (int) $db->value('SELECT category_id FROM products WHERE id = ?', [$p1]));
+        $this->assertSame(0, (int) $db->value('SELECT COUNT(*) FROM product_categories WHERE product_id = ? AND category_id = ?', [$p1, $old]), 'eski bağlantı kalktı');
+
+        // daha önce taşınmış, eski bağlantısı kalmış aktarım ürünü
+        $p2 = $catalog->save(['name' => 'Süpürgeci MIELE Triflex HX3 Şarjlı Dikey Süpürge', 'price' => 1000, 'category_id' => $new, 'category_ids' => [$old], 'active' => 1, 'stock' => 5]);
+        $db->query('UPDATE products SET supplier_id = 3 WHERE id = ?', [$p2]);
+        $migration = require dirname(__DIR__) . '/modules/catalog/migrations/2026_12_20_260001_drop_stale_category_links.php';
+        $migration['up'](new \Sp\Core\Database\Schema($db));
+        $this->assertSame(0, (int) $db->value('SELECT COUNT(*) FROM product_categories WHERE product_id = ?', [$p2]), 'eski aktarım bağlantısı silindi');
+    }
 }

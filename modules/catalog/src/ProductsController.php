@@ -195,6 +195,12 @@ final class ProductsController extends AdminController
                 if (!$cid || !$db->value('SELECT id FROM categories WHERE id = ?', [$cid])) {
                     return $this->redirect('/yonetim/urunler', 'Kategori seçin.', 'error');
                 }
+                // eski ana kategorinin ek bağlantısı da kalkmalı; yoksa ürün eski kategoride de görünmeye devam eder
+                foreach ($db->all("SELECT id, category_id FROM products WHERE id IN ($in)") as $row) {
+                    if ((int) $row['category_id'] !== $cid) {
+                        $db->query('DELETE FROM product_categories WHERE product_id = ? AND category_id = ?', [(int) $row['id'], (int) $row['category_id']]);
+                    }
+                }
                 $db->query("UPDATE products SET category_id = ?, updated_at = ? WHERE id IN ($in)", [$cid, $db->now()]);
                 $msg = "$n ürün kategoriye taşındı.";
                 break;
