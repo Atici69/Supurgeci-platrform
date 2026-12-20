@@ -216,26 +216,4 @@ class StoreController extends Controller
         }
         return $this->app->db()->all('SELECT id, name FROM brands WHERE id IN (' . implode(',', $ids) . ') ORDER BY name');
     }
-    /** Süpürgeci adını elle girilmiş başlıklarda da korur. */
-    public static function brandTitle(string $value): string
-    {
-        $value = self::clean($value);
-        if (self::contains($value, 'Süpürgeci')) {
-            return self::limit($value, 65);
-        }
-        $suffix = ' | Süpürgeci';
-        return self::limit($value, 65 - mb_strlen($suffix, 'UTF-8')) . $suffix;
-    }
-
-    /** Meta açıklamasında marka adını doğal biçimde bulundurur. */
-    public static function brandDescription(string $value): string
-    {
-        $value = self::clean(strip_tags($value));
-        if (self::contains($value, 'Süpürgeci')) {
-            return self::limit($value, 160);
-        }
-        $suffix = ' Süpürgeci’de keşfedin.';
-        return self::limit($value, 160 - mb_strlen($suffix, 'UTF-8')) . $suffix;
-    }
-
 }
