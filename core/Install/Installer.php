@@ -112,6 +112,7 @@ final class Installer
             ['OpenSSL eklentisi', extension_loaded('openssl'), 'Gizli ayarların şifrelenmesi için'],
             ['XMLReader eklentisi', extension_loaded('xmlreader'), 'Büyük XML dosyalarını akışla okumak için'],
             ['Zip eklentisi', extension_loaded('zip'), 'Excel (xlsx) içe aktarma ve yedekler için'],
+            ['Zlib sıkıştırma desteği', extension_loaded('zlib'), 'Otomatik SQL yedeklerinin sıkıştırılması için'],
             ['config/ yazılabilir', is_writable($root . '/config'), ''],
             ['storage/ yazılabilir', is_writable($root . '/storage'), ''],
         ];
