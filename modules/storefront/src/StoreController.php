@@ -121,8 +121,9 @@ class StoreController extends Controller
             fn($x) => (int) $x['id'] !== (int) $p['id'])) : [];
         return $this->view('product', [
             'p' => $p,
-            'title' => $p['seo_title'] ?: $p['name'],
-            'description' => $p['seo_description'] ?: ($p['short_description'] ?: mb_substr(strip_tags((string) $p['description']), 0, 160)),
+            // Manual SEO fields take priority; otherwise generate consistent metadata from real product fields.
+            'title' => trim((string) ($p['seo_title'] ?? '')) !== '' ? $p['seo_title'] : ProductSeo::title($p),
+            'description' => trim((string) ($p['seo_description'] ?? '')) !== '' ? $p['seo_description'] : ProductSeo::description($p),
             'canonical' => Catalog::productUrl($p),
             'breadcrumbs' => array_merge(array_map(fn($x) => ['label' => $x['name'], 'url' => Catalog::categoryUrl($x)], $path), [['label' => $p['name'], 'url' => Catalog::productUrl($p)]]),
             'related' => array_slice($related, 0, 8),
