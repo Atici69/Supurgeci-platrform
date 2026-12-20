@@ -46,6 +46,23 @@ final class ProductsController extends AdminController
         return $this->page('catalog::admin/missing', 'Görseli eksik ürünler', $result);
     }
 
+    /** Görseli eksik ürünlere "ürün no;adres" satırlarıyla adresten fotoğraf ekler. */
+    public function fetchImages(Request $r): Response
+    {
+        $lines = ImageFetcher::parse((string) $r->input('lines', ''));
+        if (!$lines) {
+            return $this->redirect('/yonetim/urunler/eksik-gorsel', 'Satır bulunamadı. Her satıra "ürün no;https://… adres" yazın.', 'error');
+        }
+        @set_time_limit(300);
+        $res = (new ImageFetcher($this->app))->apply($lines, (int) ($this->app->auth()->id() ?? 0));
+        Activity::log('catalog.fetch_images', 'product', 0, ['products' => $res['products'], 'images' => $res['images']]);
+        $msg = $res['products'] . ' ürüne ' . $res['images'] . ' fotoğraf eklendi.';
+        if ($res['failed']) {
+            $msg .= ' Eklenemeyenler: ' . implode('; ', array_slice($res['failed'], 0, 8)) . (count($res['failed']) > 8 ? '…' : '');
+        }
+        return $this->redirect('/yonetim/urunler/eksik-gorsel', $msg, $res['products'] ? 'success' : 'error');
+    }
+
     public function create(Request $r): Response
     {
         return $this->form(null);

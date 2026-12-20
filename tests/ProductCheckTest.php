@@ -258,4 +258,26 @@ final class ProductCheckTest extends TestCase
         $this->assertSame(50000.0, (float) $row['price']);
         $this->assertSame(0, (int) $row['price_locked']);
     }
+
+    public function testImageFetcherParsesLinesAndFindsGalleryImages(): void
+    {
+        $this->assertSame([12 => ['https://a.com/x'], 13 => ['https://b.com/y.jpg']],
+            \Sp\Modules\Catalog\ImageFetcher::parse("12;https://a.com/x\nbozuk\n13 https://b.com/y.jpg\n14;http://guvensiz.com/z"));
+        $this->assertSame('https://static.ticimax.cloud/36579/uploads/urunresimleri/buyuk/a.jpg',
+            \Sp\Modules\Catalog\ImageFetcher::original('https://static.ticimax.cloud/cdn-cgi/image/width=176,quality=85,format=webp/36579/uploads/urunresimleri/buyuk/a.jpg'));
+        $html = '<meta property="og:image" content="https://static.ticimax.cloud/cdn-cgi/image/width=-,quality=99/36579/uploads/urunresimleri/buyuk/a.jpg">'
+            . '<img src="https://static.ticimax.cloud/cdn-cgi/image/width=176,quality=85,format=webp/36579/uploads/urunresimleri/buyuk/b.jpg">'
+            . '<img src="https://static.ticimax.cloud/36579/uploads/editoruploads/logo.jpg">';
+        $this->assertSame(['https://static.ticimax.cloud/36579/uploads/urunresimleri/buyuk/a.jpg', 'https://static.ticimax.cloud/36579/uploads/urunresimleri/buyuk/b.jpg'],
+            \Sp\Modules\Catalog\ImageFetcher::imagesFromHtml($html, 'https://www.roborge.com/x'));
+        $this->assertTrue(\Sp\Modules\Catalog\ImageFetcher::isImage('https://x.com/a/b.JPG'));
+        $this->assertFalse(\Sp\Modules\Catalog\ImageFetcher::isImage('https://x.com/urun-sayfasi'));
+
+        $app = $this->installedApp(['system', 'media', 'catalog', 'shop', 'storefront', 'importer']);
+        $this->loginAsAdmin();
+        $page = $this->request('GET', '/yonetim/urunler/eksik-gorsel');
+        $this->assertSame(200, $page->status);
+        $r = $this->request('POST', '/yonetim/urunler/eksik-gorsel', ['lines' => 'boş']);
+        $this->assertSame(302, $r->status);
+    }
 }

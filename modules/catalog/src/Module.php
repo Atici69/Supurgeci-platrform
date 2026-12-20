@@ -51,6 +51,7 @@ final class Module extends BaseModule
             $r->group('/urunler', ['perm:catalog.view'], function (Router $r) {
                 $r->get('/', [ProductsController::class, 'index'])->name('admin.products');
                 $r->get('/eksik-gorsel', [ProductsController::class, 'missingImages'])->name('admin.products.missing');
+                $r->post('/eksik-gorsel', [ProductsController::class, 'fetchImages']);
                 $r->get('/yeni', [ProductsController::class, 'create'])->middleware('perm:catalog.manage');
                 $r->post('/yeni', [ProductsController::class, 'store'])->middleware('perm:catalog.manage');
                 $r->get('/{id:int}', [ProductsController::class, 'edit']);
