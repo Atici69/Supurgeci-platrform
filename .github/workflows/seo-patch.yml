@@ -1,0 +1,171 @@
+name: Validate and package Süpürgeci SEO patch
+
+on:
+  push:
+    branches:
+      - feature/automatic-seo-system
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - "core/Install/Installer.php"
+      - "core/Support/Backup.php"
+      - "modules/storefront/src/ProductSeo.php"
+      - "modules/storefront/src/StoreController.php"
+      - "themes/supurgeci/layout.php"
+      - "tests/ProductSeoTest.php"
+      - "tests/BackupTest.php"
+      - "docs/automatic-product-seo.md"
+      - ".github/workflows/seo-patch.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, gd, mbstring, pdo_sqlite, xmlreader, zip, zlib
+          coverage: none
+
+      - name: PHP syntax checks
+        run: |
+          php -l core/Install/Installer.php
+          php -l core/Support/Backup.php
+          php -l modules/storefront/src/ProductSeo.php
+          php -l modules/storefront/src/StoreController.php
+          php -l themes/supurgeci/layout.php
+          php -l tests/ProductSeoTest.php
+          php -l tests/BackupTest.php
+
+      - name: Product SEO regression tests
+        run: php tests/run.php ProductSeo
+
+      - name: Full automated test suite
+        run: php tests/run.php
+
+      - name: Build targeted cPanel patch ZIP
+        run: |
+          set -euo pipefail
+          rm -rf release-patch
+          mkdir -p release-patch/core/Install
+          mkdir -p release-patch/core/Support
+          mkdir -p release-patch/modules/storefront/src
+          mkdir -p release-patch/themes/supurgeci
+          mkdir -p release-patch/docs
+          cp core/Install/Installer.php release-patch/core/Install/
+          cp core/Support/Backup.php release-patch/core/Support/
+          cp modules/storefront/src/ProductSeo.php release-patch/modules/storefront/src/
+          cp modules/storefront/src/StoreController.php release-patch/modules/storefront/src/
+          cp themes/supurgeci/layout.php release-patch/themes/supurgeci/
+          cp docs/automatic-product-seo.md release-patch/docs/
+          cat > release-patch/INSTALL.txt <<'EOF'
+          SÜPÜRGECİ — OTOMATİK ÜRÜN SEO / VERİTABANI YEDEĞİ YAMA PAKETİ
+
+          Bu bir TAM SİTE ARŞİVİ değildir. Yalnızca aşağıdaki mevcut dosyaların
+          hedefli güncellemesidir. ZIP'i public_html üzerine topluca çıkartmayın.
+
+          PAKETİN DAYANDIĞI KAYNAK:
+          Repo: Atici69/Supurgeci-platrform
+          Dal: develop
+          Taban commit: ce517d0d7a6e91ceac1ed68ab593207da2c3394f
+
+          YÜKLEMEDEN ÖNCE:
+          1. cPanel'den public_html dosyalarının tam yedeğini alın.
+          2. Veritabanını SQL olarak ayrıca dışa aktarın.
+          3. Canlı dosya sürümünün yukarıdaki develop tabanıyla aynı olduğundan emin olun.
+             Farklıysa bu yama doğrudan uygulanmamalıdır.
+
+          YÜKLEME:
+          ZIP içindeki core/, modules/ ve themes/ klasörlerini açıp dosyaları
+          aynı göreli yollarına tek tek yükleyin. Var olan dosyaların üzerine
+          yalnızca yedek aldıktan ve sürüm eşleşmesini doğruladıktan sonra yazın.
+
+          VERİTABANI:
+          Bu yama yeni bir tablo veya migration eklemez. Yönetim panelindeki
+          veritabanı güncelleme işlemi migration'lardan önce storage/backups/
+          klasörüne sıkıştırılmış SQL yedeği alır. Yedek alınamazsa migration
+          işlemi başlamaz. PHP zlib ve yazılabilir storage/backups/ gerekir.
+
+          ÖNEMLİ:
+          SQL yedeği görselleri/yüklenen dosyaları kapsamaz; cPanel dosya yedeği
+          ayrıca gereklidir. Önce staging ortamında doğrulayın.
+          EOF
+          cd release-patch
+          zip -qr ../supurgeci-automatic-seo-patch.zip .
+          cd ..
+          sha256sum supurgeci-automatic-seo-patch.zip
+
+      - name: Upload patch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supurgeci-automatic-seo-patch
+          path: supurgeci-automatic-seo-patch.zip
+          if-no-files-found: error
+          retention-days: 14
+
+
+      - name: Build complete cPanel public_html ZIP
+        run: |
+          set -euo pipefail
+          rm -rf release-site
+          mkdir -p release-site
+          git archive HEAD | tar -x -C release-site
+          rm -rf release-site/.github release-site/tests
+          cat > release-site/DEPLOY.txt <<'EOF'
+          SÜPÜRGECİ — TAM SİTE DOSYA PAKETİ (cPanel / public_html)
+
+          Bu ZIP'in içeriği doğrudan public_html klasörünün köküne açılacak şekilde
+          hazırlanmıştır. ZIP içinde üst seviye proje klasörü bulunmaz.
+
+          ÖNEMLİ YEDEK:
+          1. Yüklemeden önce cPanel'den public_html dosyalarının tam yedeğini alın.
+          2. Veritabanını ayrıca SQL olarak dışa aktarın.
+          3. Geri dönüş için iki yedeği de saklayın.
+
+          KORUNAN CANLI VERİLER:
+          - config/config.php bu pakete dahil değildir; mevcut dosyanızı koruyun.
+          - storage/uploads içeriği bu pakete dahil değildir; mevcut yüklemeler korunur.
+          - storage/logs, storage/cache, storage/tmp, storage/backups ve storage/private
+            gibi çalışma verileri paket tarafından silinmez.
+          - Paket mevcut olmayan dosyaları silmez; yalnızca arşivdeki dosyaları yazar.
+
+          YÜKLEME:
+          1. Yedeği aldıktan sonra ZIP'i public_html içine yükleyin.
+          2. cPanel Dosya Yöneticisi'nde ZIP'i public_html konumunda açın.
+          3. Dosya yöneticisi aynı adlı mevcut kod dosyalarının üzerine yazmayı sorarsa,
+             yalnızca tam yedek alındıktan sonra onaylayın.
+          4. config/config.php dosyasını silmeyin veya örnek yapılandırmayla değiştirmeyin.
+          5. İlk kontrolü siteyi ziyaret ederek yapın; yönetim panelinden veritabanı
+             güncellemesini ayrıca onaylamadan çalıştırmayın.
+
+          SÜRÜM:
+          Repo: Atici69/Supurgeci-platrform
+          Dal: feature/automatic-seo-system
+          Bu paket, bu dalın Actions derleme commit'inden üretilmiştir.
+
+          NOT:
+          Bu paket dosya kodunu taşır; canlı veritabanını, config/config.php dosyasını
+          ve kullanıcı yüklemelerini taşımaz. Veritabanı şeması işlemleri için ayrıca
+          uygulamanın yönetim panelindeki güncelleme yönergesini izleyin.
+          EOF
+          cd release-site
+          zip -qr ../supurgeci-full-public_html.zip .
+          cd ..
+          unzip -t supurgeci-full-public_html.zip
+          sha256sum supurgeci-full-public_html.zip
+
+      - name: Upload complete cPanel site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supurgeci-full-public_html
+          path: supurgeci-full-public_html.zip
+          if-no-files-found: error
+          retention-days: 14

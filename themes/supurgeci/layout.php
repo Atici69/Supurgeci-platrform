@@ -8,6 +8,16 @@ require_once __DIR__ . '/icons.php';
 $siteName = setting('site.name', 'Süpürgeci');
 $pageTitle = isset($title) && $title !== '' ? ($title === $siteName || str_contains($title, $siteName) ? $title : $title . ' | ' . $siteName) : $siteName;
 $desc = $description ?? setting('seo.description');
+if ($desc) {
+    $desc = html_entity_decode(strip_tags((string) $desc), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $visibleDescription = mb_substr($desc, 0, 300, 'UTF-8');
+    if (mb_stripos($visibleDescription, (string) $siteName, 0, 'UTF-8') === false) {
+        $brandSuffix = ' ' . $siteName . ' üzerinde keşfedin.';
+        $desc = rtrim(mb_substr($visibleDescription, 0, max(0, 300 - mb_strlen($brandSuffix, 'UTF-8')), 'UTF-8')) . $brandSuffix;
+    } else {
+        $desc = $visibleDescription;
+    }
+}
 $menu = $store->menu();
 $wa = $store->whatsappLink('Merhaba, Süpürgeci sitesinden yazıyorum.');
 $flash = app()->session()->takeFlash();
