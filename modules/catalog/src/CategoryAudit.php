@@ -66,41 +66,43 @@ final class CategoryAudit
         if (preg_match('/deterjan|temizlik sıvısı|temizleme sıvısı|solüsyon/u', $n)) {
             return 'deterjan';
         }
-        if (preg_match(self::words('batarya|bataryası|bataryasi|pil|pili'), $n)) {
-            return 'batarya';
+        // Türkçede ürünün ne olduğu adın sonunda söylenir: "… Robot Süpürge Ana Fırça" fırçadır,
+        // "… Ekstra Batarya IP3257 Şarjlı Dikey Süpürge" süpürgedir. En son geçen tür kazanır.
+        $patterns = [
+            'batarya' => self::words('batarya|bataryası|bataryasi|pil|pili'),
+            'part' => self::words('parça|parçası|parçaları|parca|' . self::PART_NOUNS),
+            'cam' => '/cam silme/u',
+            'robot' => '/robot\s+süpürge|robot\s+supurge|robot vacuum/u',
+            'dikey' => '/(dikey|dik)\s+(moplu\s+)?süpürge|stick vacuum|(şarjlı|kablosuz|kablolu|akülü)\s+süpürge|şarj edilebilir süpürge/u',
+            'islak' => '/ıslak\s*(ve|&)?\s*kuru|islak\s*(ve|&)?\s*kuru|zemin yıkama|silme makinesi|süpürme makinesi|moplu süpürge/u',
+            'el' => '/el\s+süpürge/u',
+            'hava' => '/hava temizleyici/u',
+            'airfryer' => '/airfryer|air fryer|fritöz/u',
+        ];
+        $best = 'other';
+        $bestPos = -1;
+        foreach ($patterns as $type => $re) {
+            if (preg_match_all($re, $n, $m, PREG_OFFSET_CAPTURE)) {
+                $last = end($m[0]);
+                $pos = $last[1] + strlen($last[0]);   // eşleşmenin bittiği yer
+                if ($pos > $bestPos) {
+                    [$best, $bestPos] = [$type, $pos];
+                }
+            }
         }
-        if (preg_match(self::words('uyumlu|yedek|muadil|parça|parçası|parca|için|icin'), $n)) {
-            return 'part';
+        // "Uyumlu", "muadil", "yedek" ürünün adı değil niteliğidir: cihaz adından sonra geçiyorsa ürün o cihazın parçasıdır
+        // ("Roborock S7 Robot Süpürge Uyumlu 4'lü Set"), hiç tür yoksa yine parçadır
+        if (preg_match_all(self::words('uyumlu|muadil|yedek'), $n, $mm, PREG_OFFSET_CAPTURE)) {
+            $modPos = end($mm[0])[1];
+            if ($best === 'other' || (isset(self::DEVICE_TARGETS[$best]) && $modPos > $bestPos - 1)) {
+                return 'part';
+            }
         }
-        // aksesuar/parça adları cihaz adından önce bakılır: "… Robot Süpürge Ana Fırça", "… Kapı Eşik Rampası"
-        if (preg_match(self::words(self::PART_NOUNS), $n)) {
-            return 'part';
-        }
-        if (str_contains($n, 'cam silme')) {
-            return 'cam';
-        }
-        if (preg_match('/robot\s+süpürge|robot\s+supurge|robot vacuum/u', $n)) {
-            return 'robot';
-        }
-        if (preg_match('/(dikey|dik)\s+süpürge|stick vacuum/u', $n)) {
-            return 'dikey';   // "Islak Kuru Şarjlı Dikey Süpürge" de dikey süpürgedir
-        }
-        if (preg_match('/ıslak\s*(ve\s*)?kuru|islak\s*(ve\s*)?kuru/u', $n)) {
-            return 'islak';
-        }
-        if (preg_match('/el\s+süpürge/u', $n)) {
-            return 'el';
-        }
-        if (preg_match('/(şarjlı|kablosuz|kablolu)\s+süpürge/u', $n)) {
+        // "Islak Kuru Şarjlı Dikey Süpürge" dikey süpürgedir
+        if ($best === 'islak' && preg_match($patterns['dikey'], $n)) {
             return 'dikey';
         }
-        if (str_contains($n, 'hava temizleyici')) {
-            return 'hava';
-        }
-        if (preg_match('/airfryer|air fryer|fritöz/u', $n)) {
-            return 'airfryer';
-        }
-        return 'other';
+        return $best;
     }
 
     private function load(): void

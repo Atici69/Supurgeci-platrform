@@ -40,6 +40,19 @@ final class ProductCheckTest extends TestCase
             $this->assertSame('part', CategoryAudit::type($n), $n);
         }
         $this->assertSame('robot', CategoryAudit::type('XIAOMI Robot Vacuum X20+ Robot Süpürge ve Paspas Lazer Sensörlü'));
+        // canlıda Ev Aletleri'nde kalan cihazlar: adında aksesuar geçse de sonda cihaz adı var
+        foreach (['Süpürgeci PHILIPS 7000 Serisi Aqua 25.2 V Kablosuz PowerCyclone 12 TriActive Başlık XC7053/01 Şarjlı Dikey Süpürge Siyah',
+            'Süpürgeci SHARK PowerDetect Clean&Empty Auto-Empty Sistemli PetBaşlıklı Ekstra Batarya IP3257EUT Şarjlı Dikey Süpürge Gri',
+            'Süpürgeci FAKIR Vion Flex Şarj İstasyonu ve Şarjlı Dikey Süpürge Bej',
+            'Süpürgeci PİRANTECH ES-330 Pro Katlanabilir Boru Hepa Filtre Şarjlı Dikey Süpürge Beyaz',
+            'Süpürgeci ARNICA SUPURGEC E-MAX ROSE SARJLI DIK SUPURGE Şarj Edilebilir Süpürge Rose/Siyah',
+            'Süpürgeci MIELE Triflex HX3 Kedi ve Köpek Tüyleri İçin Şarjlı Dikey Süpürge'] as $n) {
+            $this->assertSame('dikey', CategoryAudit::type($n), $n);
+        }
+        $this->assertSame('islak', CategoryAudit::type('Süpürgeci BOSCH BHF61BM Serie 6, OneFlow, Zemin Yıkama Makinesi'));
+        $this->assertSame('islak', CategoryAudit::type('Süpürgeci SHARK HydroVac Pro Islak&Kuru Şarjlı Silme ve Süpürme Makinesi Koyu Gri'));
+        $this->assertSame('dikey', CategoryAudit::type('Süpürgeci ELECTROLUX EP71B14WET Şarjlı Dikey Moplu Süpürge'));
+        $this->assertSame('cam', CategoryAudit::type('Süpürgeci ECOVACS Winbot Mini Cam Silme Robotu'));
         $this->assertSame('dikey', CategoryAudit::type('DYSON V15 Detect Absolute Kablosuz Dikey Süpürge HEPA Filtreli'));
     }
 
