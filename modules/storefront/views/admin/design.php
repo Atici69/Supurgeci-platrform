@@ -26,6 +26,11 @@
 
 <section class="card">
     <div class="card-head"><h2>Slider ve bannerlar</h2><a class="btn btn-primary" href="<?= e(url('/yonetim/vitrin/slider/yeni')) ?>">Yeni slider / banner</a></div>
+    <form method="post" action="<?= e(url('/yonetim/vitrin/slider/hazir-set')) ?>" class="slider-set">
+        <?= csrf_field() ?>
+        <p class="small">Süpürgeci'nin hazır 8 kampanya görselini tek seferde ana slidera ekleyebilirsiniz. Telefon sürümleri kendiliğinden hazırlanır, bağlantılar ürünü olan sayfalara ayarlanır. Daha önce eklenenler tekrar eklenmez.</p>
+        <button class="btn" type="submit">Hazır slider setini ekle</button>
+    </form>
     <p class="muted small">Yalnızca gerçek ürün ve kampanya fotoğrafları kullanın. Önerilen ölçüler: <?= e(implode(' · ', $positions)) ?>.</p>
     <div class="slider-admin-grid">
     <?php foreach ($sliders as $s): ?>

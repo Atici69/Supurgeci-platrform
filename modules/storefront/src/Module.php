@@ -59,6 +59,7 @@ final class Module extends BaseModule
             $r->get('/slider/yeni', [DesignController::class, 'sliderForm']);
             $r->get('/slider/{id:int}', [DesignController::class, 'sliderForm']);
             $r->post('/slider/kaydet', [DesignController::class, 'saveSlider']);
+            $r->post('/slider/hazir-set', [DesignController::class, 'installSliderSet']);
             $r->post('/slider/{id:int}/sil', [DesignController::class, 'deleteSlider']);
         });
         $r->group('/yonetim/sayfalar', ['auth', 'perm:storefront.pages'], function (Router $r) {

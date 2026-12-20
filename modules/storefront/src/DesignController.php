@@ -202,6 +202,21 @@ final class DesignController extends AdminController
         return $this->redirect('/yonetim/vitrin', 'Slider kaydedildi.');
     }
 
+    /** Süpürgeci'nin hazır kampanya görsellerini ana slidera ekler (zaten ekli olanları atlar). */
+    public function installSliderSet(Request $r): Response
+    {
+        $res = (new SliderSet($this->app))->install((int) $this->app->auth()->id());
+        Activity::log('storefront.slider.set', 'slider', 0, $res);
+        $msg = $res['added'] ? $res['added'] . ' kampanya görseli ana slidera eklendi; telefon sürümleri de hazırlandı.' : 'Hazır görsellerin hepsi zaten ekli.';
+        if ($res['skipped'] && $res['added']) {
+            $msg .= ' ' . $res['skipped'] . ' görsel zaten ekli olduğu için atlandı.';
+        }
+        if ($res['errors']) {
+            $msg .= ' Eklenemeyenler: ' . implode('; ', $res['errors']);
+        }
+        return $this->redirect('/yonetim/vitrin', $msg);
+    }
+
     public function deleteSlider(Request $r): Response
     {
         $this->app->db()->delete('sliders', ['id' => (int) $r->param('id')]);

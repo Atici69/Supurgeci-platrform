@@ -65,6 +65,24 @@ final class StorefrontTest extends TestCase
         $this->assertContains('<span class="sr-only">Favorilerim</span>', $r->body);
     }
 
+    public function testReadySliderSetInstallsOnceWithMobileImages(): void
+    {
+        $app = $this->store();
+        $this->loginAsAdmin();
+        $r = $this->request('POST', '/yonetim/vitrin/slider/hazir-set');
+        $this->assertSame(302, $r->status, mb_substr(strip_tags($r->body), 0, 300));
+        $db = $app->db();
+        $this->assertSame(8, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE position = 'hero' AND active = 1"));
+        $this->assertSame(8, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE mobile_media_id > 0"), 'telefon sürümleri hazır');
+        $this->assertSame(0, (int) $db->value("SELECT COUNT(*) FROM sliders WHERE link = '' OR show_text = 1"));
+        $this->assertSame('/kampanyalar', $db->value("SELECT link FROM sliders WHERE title = 'Yılın en büyük süpürge kampanyası'"));
+        $this->request('POST', '/yonetim/vitrin/slider/hazir-set');
+        $this->assertSame(8, (int) $db->value('SELECT COUNT(*) FROM sliders'), 'ikinci basışta tekrar eklenmez');
+        $home = $this->request('GET', '/');
+        $this->assertContains('has-mobile', $home->body);
+        $this->assertContains('alt="Akıllı robot süpürgeler"', $home->body);
+    }
+
     public function testCategoryListingFiltersAndSort(): void
     {
         $this->store();
