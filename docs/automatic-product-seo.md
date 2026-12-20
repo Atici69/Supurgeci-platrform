@@ -7,7 +7,10 @@ Bu değişiklik, ürün detay sayfalarında SEO başlığı ve meta açıklamas�
 - `products.seo_description` doluysa aynen kullanılır.
 - Yalnızca boş alanlar için ürün adı, marka, model ve kısa açıklamadan deterministik metin üretilir.
 - Ürün, fiyat, stok, sipariş veya veritabanı kayıtları değiştirilmez.
-- Yeni veritabanı migration'ı ve üçüncü taraf API anahtarı gerekmez.
+- Yeni SEO veritabanı migration'ı veya üçüncü taraf API anahtarı gerekmez.
+- Ürün sayfası başlığı ve meta açıklaması, elle girilmiş olsa bile Süpürgeci marka adını taşır; diğer sayfalarda da ortak vitrin şablonu meta açıklamasına site adını ekler.
+- Google'ın desteklemediği `meta keywords` etiketi eklenmez; ürün arama ifadeleri gerçek başlık, açıklama, kategori ve ürün içeriğinde doğal biçimde kullanılır.
+- Yönetim panelindeki veritabanı güncelleme işlemi migration'lardan önce otomatik SQL yedeği alır; yedek alınamazsa güncelleme başlamaz.
 - Anahtar kelime doldurma / gizli metin / Google'ın desteklemediği meta-keywords etiketi eklenmez.
 
 ## Etki alanı
