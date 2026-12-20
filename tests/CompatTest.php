@@ -149,4 +149,37 @@ final class CompatTest extends TestCase
     {
         $this->assertSame(' ılık ışık s7 maxv ', Compat::normalize('ILIK IŞIK S7-MaxV'));
     }
+
+    public function testSupplierPartTreesFillBrandPartsPage(): void
+    {
+        $app = $this->compatApp();
+        $db = $app->db();
+        $cat = fn(string $name, int $parent = 0) => $db->insert('categories', ['parent_id' => $parent, 'name' => $name, 'slug' => slugify($name),
+            'description' => '', 'sort' => 0, 'active' => 1, 'in_menu' => 1, 'created_at' => $db->now(), 'updated_at' => $db->now()]);
+        $root = $cat('Robot Süpürge Yedek Parçaları');
+        $cat('Xiaomi Robot Süpürge Yedek Parçaları', $root);
+        $this->product($app, 'Süpürgeci XIAOMI S20 Robot Süpürge', 'robot-supurgeler', 'XIAOMI');
+        $this->product($app, 'Süpürgeci KARCHER RCV 3 Robot Süpürge', 'robot-supurgeler', 'KARCHER');
+        $this->product($app, 'Süpürgeci KÄRCHER RCV 5 Robot Süpürge', 'robot-supurgeler', 'KÄRCHER');
+        $this->product($app, 'Süpürgeci KÄRCHER RCV 2 Robot Süpürge', 'robot-supurgeler', 'KÄRCHER');
+        // tedarikçi dosyasında marka sütunu mağaza adıyla dolu: marka adından ya da kategoriden bulunmalı
+        $a = $this->product($app, "Süpürgeci Xiaomi X20 Plus Robot Süpürge Uyumlu 6'lı Yedek Parça Seti", 'robot-supurge-yedek-parcalari', 'Süpürgeci');
+        $b = $this->product($app, 'Süpürgeci Mop Pro Uyumlu Yan Fırça', 'xiaomi-robot-supurge-yedek-parcalari', 'Süpürgeci');
+        $c = $this->product($app, 'Süpürgeci Karcher RCV 3 Uyumlu Filtre', 'robot-supurge-yedek-parcalari', 'Süpürgeci');
+        $compat = $app->container->get('compat');
+        $brands = array_column($compat->brands(), 'parts_count', 'name');
+        $this->assertSame(2, $brands['XIAOMI'] ?? null, json_encode($brands));
+        $this->assertSame(1, $brands['KÄRCHER'] ?? null, 'aynı adlı iki markadan ürünü çok olan seçilir ' . json_encode($brands));
+        $this->assertFalse(isset($brands['Süpürgeci']), 'mağazanın kendi adı marka kartı olmaz');
+        $xiaomi = (int) $db->value("SELECT id FROM brands WHERE slug = 'xiaomi'");
+        $ids = $compat->productIdsForBrand($xiaomi);
+        sort($ids);
+        $this->assertSame([$a, $b], $ids);
+        $page = $this->request('GET', '/yedek-parca');
+        $this->assertSame(200, $page->status);
+        $this->assertContains('XIAOMI', $page->body);
+        $this->assertContains('Uyumlu Yan Fırça', $this->request('GET', '/yedek-parca/xiaomi')->body);
+        $this->assertNotContains('/marka/supurgeci"', $this->request('GET', '/markalar')->body);
+        $this->assertNotSame(0, $c);
+    }
 }

@@ -255,6 +255,28 @@ final class StorefrontTest extends TestCase
         $this->assertSame([], \Sp\Modules\Media\MediaController::normalizeFiles($empty));
     }
 
+    public function testMenuOrdersDevicesFirstAndSkipsSingleBranchRoots(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'storefront']);
+        $db = $app->db();
+        $cat = fn(string $name, int $parent = 0) => $db->insert('categories', ['parent_id' => $parent, 'name' => $name, 'slug' => slugify($name),
+            'description' => '', 'sort' => 0, 'active' => 1, 'in_menu' => 1, 'created_at' => $db->now(), 'updated_at' => $db->now()]);
+        $ev = $cat('Ev Aletleri & Yaşam');
+        $cam = $cat('Cam Silme Robotu', $cat('Süpürgeler', $ev));
+        $parts = $cat('Dyson Süpürge Yedek Parçaları');
+        $catalog = $app->container->get('catalog');
+        foreach ([[$cam, 'Ecovacs Winbot Cam Silme Robotu'], [$parts, 'Dyson V8 Uyumlu Filtre'],
+                  [(int) $db->value("SELECT id FROM categories WHERE slug = 'robot-supurgeler'"), 'Roborock S8 Robot Süpürge']] as [$cid, $name]) {
+            $catalog->save(['name' => $name, 'price' => 100, 'stock' => 1, 'category_id' => $cid]);
+        }
+        $catalog->flush();
+        $names = array_column($app->container->get('storefront')->menu(), 'name');
+        $this->assertSame('Robot Süpürgeler', $names[0], json_encode($names, JSON_UNESCAPED_UNICODE));
+        $this->assertTrue(in_array('Cam Silme Robotu', $names, true));
+        $this->assertFalse(in_array('Ev Aletleri & Yaşam', $names, true), 'tek kollu boş dalın kökü yerine ürünlerin durduğu kategori');
+        $this->assertTrue(array_search('Cam Silme Robotu', $names, true) < array_search('Dyson Süpürge Yedek Parçaları', $names, true), 'cihazlar parçalardan önce');
+    }
+
     public function testMaintenanceMode(): void
     {
         $app = $this->store();

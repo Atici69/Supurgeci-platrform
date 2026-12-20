@@ -85,17 +85,75 @@ final class Storefront
         return (float) setting('store.free_shipping_limit', '0');
     }
 
-    /** Menü: aktif ve menüde gösterilen kök kategoriler + alt kategorileri. @return list<array<string, mixed>> */
+    /**
+     * Vitrinde kök kategori olarak gösterilecekler: aktif, menüde, ürünü olan kökler. Tedarikçinin açtığı
+     * "Ev Aletleri & Yaşam > Süpürgeler > Cam Silme Robotu" gibi tek kollu boş dallarda kökün yerine ürünlerin
+     * durduğu kategori gösterilir. Sıra: cihazlar, yedek parça, batarya, aksesuar, deterjan, diğerleri.
+     * @return list<array<string, mixed>>
+     */
+    public function displayRoots(bool $menuOnly = true): array
+    {
+        $all = $this->catalog()->categories();
+        $filled = $this->catalog()->filledCategoryIds();
+        $direct = $this->catalog()->directFilledIds();
+        $ok = fn(array $c) => $c['active'] && (!$menuOnly || $c['in_menu']) && isset($filled[(int) $c['id']]);
+        $out = [];
+        foreach ($all as $c) {
+            if ($c['parent_id'] || !$ok($c)) {
+                continue;
+            }
+            $guard = 0;
+            while (!isset($direct[(int) $c['id']]) && $guard++ < 10) {
+                $kids = array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($k) => $k['active'] && isset($filled[(int) $k['id']])));
+                if (count($kids) !== 1) {
+                    break;
+                }
+                $c = $kids[0];
+            }
+            $out[(int) $c['id']] = $c;
+        }
+        $out = array_values($out);
+        usort($out, fn($a, $b) => [self::rootRank($a), (int) $a['sort'], tr_lower($a['name'])] <=> [self::rootRank($b), (int) $b['sort'], tr_lower($b['name'])]);
+        return $out;
+    }
+
+    /** Kök kategorinin vitrindeki sırası: önce cihazlar, sonra parçalar. */
+    public static function rootRank(array $c): int
+    {
+        $n = tr_lower((string) $c['name']);
+        $slug = (string) $c['slug'];
+        if ($slug === 'robot-supurgeler' || preg_match('/^robot süpürgeler?$/u', $n)) {
+            return 0;
+        }
+        if ($slug === 'dikey-supurgeler' || preg_match('/^(şarjlı |kablosuz )?dikey süpürgeler?$/u', $n)) {
+            return 1;
+        }
+        if (preg_match('/yedek|parça/u', $n)) {
+            return 4;
+        }
+        if (preg_match('/batarya|pil/u', $n)) {
+            return 5;
+        }
+        if (preg_match('/aksesuar/u', $n)) {
+            return 6;
+        }
+        if (preg_match('/deterjan|temizlik/u', $n)) {
+            return 7;
+        }
+        if (preg_match('/ıslak|kuru|süpürge|cam silme|hava temizleyici|airfryer/u', $n)) {
+            return 2;
+        }
+        return 8;
+    }
+
+    /** Menü: vitrin kökleri + menüde gösterilen, ürünü olan alt kategorileri. @return list<array<string, mixed>> */
     public function menu(): array
     {
         $all = $this->catalog()->categories();
         $filled = $this->catalog()->filledCategoryIds();
         $out = [];
-        foreach ($all as $c) {
+        foreach ($this->displayRoots() as $c) {
             // boş kategoriler (ürünleri başka yere taşınmış tedarikçi dalları) menüde görünmez
-            if ($c['parent_id'] || !$c['active'] || !$c['in_menu'] || !isset($filled[(int) $c['id']])) {
-                continue;
-            }
             $c['kids'] = array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($k) => $k['active'] && $k['in_menu'] && isset($filled[(int) $k['id']])));
             $out[] = $c;
         }
@@ -247,7 +305,7 @@ final class Storefront
     public function categoryTiles(int $limit = 8): array
     {
         $out = [];
-        foreach ($this->catalog()->rootCategories() as $c) {
+        foreach ($this->displayRoots(false) as $c) {
             if (isset(self::BIG_CATEGORIES[$c['slug']])) {
                 continue;   // büyük kartlarda zaten var
             }
@@ -272,8 +330,10 @@ final class Storefront
     /** @return list<array<string, mixed>> */
     public function brands(bool $featuredOnly = false): array
     {
+        // mağazanın kendi adıyla açılmış marka (tedarikçi dosyasından gelen) marka listesinde gösterilmez
         return $this->app->db()->all('SELECT b.*, m.path AS logo, (SELECT COUNT(*) FROM products p WHERE p.brand_id = b.id AND p.active = 1) AS product_count
-            FROM brands b LEFT JOIN media m ON m.id = b.logo_id WHERE b.active = 1' . ($featuredOnly ? ' AND b.featured = 1' : '') . ' ORDER BY b.sort, b.name');
+            FROM brands b LEFT JOIN media m ON m.id = b.logo_id WHERE b.active = 1 AND b.slug != ?' . ($featuredOnly ? ' AND b.featured = 1' : '') . ' ORDER BY b.sort, b.name',
+            [slugify((string) setting('store.name', 'Süpürgeci'), 'magaza')]);
     }
 
     /** @return array<string, list<array<string, mixed>>> */

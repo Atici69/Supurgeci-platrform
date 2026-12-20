@@ -120,9 +120,10 @@ final class Catalog
      * Vitrin boş kategorileri menüde ve alt kategori listelerinde göstermez.
      * @return array<int, true>
      */
-    public function filledCategoryIds(): array
+    /** Doğrudan (alt kategorisi üzerinden değil) aktif ürünü olan kategoriler. @return array<int, true> */
+    public function directFilledIds(): array
     {
-        return $this->app->cache()->remember('catalog.filled', 600, function () {
+        return $this->app->cache()->remember('catalog.filled_direct', 600, function () {
             $direct = [];
             foreach ($this->db()->all('SELECT DISTINCT category_id AS id FROM products WHERE active = 1 AND category_id > 0') as $r) {
                 $direct[(int) $r['id']] = true;
@@ -130,6 +131,14 @@ final class Catalog
             foreach ($this->db()->all('SELECT DISTINCT pc.category_id AS id FROM product_categories pc JOIN products p ON p.id = pc.product_id WHERE p.active = 1') as $r) {
                 $direct[(int) $r['id']] = true;
             }
+            return $direct;
+        });
+    }
+
+    public function filledCategoryIds(): array
+    {
+        return $this->app->cache()->remember('catalog.filled', 600, function () {
+            $direct = $this->directFilledIds();
             $all = $this->categories();
             $out = [];
             foreach (array_keys($direct) as $id) {

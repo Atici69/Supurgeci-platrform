@@ -32,29 +32,142 @@ final class Compat
         return url('/yedek-parca/' . $b['slug'] . '/' . $m['slug']);
     }
 
-    /** Yedek parça kategorisi ve alt kategorileri. @return list<int> */
+    /**
+     * Yedek parça kategorisi ve alt kategorileri, ayrıca adı yedek parça, batarya, aksesuar, fırça, filtre,
+     * paspas ya da deterjan olan tüm kategoriler (tedarikçinin açtığı "Robot Süpürge Yedek Parçaları" gibi dallar).
+     * @return list<int>
+     */
     public function partsCategoryIds(): array
     {
+        $catalog = $this->app->container->get('catalog');
         $slug = setting('compat.parts_category', 'yedek-parca-ve-aksesuar');
         $id = (int) $this->db()->value('SELECT id FROM categories WHERE slug = ?', [$slug]);
-        return $id ? $this->app->container->get('catalog')->descendantIds($id) : [];
+        $out = [];
+        foreach ($id ? $catalog->descendantIds($id) : [] as $d) {
+            $out[$d] = true;
+        }
+        foreach ($catalog->categories() as $c) {
+            if (preg_match('/yedek|parça|parca|batarya|aksesuar|fırça|filtre|paspas|mop|deterjan|toz torba/u', tr_lower((string) $c['name']))) {
+                foreach ($catalog->descendantIds((int) $c['id']) as $d) {
+                    $out[$d] = true;
+                }
+            }
+        }
+        return array_keys($out);
+    }
+
+    /** Mağazanın kendi adıyla açılmış marka (tedarikçi dosyasında marka sütunu mağaza adıyla dolu gelince). */
+    private function houseBrandId(): int
+    {
+        $slug = slugify((string) setting('store.name', 'Süpürgeci'), 'magaza');
+        return (int) $this->db()->value('SELECT id FROM brands WHERE slug = ?', [$slug]);
+    }
+
+    private static function fold(string $s): string
+    {
+        return strtr(tr_lower($s), ['ä' => 'a', 'ö' => 'o', 'ü' => 'u', 'é' => 'e', 'è' => 'e', 'ç' => 'c', 'ş' => 's', 'ğ' => 'g', 'ı' => 'i', 'â' => 'a']);
     }
 
     /**
-     * Yedek parça sayfasında görünen markalar: modeli olan ya da yedek parça kategorisinde ürünü olan aktif markalar.
+     * Yedek parçaların hangi markanın cihazına uyduğu: ürünün kendi markası (mağaza adı değilse), yoksa adında
+     * ilk geçen marka ("Süpürgeci Xiaomi X20 Plus Uyumlu Set" → Xiaomi), yoksa kategorisinin adındaki marka.
+     * Aynı adı taşıyan iki marka varsa (KARCHER / KÄRCHER) ürünü çok olan seçilir.
+     * @return array<int, list<int>> marka => ürünler
+     */
+    public function partBrandMap(): array
+    {
+        return $this->app->cache()->remember('compat.partbrands', 600, function () {
+            $cats = $this->partsCategoryIds();
+            if (!$cats) {
+                return [];
+            }
+            $house = $this->houseBrandId();
+            $brands = [];
+            foreach ($this->db()->all('SELECT b.id, b.name, (SELECT COUNT(*) FROM products p WHERE p.brand_id = b.id) AS n FROM brands b WHERE b.active = 1') as $b) {
+                if ((int) $b['id'] === $house) {
+                    continue;
+                }
+                $key = trim(self::fold($b['name']));
+                if (mb_strlen($key) < 2) {
+                    continue;
+                }
+                $brands[] = ['id' => (int) $b['id'], 'key' => $key, 'n' => (int) $b['n']];
+            }
+            $aliases = ['roomba' => 'irobot', 'deebot' => 'ecovacs', 'mijia' => 'xiaomi', 'roidmi' => 'xiaomi', 'trouver' => 'xiaomi'];
+            $byKey = [];
+            foreach ($brands as $b) {
+                $byKey[$b['key']][] = $b;
+            }
+            $find = function (string $text) use ($brands, $aliases, $byKey): int {
+                $t = ' ' . (string) preg_replace('/[^\pL\pN]+/u', ' ', self::fold($text)) . ' ';
+                $t = (string) preg_replace('/^ supurgeci /u', ' ', $t);
+                $best = null;
+                foreach ($brands as $b) {
+                    $pos = strpos($t, ' ' . $b['key'] . ' ');
+                    if ($pos === false) {
+                        continue;
+                    }
+                    $cand = [$pos, -$b['n'], -strlen($b['key']), $b['id']];
+                    if ($best === null || $cand < $best) {
+                        $best = $cand;
+                    }
+                }
+                if ($best === null) {
+                    foreach ($aliases as $alias => $key) {
+                        if (str_contains($t, ' ' . $alias . ' ') && isset($byKey[$key])) {
+                            usort($byKey[$key], fn($a, $b) => $b['n'] <=> $a['n']);
+                            return $byKey[$key][0]['id'];
+                        }
+                    }
+                }
+                return $best ? (int) $best[3] : 0;
+            };
+            $all = $this->app->container->get('catalog')->categories();
+            $catBrand = [];
+            $map = [];
+            $in = implode(',', array_map('intval', $cats));
+            foreach ($this->db()->all("SELECT p.id, p.name, p.brand_id, p.category_id FROM products p WHERE p.active = 1 AND (p.category_id IN ($in)
+                    OR EXISTS (SELECT 1 FROM product_categories pc WHERE pc.product_id = p.id AND pc.category_id IN ($in)))") as $p) {
+                $bid = (int) $p['brand_id'];
+                if (!$bid || $bid === $house) {
+                    $bid = $find((string) $p['name']);
+                }
+                if (!$bid && ($cid = (int) $p['category_id'])) {
+                    if (!isset($catBrand[$cid])) {
+                        $catBrand[$cid] = 0;
+                        for ($c = $cid, $g = 0; $c && isset($all[$c]) && $g < 10 && !$catBrand[$cid]; $c = (int) $all[$c]['parent_id'], $g++) {
+                            $catBrand[$cid] = $find((string) $all[$c]['name']);
+                        }
+                    }
+                    $bid = $catBrand[$cid];
+                }
+                if ($bid) {
+                    $map[$bid][] = (int) $p['id'];
+                }
+            }
+            return $map;
+        });
+    }
+
+    /**
+     * Yedek parça sayfasında görünen markalar: modeli olan ya da yedek parçası olan aktif markalar.
      * @return list<array<string, mixed>>
      */
     public function brands(): array
     {
-        $cats = $this->partsCategoryIds();
-        $partsSql = $cats ? '(SELECT COUNT(*) FROM products p WHERE p.brand_id = b.id AND p.active = 1 AND ' . $this->inCategories($cats) . ')' : '0';
+        $parts = $this->partBrandMap();
+        $house = $this->houseBrandId();
         $rows = $this->db()->all("SELECT b.id, b.name, b.slug, b.color, b.sort, m.path AS logo, c.path AS card_image,
-                (SELECT COUNT(*) FROM device_models d WHERE d.brand_id = b.id AND d.active = 1) AS model_count,
-                $partsSql AS parts_count
+                (SELECT COUNT(*) FROM device_models d WHERE d.brand_id = b.id AND d.active = 1) AS model_count
             FROM brands b LEFT JOIN media m ON m.id = b.logo_id LEFT JOIN media c ON c.id = b.card_image_id
             WHERE b.active = 1 ORDER BY b.sort, b.name");
-        $rows = array_values(array_filter($rows, fn($b) => (int) $b['model_count'] > 0 || (int) $b['parts_count'] > 0));
-        usort($rows, fn($a, $b) => [(int) $a['sort'], tr_lower($a['name'])] <=> [(int) $b['sort'], tr_lower($b['name'])]);
+        foreach ($rows as &$b) {
+            $b['parts_count'] = count($parts[(int) $b['id']] ?? []);
+        }
+        unset($b);
+        $rows = array_values(array_filter($rows, fn($b) => (int) $b['id'] !== $house && ((int) $b['model_count'] > 0 || (int) $b['parts_count'] > 0)));
+        // önce sıra numarası verilenler, sonra en çok parçası olan markalar
+        usort($rows, fn($a, $b) => [(int) $a['sort'], -(int) $a['parts_count'], tr_lower($a['name'])] <=> [(int) $b['sort'], -(int) $b['parts_count'], tr_lower($b['name'])]);
         return $rows;
     }
 
@@ -116,9 +229,7 @@ final class Compat
     {
         $ids = array_column($this->db()->all('SELECT DISTINCT pm.product_id FROM product_models pm JOIN device_models d ON d.id = pm.model_id
             WHERE d.brand_id = ? AND d.active = 1 AND pm.rejected = 0', [$brandId]), 'product_id');
-        if ($cats = $this->partsCategoryIds()) {
-            $ids = array_merge($ids, array_column($this->db()->all('SELECT p.id FROM products p WHERE p.brand_id = ? AND ' . $this->inCategories($cats), [$brandId]), 'id'));
-        }
+        $ids = array_merge($ids, $this->partBrandMap()[$brandId] ?? []);
         return array_values(array_unique(array_map('intval', $ids)));
     }
 
@@ -337,5 +448,6 @@ final class Compat
     public function forget(): void
     {
         $this->app->cache()->forget('compat.selector');
+        $this->app->cache()->forget('compat.partbrands');
     }
 }

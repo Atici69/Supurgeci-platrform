@@ -97,9 +97,9 @@ final class ProductCheckTest extends TestCase
         // zaten doğru yerde olan dokunulmaz
         $ok = $this->product($app, 'Roborock S8 Robot Süpürge', (int) $db->value("SELECT id FROM categories WHERE slug = 'robot-supurgeler'"));
 
-        // menüde şu an Ev Aletleri görünür
+        // menüde şu an tedarikçi dalı görünür (tek kollu kökün yerine dalın ilk çatallanan kategorisi: Süpürgeler)
         $menu = array_column($app->container->get('storefront')->menu(), 'name');
-        $this->assertTrue(in_array('Ev Aletleri & Yaşam', $menu, true));
+        $this->assertTrue(in_array('Süpürgeler', $menu, true), json_encode($menu, JSON_UNESCAPED_UNICODE));
 
         $audit = new CategoryAudit($app);
         $by = [];
@@ -123,7 +123,7 @@ final class ProductCheckTest extends TestCase
         $this->assertSame(0, count((new CategoryAudit($app))->suggestions()), 'ikinci denetimde öneri kalmaz');
         $app->cache()->flush('catalog.');
         $menu = array_column($app->container->get('storefront')->menu(), 'name');
-        $this->assertFalse(in_array('Ev Aletleri & Yaşam', $menu, true), 'boşalan tedarikçi dalı menüden kalkar');
+        $this->assertFalse(in_array('Ev Aletleri & Yaşam', $menu, true) || in_array('Süpürgeler', $menu, true), 'boşalan tedarikçi dalı menüden kalkar');
         $this->assertTrue((int) $db->value('SELECT COUNT(*) FROM categories WHERE id = ?', [$ev]) === 1, 'kategori silinmez');
 
         // ana sayfadaki iki büyük kart
