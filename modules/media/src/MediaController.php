@@ -63,7 +63,8 @@ final class MediaController extends AdminController
             return [];
         }
         if (!is_array($f['name'])) {
-            return [$f];
+            // boş bırakılan isteğe bağlı dosya alanı hata değildir
+            return (int) ($f['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? [] : [$f];
         }
         $out = [];
         foreach (array_keys($f['name']) as $i) {
@@ -128,7 +129,7 @@ final class MediaController extends AdminController
         }
         $cfg = $this->app->container->get('media')->watermark()?->config() ?? Watermark::DEFAULTS;
         $w = new Watermark(['enabled' => 1] + $cfg, $this->app->path('themes/' . $this->app->view()->theme() . '/assets/img/watermark.png'));
-        $tmp = tempnam(sys_get_temp_dir(), 'wm') . '.webp';
+        $tmp = \Sp\Core\Support\Env::tmpFile('wm', 'webp');
         if (!$w->apply($src, $tmp)) {
             return new Response('', 500);
         }

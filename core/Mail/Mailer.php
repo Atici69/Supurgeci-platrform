@@ -92,6 +92,9 @@ final class Mailer
         [$headers, $body] = explode("\r\n\r\n", $msg, 2);
         $headers = implode("\r\n", array_filter(explode("\r\n", $headers), fn($l) => !str_starts_with($l, 'To:') && !str_starts_with($l, 'Subject:')));
         [$fromEmail] = $this->from();
+        if (!function_exists('mail')) {
+            return false;   // sunucuda mail() kapalı: Ayarlar'dan SMTP seçilmeli
+        }
         return mail($to, $this->encode($subject), $body, $headers, '-f' . $fromEmail);
     }
 

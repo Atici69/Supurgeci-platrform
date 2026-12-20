@@ -42,7 +42,7 @@ final class Installer
         if (@file_put_contents($file, $php, LOCK_EX) === false) {
             throw new \RuntimeException('config/config.php yazılamadı. Klasör izinlerini kontrol edin.');
         }
-        @chmod($file, 0640);
+        \Sp\Core\Support\Env::chmod($file, 0640);
     }
 
     /**

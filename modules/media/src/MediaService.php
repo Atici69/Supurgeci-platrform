@@ -90,7 +90,13 @@ final class MediaService
     public function storeUpload(array $file, int $userId = 0, string $alt = ''): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string) $file['tmp_name']) && PHP_SAPI !== 'cli') {
-            throw new MediaException('Dosya yüklenemedi (kod ' . ($file['error'] ?? '?') . ').');
+            $code = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+            throw new MediaException(match ($code) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Dosya sunucunun yükleme sınırından büyük. Daha küçük bir görsel yükleyin.',
+                UPLOAD_ERR_PARTIAL => 'Dosya yarım yüklendi, tekrar deneyin.',
+                UPLOAD_ERR_NO_FILE => 'Dosya seçilmedi.',
+                default => 'Dosya yüklenemedi (kod ' . $code . ').',
+            });
         }
         return $this->storeFile((string) $file['tmp_name'], (string) ($file['name'] ?? 'gorsel'), $userId, $alt);
     }
@@ -105,7 +111,10 @@ final class MediaService
         if (!Webhooks::safeUrl($url)) {
             throw new MediaException('Görsel adresi güvenli değil: ' . $url);
         }
-        $tmp = tempnam(sys_get_temp_dir(), 'spimg');
+        if (!function_exists('curl_init')) {
+            throw new MediaException('Sunucuda cURL kapalı; görsel indirilemedi.');
+        }
+        $tmp = \Sp\Core\Support\Env::tmpFile('spimg');
         $fh = fopen((string) $tmp, 'wb');
         $received = 0;
         $ch = curl_init($url);
@@ -194,7 +203,7 @@ final class MediaService
             return null;
         }
         // geçici dosya yükleme klasöründe: paylaşımlı sunucularda /tmp'ye erişim kapalı olabilir (open_basedir)
-        $tmp = $this->root . '/.mb-' . bin2hex(random_bytes(6)) . '.jpg';
+        $tmp = \Sp\Core\Support\Env::tmpFile('mobil', 'jpg');
         try {
             if (!MobileBanner::make($this->root . '/' . $m['path'], $tmp)) {
                 return null;

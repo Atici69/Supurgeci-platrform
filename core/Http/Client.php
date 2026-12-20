@@ -27,6 +27,9 @@ final class Client
         if (!preg_match('~^https?://~i', $url)) {
             return ['status' => 0, 'body' => '', 'error' => 'Geçersiz adres'];
         }
+        if (!function_exists('curl_init') || !function_exists('curl_exec')) {
+            return ['status' => 0, 'body' => '', 'error' => 'Sunucuda cURL kapalı. Barındırma firmasından açılmasını isteyin.'];
+        }
         $ch = curl_init($url);
         $h = [];
         foreach ($headers as $k => $v) {

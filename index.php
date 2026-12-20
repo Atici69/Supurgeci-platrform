@@ -12,7 +12,9 @@ use Sp\Core\Config;
 use Sp\Core\Http\Request;
 
 $config = Config::load();
-ini_set('display_errors', $config->get('app.debug') ? '1' : '0');
+if (function_exists('ini_set')) {
+    ini_set('display_errors', $config->get('app.debug') ? '1' : '0');
+}
 error_reporting(E_ALL);
 
 // Kurulum yapılmamışsa kurulum sihirbazına git

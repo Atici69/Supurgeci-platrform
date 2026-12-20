@@ -14,16 +14,17 @@ final class SystemController extends AdminController
     {
         $db = $this->app->db();
         $checks = Installer::requirements();
-        $disk = @disk_free_space($this->app->path('storage'));
+        $disk = \Sp\Core\Support\Env::diskFree($this->app->path('storage'));
         return $this->page('system::health', 'Sistem durumu', [
             'checks' => $checks,
             'info' => [
                 'Platform sürümü' => SP_VERSION,
                 'PHP' => PHP_VERSION,
                 'Veritabanı' => $db->driver() . ' ' . ($db->driver() === 'mysql' ? (string) $db->value('SELECT VERSION()') : ''),
-                'Bellek sınırı' => (string) ini_get('memory_limit'),
-                'Azami çalışma süresi' => ini_get('max_execution_time') . ' sn',
-                'Yükleme sınırı' => (string) ini_get('upload_max_filesize'),
+                'Bellek sınırı' => \Sp\Core\Support\Env::ini('memory_limit', '—'),
+                'Azami çalışma süresi' => \Sp\Core\Support\Env::ini('max_execution_time', '—') . ' sn',
+                'Yükleme sınırı' => \Sp\Core\Support\Env::ini('upload_max_filesize', '—'),
+                'Sunucuda kapalı fonksiyonlar' => implode(', ', \Sp\Core\Support\Env::disabledUsed()) ?: 'yok',
                 'Boş disk (storage)' => $disk ? round($disk / 1073741824, 1) . ' GB' : '—',
                 'Son cron' => $this->app->settings()->get('system.cron_last_run', 'hiç çalışmadı'),
             ],

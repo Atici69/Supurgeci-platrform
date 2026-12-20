@@ -25,7 +25,7 @@ final class Session
         if (session_status() !== PHP_SESSION_ACTIVE) {
             session_name('sp_sid');
             session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => $secure]);
-            ini_set('session.use_strict_mode', '1');
+            \Sp\Core\Support\Env::iniSet('session.use_strict_mode', '1');
             session_start();
         }
         $this->started = true;

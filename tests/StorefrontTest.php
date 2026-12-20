@@ -182,6 +182,21 @@ final class StorefrontTest extends TestCase
         $this->assertNotContains('Veritabanı güncellemesi bekliyor', $this->request('GET', '/yonetim')->body);
     }
 
+    /** Boş bırakılan isteğe bağlı dosya alanı (tarayıcı kod 4 gönderir) hata mesajı üretmez. */
+    public function testEmptyOptionalFileFieldIsIgnored(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'storefront']);
+        $this->loginAsAdmin();
+        $empty = ['name' => '', 'type' => '', 'tmp_name' => '', 'error' => UPLOAD_ERR_NO_FILE, 'size' => 0];
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['title' => 'Kampanya', 'position' => 'hero', 'active' => '1'], [], '',
+            ['image' => $this->fakeImage(1600, 640), 'mobile_image' => $empty]);
+        $this->assertSame(1, (int) $app->db()->value('SELECT COUNT(*) FROM sliders'));
+        $page = $this->request('GET', '/yonetim/vitrin')->body;
+        $this->assertContains('Slider kaydedildi', $page);
+        $this->assertNotContains('Dosya yüklenemedi', $page);
+        $this->assertSame([], \Sp\Modules\Media\MediaController::normalizeFiles($empty));
+    }
+
     public function testMaintenanceMode(): void
     {
         $app = $this->store();

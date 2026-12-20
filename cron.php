@@ -16,8 +16,9 @@ require __DIR__ . '/core/bootstrap.php';
 use Sp\Core\App;
 use Sp\Core\Config;
 
-$lock = fopen(__DIR__ . '/storage/tmp/cron.lock', 'c');
-if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
+$lock = @fopen(__DIR__ . '/storage/tmp/cron.lock', 'c');
+// flock kapalıysa kilitsiz devam edilir (iş kuyruğu kendi kaydıyla çakışmayı önler)
+if ($lock && function_exists('flock') && !flock($lock, LOCK_EX | LOCK_NB)) {
     exit(0);   // önceki çalışma sürüyor
 }
 
@@ -32,4 +33,6 @@ $app->settings()->set('system.cron_last_run', date('Y-m-d H:i:s'));
 if ($ran || array_sum($stats)) {
     $app->logger()->info('cron', ['tasks' => $ran, 'jobs' => $stats], 'cron');
 }
-flock($lock, LOCK_UN);
+if ($lock && function_exists('flock')) {
+    flock($lock, LOCK_UN);
+}
