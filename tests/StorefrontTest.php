@@ -110,8 +110,34 @@ final class StorefrontTest extends TestCase
         $sid = (int) $app->db()->value('SELECT id FROM sliders');
         $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['id' => (string) $sid, 'title' => 'Yılın kampanyası', 'position' => 'hero', 'active' => '1', 'link' => '/kampanyalar']);
         $home = $this->request('GET', '/')->body;
-        $this->assertContains('class="slider ratio"', $home);
+        $this->assertContains('class="slider ratio has-mobile"', $home);
         $this->assertContains('is-image', $home);
+        // mobil görsel yüklenmedi: masaüstü görselinden kare sürüm kendiliğinden hazırlandı
+        $row = $app->db()->first('SELECT s.mobile_media_id, s.mobile_auto, m.width, m.height FROM sliders s JOIN media m ON m.id = s.mobile_media_id WHERE s.id = ?', [$sid]);
+        $this->assertSame([1, 1080, 1080], [(int) $row['mobile_auto'], (int) $row['width'], (int) $row['height']]);
+        $this->assertContains('<source media="(max-width: 768px)"', $home);
+        $autoId = (int) $row['mobile_media_id'];
+        // masaüstü görseli değişince kendiliğinden hazırlanan mobil görsel yenilenir
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['id' => (string) $sid, 'title' => 'Yılın kampanyası', 'position' => 'hero', 'active' => '1'], [], '',
+            ['image' => $this->fakeImage(1750, 750, 'yeni.png')]);
+        $this->assertNotSame($autoId, (int) $app->db()->value('SELECT mobile_media_id FROM sliders WHERE id = ?', [$sid]));
+        // elle yüklenen mobil görsel önceliklidir ve masaüstü değişince korunur
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['id' => (string) $sid, 'title' => 'Yılın kampanyası', 'position' => 'hero', 'active' => '1'], [], '',
+            ['mobile_image' => $this->fakeImage(900, 900, 'mobil.png')]);
+        $manual = (int) $app->db()->value('SELECT mobile_media_id FROM sliders WHERE id = ?', [$sid]);
+        $this->assertSame(0, (int) $app->db()->value('SELECT mobile_auto FROM sliders WHERE id = ?', [$sid]));
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['id' => (string) $sid, 'title' => 'Yılın kampanyası', 'position' => 'hero', 'active' => '1'], [], '',
+            ['image' => $this->fakeImage(1750, 750, 'baska.png')]);
+        $this->assertSame($manual, (int) $app->db()->value('SELECT mobile_media_id FROM sliders WHERE id = ?', [$sid]));
+        // "kendiliğinden hazırlansın" seçilirse yeniden üretilir
+        $this->request('POST', '/yonetim/vitrin/slider/kaydet', ['id' => (string) $sid, 'title' => 'Yılın kampanyası', 'position' => 'hero', 'active' => '1', 'mobile_reset' => '1']);
+        $this->assertSame(1, (int) $app->db()->value('SELECT mobile_auto FROM sliders WHERE id = ?', [$sid]));
+        $this->assertNotSame($manual, (int) $app->db()->value('SELECT mobile_media_id FROM sliders WHERE id = ?', [$sid]));
+        // güncellemeden önce eklenmiş, mobil görseli olmayan slider: vitrin açılınca hazırlanır
+        $app->db()->update('sliders', ['mobile_media_id' => 0, 'mobile_auto' => 0], ['id' => $sid]);
+        $this->request('GET', '/yonetim/vitrin');
+        $this->assertTrue((int) $app->db()->value('SELECT mobile_media_id FROM sliders WHERE id = ?', [$sid]) > 0, 'eksik mobil görsel tamamlanır');
+        $home = $this->request('GET', '/')->body;
         $this->assertContains('alt="Yılın kampanyası"', $home);
         $this->assertFalse(str_contains($home, 'slide-text'), 'görsel yazılı slider üstüne metin basılmamalı');
         // başlıksız slider kaydedilmez

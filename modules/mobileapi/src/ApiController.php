@@ -139,7 +139,8 @@ final class ApiController
         $this->bind($r);
         $sf = $this->sf();
         $sliders = array_map(fn($s) => ['title' => (string) ($s['title'] ?? ''), 'subtitle' => (string) ($s['subtitle'] ?? ''),
-            'image' => $sf->img((string) ($s['mobile_image'] ?: $s['image']), 'large'), 'link' => (string) ($s['link'] ?? '')], $sf->sliders('home'));
+            'image' => $sf->img((string) $s['image'], 'large'), 'mobile_image' => $s['mobile_image'] ? $sf->img((string) $s['mobile_image'], 'large') : null,
+            'link' => (string) ($s['link'] ?? '')], $sf->sliders('hero'));
         $tiles = array_map(fn($c) => ['id' => (int) $c['id'], 'name' => (string) $c['name'], 'image' => !empty($c['image']) ? $sf->img((string) $c['image'], 'medium') : null],
             $sf->categoryTiles(12));
         $deals = [];

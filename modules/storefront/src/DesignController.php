@@ -36,11 +36,23 @@ final class DesignController extends AdminController
     public function index(Request $r): Response
     {
         $db = $this->app->db();
+        $this->fillMobileImages();
         return $this->page('storefront::admin/design', 'Ana sayfa ve slider', [
             'sections' => $db->all('SELECT * FROM home_sections ORDER BY sort, id'),
             'sliders' => $db->all('SELECT s.*, m.path AS image FROM sliders s LEFT JOIN media m ON m.id = s.media_id ORDER BY s.position, s.sort, s.id'),
             'types' => $this->sectionTypes(), 'positions' => self::POSITIONS, 'media' => $this->app->container->get('media'),
         ]);
+    }
+
+    /** Mobil görseli olmayan sliderlar için (ör. güncellemeden önce eklenenler) kare sürümü hazırla. */
+    private function fillMobileImages(): void
+    {
+        $db = $this->app->db();
+        foreach ($db->all('SELECT id, media_id FROM sliders WHERE media_id > 0 AND mobile_media_id = 0 AND mobile_auto = 0 ORDER BY id LIMIT 12') as $s) {
+            $mb = $this->app->container->get('media')->mobileBanner((int) $s['media_id'], (int) $this->app->auth()->id());
+            // hazırlanamazsa bir daha denenmesin diye işaretlenir; masaüstü görseli yüklenince yeniden denenir
+            $db->update('sliders', ['mobile_media_id' => $mb ? (int) $mb['id'] : 0, 'mobile_auto' => 1], ['id' => $s['id']]);
+        }
     }
 
     public function saveSections(Request $r): Response
@@ -100,14 +112,32 @@ final class DesignController extends AdminController
             'ends_at' => $r->str('ends_at') !== '' ? date('Y-m-d H:i:s', (int) strtotime($r->str('ends_at'))) : null,
             'updated_at' => $db->now(),
         ];
+        $uploaded = [];
         foreach (['image' => 'media_id', 'mobile_image' => 'mobile_media_id'] as $field => $col) {
             $files = MediaController::normalizeFiles($r->files[$field] ?? []);
             if ($files) {
                 try {
                     $data[$col] = (int) $this->app->container->get('media')->storeUpload($files[0], $this->app->auth()->id(), $data['title'])['id'];
+                    $uploaded[$col] = true;
                 } catch (MediaException $e) {
                     $this->app->session()->flash($e->getMessage(), 'error');
                 }
+            }
+        }
+        // Mobil görsel: elle yüklenen önceliklidir; yoksa masaüstü görselinden kendiliğinden hazırlanır
+        // ve masaüstü görseli değiştiğinde yenilenir.
+        $old = $id ? $db->first('SELECT media_id, mobile_media_id, mobile_auto FROM sliders WHERE id = ?', [$id]) : null;
+        if (isset($uploaded['mobile_media_id'])) {
+            $data['mobile_auto'] = 0;
+        } else {
+            $reset = (bool) $r->input('mobile_reset');
+            $noMobile = !$old || !(int) $old['mobile_media_id'];
+            $autoStale = $old && (int) $old['mobile_auto'] && isset($uploaded['media_id']);
+            $desktop = (int) ($data['media_id'] ?? ($old['media_id'] ?? 0));
+            if ($desktop && ($reset || $noMobile || $autoStale)) {
+                $mb = $this->app->container->get('media')->mobileBanner($desktop, (int) $this->app->auth()->id());
+                $data['mobile_media_id'] = $mb ? (int) $mb['id'] : 0;
+                $data['mobile_auto'] = $mb ? 1 : 0;
             }
         }
         if ($data['title'] === '') {

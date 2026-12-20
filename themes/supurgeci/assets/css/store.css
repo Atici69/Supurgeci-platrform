@@ -557,3 +557,5 @@ details.box summary{cursor:pointer}
 .bank-pay-options{display:grid;gap:10px;margin:12px 0}
 .bank-pay-form{margin:0}
 .btn-block{display:block;width:100%;text-align:left}
+/* telefonda kare mobil görseller (elle yüklenen ya da kendiliğinden hazırlanan) */
+@media (max-width:768px){.slider.ratio.has-mobile{aspect-ratio:1/1}}

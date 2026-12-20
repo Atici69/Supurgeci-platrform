@@ -15,7 +15,13 @@
         <label>Başlangıç<input type="datetime-local" name="starts_at" value="<?= !empty($s['starts_at']) ? e(date('Y-m-d\TH:i', strtotime((string) $s['starts_at']))) : '' ?>"></label>
         <label>Bitiş<input type="datetime-local" name="ends_at" value="<?= !empty($s['ends_at']) ? e(date('Y-m-d\TH:i', strtotime((string) $s['ends_at']))) : '' ?>"></label>
         <label>Masaüstü görseli (gerçek fotoğraf, 7:3 oran, ör. 1750×750)<input type="file" name="image" accept="image/jpeg,image/png,image/webp" <?= $s ? '' : 'required' ?>></label>
-        <label>Mobil görseli (isteğe bağlı, dikey 900×1100)<input type="file" name="mobile_image" accept="image/jpeg,image/png,image/webp"></label>
+        <label>Mobil görseli (isteğe bağlı, kare 1080×1080)<input type="file" name="mobile_image" accept="image/jpeg,image/png,image/webp">
+            <span class="muted small">Yüklemezseniz masaüstü görselinden telefon için kare bir sürüm kendiliğinden hazırlanır: görsel kırpılmaz, yazısı kesilmez, boşluk aynı görselin bulanık hâliyle dolar.</span></label>
+        <?php if (!empty($s['mobile_image'])): ?>
+            <div><span class="muted small"><?= !empty($s['mobile_auto']) ? 'Kendiliğinden hazırlanan mobil görsel' : 'Yüklediğiniz mobil görsel' ?></span><br>
+                <img src="<?= e($media->url($s['mobile_image'], 'medium')) ?>" alt="" style="max-width:220px;border-radius:10px;border:1px solid var(--line)"></div>
+            <?php if (empty($s['mobile_auto'])): ?><label class="check"><input type="checkbox" name="mobile_reset" value="1"> Yüklediğim mobil görseli bırak, masaüstü görselinden kendiliğinden hazırlansın</label><?php endif; ?>
+        <?php endif; ?>
     </div>
     <?php if (!empty($s['image'])): ?><img src="<?= e($media->url($s['image'], 'medium')) ?>" alt="" style="max-width:100%;border-radius:10px"><?php endif; ?>
     <div class="form-actions"><button class="btn btn-primary">Kaydet</button><a class="btn btn-ghost" href="<?= e(url('/yonetim/vitrin')) ?>">Vazgeç</a></div>

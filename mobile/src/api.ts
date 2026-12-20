@@ -123,7 +123,7 @@ export type ProductDetail = ProductCard & {
 };
 
 export type Home = {
-  sliders: { title: string; subtitle: string; image: string; link: string }[];
+  sliders: { title: string; subtitle: string; image: string; mobile_image: string | null; link: string }[];
   categories: { id: number; name: string; image: string | null }[];
   deals: { product: ProductCard; deal_price: number; original_price: number; ends_at: string; stock_left: number | null }[];
   sections: { key: string; title: string; products: ProductCard[] }[];

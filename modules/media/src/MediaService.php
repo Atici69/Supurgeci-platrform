@@ -186,6 +186,26 @@ final class MediaService
         return (array) $this->db->first('SELECT * FROM media WHERE id = ?', [$id]);
     }
 
+    /** Yatay kampanya görselinden telefon için kare sürüm (görsel kırpılmaz). Kayıtlı medya satırı ya da hata durumunda null. */
+    public function mobileBanner(int $mediaId, int $userId = 0): ?array
+    {
+        $m = $this->db->first('SELECT * FROM media WHERE id = ?', [$mediaId]);
+        if (!$m || !is_file($this->root . '/' . $m['path'])) {
+            return null;
+        }
+        $tmp = tempnam(sys_get_temp_dir(), 'spmb') . '.jpg';
+        try {
+            if (!MobileBanner::make($this->root . '/' . $m['path'], $tmp)) {
+                return null;
+            }
+            return $this->storeFile($tmp, 'mobil-' . pathinfo((string) $m['original_name'], PATHINFO_FILENAME) . '.jpg', $userId, (string) $m['alt']);
+        } catch (MediaException) {
+            return null;
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
     /** Görsel adresi; boyut verilirse WebP küçük sürüm (yoksa orijinal). */
     public function url(?string $path, string $size = ''): string
     {

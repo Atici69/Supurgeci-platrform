@@ -64,6 +64,10 @@ export default function HomeScreen() {
     return () => clearInterval(t);
   }, [data?.sliders.length]);
 
+  // telefonda kare mobil görseller (panelde yüklenen ya da kendiliğinden hazırlanan); yoksa yatay görsel 7:3
+  const square = !!data && data.sliders.length > 0 && data.sliders.every((x) => !!x.mobile_image);
+  const slideH = square ? W : Math.round((W * 3) / 7);
+
   if (error && !data) return <SafeAreaView style={{ flex: 1 }}><ErrorBox message={error} onRetry={load} /></SafeAreaView>;
   if (!data) return <Loading />;
 
@@ -91,7 +95,7 @@ export default function HomeScreen() {
               getItemLayout={(_, index) => ({ length: W, offset: W * index, index })}
               renderItem={({ item }) => (
                 <Pressable onPress={() => item.link && openLink(item.link)} style={{ width: W }}>
-                  <Image source={{ uri: item.image }} style={{ width: W, height: W * 0.56 }} contentFit="cover" transition={200} accessibilityLabel={item.title || 'Kampanya'} />
+                  <Image source={{ uri: square ? (item.mobile_image as string) : item.image }} style={{ width: W, height: slideH }} contentFit="cover" transition={200} accessibilityLabel={item.title || 'Kampanya'} />
                 </Pressable>
               )} />
             <View style={st.dots}>{data.sliders.map((_, i) => <View key={i} style={[st.dot, i === slide && st.dotOn]} />)}</View>

@@ -7,11 +7,12 @@ $featured = $slides ? [] : ($store->products('one-cikan', 1) ?: $store->products
 $fp = $featured[0] ?? null;
 $hasText = fn(array $s): bool => $s['show_text'] && ($s['title'] || $s['subtitle']);
 $allImage = $slides && !array_filter($slides, $hasText);
+$allMobile = $slides && !array_filter($slides, fn($s) => !$s['mobile_image']);
 ?>
 <div class="container">
 <section class="hero" aria-label="Kampanyalar">
     <?php if ($slides): ?>
-        <div class="slider<?= $allImage ? ' ratio' : '' ?>">
+        <div class="slider<?= $allImage ? ' ratio' : '' ?><?= $allImage && $allMobile ? ' has-mobile' : '' ?>">
             <div class="slides">
                 <?php foreach ($slides as $i => $s): ?>
                     <a class="slide <?= e($s['theme']) ?><?= $hasText($s) ? '' : ' is-image' ?>" href="<?= e($s['link'] ? url($s['link']) : '#') ?>">
