@@ -14,6 +14,7 @@ on:
       - "modules/storefront/src/StoreController.php"
       - "themes/supurgeci/layout.php"
       - "tests/ProductSeoTest.php"
+      - "tests/BackupTest.php"
       - "docs/automatic-product-seo.md"
       - ".github/workflows/seo-patch.yml"
 
@@ -42,6 +43,7 @@ jobs:
           php -l modules/storefront/src/StoreController.php
           php -l themes/supurgeci/layout.php
           php -l tests/ProductSeoTest.php
+          php -l tests/BackupTest.php
 
       - name: Product SEO regression tests
         run: php tests/run.php ProductSeo
