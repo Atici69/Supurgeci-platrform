@@ -33,6 +33,16 @@ final class CategoryAudit
         'hava' => 'Hava temizleyici', 'airfryer' => 'Airfryer', 'part' => 'Yedek parça', 'batarya' => 'Batarya', 'deterjan' => 'Deterjan',
         'cam' => 'Cam silme robotu', 'other' => 'Diğer'];
 
+    /** Adında geçince ürünün parça/aksesuar olduğunu gösteren kelimeler (cihaz adlarında tek başına geçmezler). */
+    private const PART_NOUNS = 'fırça|fırçası|fırçaları|fırcası|filtre|filtresi|filtreleri|bez|bezi|bezleri|torba|torbası|torbaları|'
+        . 'tekerlek|tekerleği|tekerlekleri|tampon|tamponu|aparat|aparatı|aparatları|hazne|haznesi|kapak|kapağı|sensör|sensörü|'
+        . 'rampa|rampası|ayak|ayağı|ayakları|anakart|adaptör|adaptörü|hortum|hortumu|başlık|başlığı|ped|pedi|pedleri|conta|contası|'
+        . 'lastik|lastiği|şarj istasyonu|şarj ünitesi|şarj aleti|kablosu|motoru|yedek parça';
+
+    /** Marka kategorisi adında model sayılmayan genel kelimeler. */
+    private const GENERIC_WORDS = ['robot', 'süpürge', 'süpürgeler', 'yedek', 'parça', 'parçaları', 'parçası', 'batarya', 'bataryaları',
+        'uyumlu', 'serisi', 've', '-', '&', 'için', 'teknik', 'servis'];
+
     /** @var array<int, array<string, mixed>> */
     private array $cats = [];
     /** @var array<string, int> */
@@ -62,6 +72,10 @@ final class CategoryAudit
         if (preg_match(self::words('uyumlu|yedek|muadil|parça|parçası|parca|için|icin'), $n)) {
             return 'part';
         }
+        // aksesuar/parça adları cihaz adından önce bakılır: "… Robot Süpürge Ana Fırça", "… Kapı Eşik Rampası"
+        if (preg_match(self::words(self::PART_NOUNS), $n)) {
+            return 'part';
+        }
         if (str_contains($n, 'cam silme')) {
             return 'cam';
         }
@@ -85,9 +99,6 @@ final class CategoryAudit
         }
         if (preg_match('/airfryer|air fryer|fritöz/u', $n)) {
             return 'airfryer';
-        }
-        if (preg_match(self::words('fırça|fırçası|filtre|filtresi|hepa|mop|bez|bezi|paspas|torba|torbası|tekerlek|tekerleği|tampon|aparat|hazne|haznesi|kapak|sensör|rampa|rampası|set|seti'), $n)) {
-            return 'part';
         }
         return 'other';
     }
@@ -213,7 +224,9 @@ final class CategoryAudit
             }
             $kind = str_contains(tr_lower((string) $c['name']), 'batarya') ? 'batarya' : (preg_match('/yedek|parça/u', tr_lower((string) $c['name'])) ? 'part' : '');
             if ($kind) {
-                $brandCats[$kind][$id] = ['keys' => $keys, 'words' => preg_split('/\s+/u', tr_lower((string) $c['name'])) ?: []];
+                $words = array_values(array_filter(preg_split('/[\s()]+/u', tr_lower((string) $c['name'])) ?: [],
+                    fn($w) => $w !== '' && !in_array($w, self::GENERIC_WORDS, true)));
+                $brandCats[$kind][$id] = ['keys' => $keys, 'words' => $words];
             }
         }
         // diğer türler için o türün çoğunun durduğu kategori
@@ -258,16 +271,20 @@ final class CategoryAudit
                         if (!array_filter($b['keys'], fn($k) => self::mentions($lname, $k))) {
                             continue;
                         }
-                        $score = 0;
+                        // model kategorisi (ör. "Dreame Bot L10S Ultra Batarya") ancak adındaki model kelimelerinin hepsi
+                        // üründe geçiyorsa seçilir; yoksa markanın genel kategorisi kalır
                         foreach ($b['words'] as $w) {
-                            $score += self::mentions($lname, $w) ? 1 : 0;
+                            if (!self::mentions($lname, $w)) {
+                                continue 2;
+                            }
                         }
-                        $score = $score * 100000 + ($this->direct[$bid] ?? 0);
+                        $score = count($b['words']) * 100000 + ($this->direct[$bid] ?? 0);
                         if ($score > $bestScore) {
                             [$best, $bestScore] = [$bid, $score];
                         }
                     }
-                    if ($best && $best !== $cid && ($cur || !$cid || $this->isWrongType($catTypes[$cid] ?? [], $t))) {
+                    $sameBranch = $best && $cid && (in_array($best, $this->ancestry($cid), true) || in_array($cid, $this->ancestry($best), true));
+                    if ($best && $best !== $cid && !$sameBranch && ($cur || !$cid || $this->isWrongType($catTypes[$cid] ?? [], $t))) {
                         $to = $best;
                         $why = $cur ? 'başka markanın kategorisinde' : self::TYPES[$t] . ' marka kategorisine';
                     }

@@ -33,6 +33,39 @@ final class ProductCheckTest extends TestCase
         $this->assertSame('batarya', CategoryAudit::type('Xiaomi S12 Robot Süpürge Bataryası'));
         $this->assertSame('el', CategoryAudit::type('Philips Şarjlı El Süpürgesi'));
         $this->assertSame(['XC7043/01'], PriceAudit::modelCodes('PHILIPS XC7043/01 Şarjlı Dikey Süpürge 7000Pa'));
+        // canlıda yanlış robot sayılan aksesuar ve parçalar
+        foreach (['Süpürgeci Robot Süpürge Çizik Önleyici Silikon Tampon', 'Süpürgeci Robot Süpürge Kapı Eşik Rampası 3cm - Gri',
+            'Süpürgeci 360 Vacuum Mop Cleaner S9 Robot Süpürge Ana Fırça', 'Süpürgeci 360 Vacuum Mop Cleaner S9 Robot Süpürge Hepa Filtre',
+            'Süpürgeci 360 Vacuum Mop Cleaner S9 Robot Süpürge Mop Bezi', 'Süpürgeci Dyson V8 Şarjlı Süpürge Motor Filtresi'] as $n) {
+            $this->assertSame('part', CategoryAudit::type($n), $n);
+        }
+        $this->assertSame('robot', CategoryAudit::type('XIAOMI Robot Vacuum X20+ Robot Süpürge ve Paspas Lazer Sensörlü'));
+        $this->assertSame('dikey', CategoryAudit::type('DYSON V15 Detect Absolute Kablosuz Dikey Süpürge HEPA Filtreli'));
+    }
+
+    public function testBatteryGoesToBrandCategoryNotOtherModel(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'shop', 'storefront']);
+        $bat = $this->cat($app, 'Robot Süpürge Bataryaları');
+        $dreame = $this->cat($app, 'Dreame Batarya', $bat);
+        $l10s = $this->cat($app, 'Dreame Bot L10S Ultra Batarya', $dreame);
+        $vestel = $this->cat($app, 'Vestel Batarya', $bat);
+        $vbot = $this->cat($app, 'V-Bot Pro B Batarya', $vestel);
+        $parts = $this->cat($app, 'Robot Süpürge Yedek Parçaları');
+        $dreameParts = $this->cat($app, 'Dreame Robot Süpürge Yedek Parçaları', $parts);
+        $fr = $this->product($app, 'Süpürgeci Dreame Bot D10S Robot Süpürge Uyumlu Batarya 5200 mAh - Muadil Ürün', $dreameParts);
+        $fl = $this->product($app, 'Süpürgeci Dreame Bot L10S Ultra Robot Süpürge Uyumlu Batarya 5200 mAh', $dreameParts);
+        $fv = $this->product($app, 'Süpürgeci V-Bot Pro B Robot Süpürge Uyumlu Batarya 5200 mAh - Muadil Ürün', $vestel);
+        foreach (['Ana Fırça', 'Yan Fırça', 'Hepa Filtre', 'Mop Bezi', 'Toz Torbası', 'Tekerlek', 'Tampon', 'Sensör', 'Hazne', 'Kapak', 'Pedi', 'Conta'] as $part) {
+            $this->product($app, 'Süpürgeci Dreame Bot D9 Robot Süpürge ' . $part, $dreameParts);
+        }
+        $to = [];
+        foreach ((new CategoryAudit($app))->suggestions() as $s) {
+            $to[$s['id']] = $s['to'];
+        }
+        $this->assertSame($dreame, $to[$fr] ?? 0, 'D10S bataryası L10S değil, Dreame Batarya');
+        $this->assertSame($l10s, $to[$fl] ?? 0, 'L10S bataryası kendi modeline');
+        $this->assertFalse(isset($to[$fv]), 'aynı marka dalı içinde taşınmaz');
     }
 
     public function testAppliancesMoveToOwnCategoriesAndEmptyBranchHides(): void
