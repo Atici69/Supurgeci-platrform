@@ -1,0 +1,110 @@
+name: Validate and package Süpürgeci SEO patch
+
+on:
+  push:
+    branches:
+      - feature/automatic-seo-system
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - "core/Install/Installer.php"
+      - "core/Support/Backup.php"
+      - "modules/storefront/src/ProductSeo.php"
+      - "modules/storefront/src/StoreController.php"
+      - "themes/supurgeci/layout.php"
+      - "tests/ProductSeoTest.php"
+      - "docs/automatic-product-seo.md"
+      - ".github/workflows/seo-patch.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, gd, mbstring, pdo_sqlite, xmlreader, zip, zlib
+          coverage: none
+
+      - name: PHP syntax checks
+        run: |
+          php -l core/Install/Installer.php
+          php -l core/Support/Backup.php
+          php -l modules/storefront/src/ProductSeo.php
+          php -l modules/storefront/src/StoreController.php
+          php -l themes/supurgeci/layout.php
+          php -l tests/ProductSeoTest.php
+
+      - name: Product SEO regression tests
+        run: php tests/run.php ProductSeo
+
+      - name: Full automated test suite
+        run: php tests/run.php
+
+      - name: Build targeted cPanel patch ZIP
+        run: |
+          set -euo pipefail
+          rm -rf release-patch
+          mkdir -p release-patch/core/Install
+          mkdir -p release-patch/core/Support
+          mkdir -p release-patch/modules/storefront/src
+          mkdir -p release-patch/themes/supurgeci
+          mkdir -p release-patch/docs
+          cp core/Install/Installer.php release-patch/core/Install/
+          cp core/Support/Backup.php release-patch/core/Support/
+          cp modules/storefront/src/ProductSeo.php release-patch/modules/storefront/src/
+          cp modules/storefront/src/StoreController.php release-patch/modules/storefront/src/
+          cp themes/supurgeci/layout.php release-patch/themes/supurgeci/
+          cp docs/automatic-product-seo.md release-patch/docs/
+          cat > release-patch/INSTALL.txt <<'EOF'
+          SÜPÜRGECİ — OTOMATİK ÜRÜN SEO / VERİTABANI YEDEĞİ YAMA PAKETİ
+
+          Bu bir TAM SİTE ARŞİVİ değildir. Yalnızca aşağıdaki mevcut dosyaların
+          hedefli güncellemesidir. ZIP'i public_html üzerine topluca çıkartmayın.
+
+          PAKETİN DAYANDIĞI KAYNAK:
+          Repo: Atici69/Supurgeci-platrform
+          Dal: develop
+          Taban commit: ce517d0d7a6e91ceac1ed68ab593207da2c3394f
+
+          YÜKLEMEDEN ÖNCE:
+          1. cPanel'den public_html dosyalarının tam yedeğini alın.
+          2. Veritabanını SQL olarak ayrıca dışa aktarın.
+          3. Canlı dosya sürümünün yukarıdaki develop tabanıyla aynı olduğundan emin olun.
+             Farklıysa bu yama doğrudan uygulanmamalıdır.
+
+          YÜKLEME:
+          ZIP içindeki core/, modules/ ve themes/ klasörlerini açıp dosyaları
+          aynı göreli yollarına tek tek yükleyin. Var olan dosyaların üzerine
+          yalnızca yedek aldıktan ve sürüm eşleşmesini doğruladıktan sonra yazın.
+
+          VERİTABANI:
+          Bu yama yeni bir tablo veya migration eklemez. Yönetim panelindeki
+          veritabanı güncelleme işlemi migration'lardan önce storage/backups/
+          klasörüne sıkıştırılmış SQL yedeği alır. Yedek alınamazsa migration
+          işlemi başlamaz. PHP zlib ve yazılabilir storage/backups/ gerekir.
+
+          ÖNEMLİ:
+          SQL yedeği görselleri/yüklenen dosyaları kapsamaz; cPanel dosya yedeği
+          ayrıca gereklidir. Önce staging ortamında doğrulayın.
+          EOF
+          cd release-patch
+          zip -qr ../supurgeci-automatic-seo-patch.zip .
+          cd ..
+          sha256sum supurgeci-automatic-seo-patch.zip
+
+      - name: Upload patch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supurgeci-automatic-seo-patch
+          path: supurgeci-automatic-seo-patch.zip
+          if-no-files-found: error
+          retention-days: 14
