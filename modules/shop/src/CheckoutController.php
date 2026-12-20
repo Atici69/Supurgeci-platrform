@@ -120,7 +120,7 @@ final class CheckoutController extends StoreController
             throw new HttpException(404);
         }
         $g = $this->payments()->get($o['payment_method']);
-        $exchangeDays = (int) setting('store.exchange_days', '14');
+        $exchangeDays = setting_int('store.exchange_days', 14);
         $returnable = in_array($o['status'], ['delivered', 'completed', 'shipped'], true)
             && (!$o['delivered_at'] || strtotime((string) $o['delivered_at']) > time() - $exchangeDays * 86400);
         return $this->view('order', [

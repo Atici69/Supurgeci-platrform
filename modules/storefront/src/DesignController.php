@@ -88,6 +88,22 @@ final class DesignController extends AdminController
                 $this->app->logger()->log('error', 'Slider mobil görseli hazırlanamadı', ['slider' => $s['id'], 'error' => $e->getMessage()], 'media');
             }
         }
+        // eski ölçüyle (kare) hazırlanmış otomatik telefon görsellerini yeni ölçüyle yenile
+        try {
+            $old = $db->all("SELECT s.id, s.media_id FROM sliders s JOIN media mm ON mm.id = s.mobile_media_id
+                WHERE s.mobile_auto = 1 AND s.position = 'hero' AND s.media_id > 0 AND mm.height <> ? ORDER BY s.id LIMIT 4", [\Sp\Modules\Media\MobileBanner::H]);
+        } catch (\Throwable) {
+            return;
+        }
+        foreach ($old as $s) {
+            try {
+                $mb = $this->app->container->get('media')->mobileBanner((int) $s['media_id'], (int) $this->app->auth()->id());
+            } catch (\Throwable) {
+                $mb = null;
+            }
+            // olmazsa eski görsel kalır ve bir daha denenmez
+            $db->update('sliders', $mb ? ['mobile_media_id' => (int) $mb['id']] : ['mobile_auto' => 0], ['id' => $s['id']]);
+        }
     }
 
     public function saveSections(Request $r): Response

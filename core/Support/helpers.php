@@ -59,6 +59,13 @@ function setting(string $key, string $default = ''): string
     return App::get()->settings()->get($key, $default);
 }
 
+/** Sayı ayarı; panelde boş bırakılmışsa varsayılan kullanılır (boş alan 0 sayılmaz). */
+function setting_int(string $key, int $default): int
+{
+    $v = trim(setting($key, (string) $default));
+    return $v === '' ? $default : (int) $v;
+}
+
 /** 1234.5 → "1.234,50 TL" */
 function money(float|int|string|null $amount, bool $symbol = true): string
 {

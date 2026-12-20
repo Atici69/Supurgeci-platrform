@@ -201,7 +201,7 @@ final class ApiController
             'is_favorite' => $fav, 'stock' => (int) $p['track_stock'] ? max(0, (int) $p['stock']) : null,
             'warranty' => setting('store.warranty_text', 'Orijinal ürün, faturalı ve garantili.'),
             'shipping_note' => $sf->freeShippingLimit() > 0 ? money($sf->freeShippingLimit()) . ' ve üzeri siparişlerde kargo ücretsiz.' : '',
-            'exchange_days' => (int) setting('store.exchange_days', '14'),
+            'exchange_days' => setting_int('store.exchange_days', 14),
             'reviews' => array_map(fn($x) => ['name' => (string) $x['name'], 'rating' => (int) $x['rating'], 'title' => (string) $x['title'], 'body' => (string) $x['body'], 'date' => substr((string) $x['created_at'], 0, 10)], $reviews),
             'related' => array_values(array_map([$this, 'card'], array_filter($related, fn($x) => (int) $x['id'] !== (int) $p['id']))),
         ]]);

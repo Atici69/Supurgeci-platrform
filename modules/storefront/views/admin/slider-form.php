@@ -15,8 +15,8 @@
         <label>Başlangıç<input type="datetime-local" name="starts_at" value="<?= !empty($s['starts_at']) ? e(date('Y-m-d\TH:i', strtotime((string) $s['starts_at']))) : '' ?>"></label>
         <label>Bitiş<input type="datetime-local" name="ends_at" value="<?= !empty($s['ends_at']) ? e(date('Y-m-d\TH:i', strtotime((string) $s['ends_at']))) : '' ?>"></label>
         <label>Masaüstü görseli (gerçek fotoğraf, 7:3 oran, ör. 1750×750)<input type="file" name="image" accept="image/jpeg,image/png,image/webp" <?= $s ? '' : 'required' ?>></label>
-        <label>Mobil görseli (isteğe bağlı, kare 1080×1080)<input type="file" name="mobile_image" accept="image/jpeg,image/png,image/webp">
-            <span class="muted small">Yüklemezseniz masaüstü görselinden telefon için kare bir sürüm kendiliğinden hazırlanır: görsel kırpılmaz, yazısı kesilmez, boşluk aynı görselin bulanık hâliyle dolar.</span></label>
+        <label>Mobil görseli (isteğe bağlı, 1080×810, 4:3)<input type="file" name="mobile_image" accept="image/jpeg,image/png,image/webp">
+            <span class="muted small">Yüklemezseniz masaüstü görselinden telefon için 4:3 bir sürüm kendiliğinden hazırlanır: görsel kırpılmaz, yazısı kesilmez, boşluk aynı görselin bulanık hâliyle dolar.</span></label>
         <?php if (!empty($s['mobile_image'])): ?>
             <div><span class="muted small"><?= !empty($s['mobile_auto']) ? 'Kendiliğinden hazırlanan mobil görsel' : 'Yüklediğiniz mobil görsel' ?></span><br>
                 <img src="<?= e($media->url($s['mobile_image'], 'medium')) ?>" alt="" style="max-width:220px;border-radius:10px;border:1px solid var(--line)"></div>

@@ -337,10 +337,10 @@ main{min-height:50vh}
 /* duyarlı */
 @media (max-width:1200px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.trust{grid-template-columns:repeat(3,1fr)}.ftr-top{grid-template-columns:1fr 1fr 1fr}.ftr .about{grid-column:1/-1}}
 @media (max-width:1024px){
-  .hero{grid-template-columns:1fr}.side-banners,.side-tiles{grid-template-columns:1fr 1fr;grid-template-rows:auto}
+  .hero{grid-template-columns:minmax(0,1fr)}.side-banners,.side-tiles{grid-template-columns:1fr 1fr;grid-template-rows:auto}
   .welcome{grid-template-columns:1fr}.welcome-product{display:none}
   .cat-grid{grid-template-columns:repeat(2,1fr)}.why{grid-template-columns:repeat(2,1fr)}.brand-strip{grid-template-columns:repeat(4,1fr)}
-  .secondhand{grid-template-columns:1fr}.listing{grid-template-columns:1fr}.pd{grid-template-columns:1fr}.gallery{position:static}
+  .secondhand{grid-template-columns:minmax(0,1fr)}.listing{grid-template-columns:minmax(0,1fr)}.pd{grid-template-columns:minmax(0,1fr)}.gallery{position:static}
   .filters{position:fixed;inset:0 auto 0 0;width:min(340px,88vw);z-index:80;border-radius:0;overflow:auto;transform:translateX(-105%);transition:transform .25s}
   .filters.is-open{transform:none;box-shadow:var(--shadow-h)}
   .filter-toggle{display:inline-flex}
@@ -558,4 +558,22 @@ details.box summary{cursor:pointer}
 .bank-pay-form{margin:0}
 .btn-block{display:block;width:100%;text-align:left}
 /* telefonda kare mobil görseller (elle yüklenen ya da kendiliğinden hazırlanan) */
-@media (max-width:768px){.slider.ratio.has-mobile{aspect-ratio:1/1}}
+@media (max-width:768px){.slider.ratio.has-mobile{aspect-ratio:4/3}}
+
+/* taşma koruması ve uzun içerik (ürün yüklemesi sonrası telefonda yana kayma) */
+body{overflow-x:clip}
+.pd>*,.listing>*{min-width:0}
+.specs td{overflow-wrap:anywhere}
+.subcats-more{margin:-8px 0 16px}.subcats-more summary{cursor:pointer;color:var(--action);font-weight:600;font-size:13.5px;margin-bottom:10px;list-style:none}
+.subcats-more summary::-webkit-details-marker{display:none}.subcats-more[open] summary{display:none}
+@media (max-width:768px){
+  .subcats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}.subcats::-webkit-scrollbar{display:none}
+  .subcats a{flex:0 0 auto;white-space:nowrap}
+  .subcats-more .subcats{flex-wrap:wrap}
+}
+/* ürün görselleri: kenara kadar dolan tedarikçi fotoğrafları da ötekilerle aynı boyda görünsün */
+.card-media{display:grid;place-items:center}
+.card-media img{max-width:86%;max-height:86%;margin:auto}
+.card-media .img2{inset:0;width:100%;height:100%;padding:calc(14px + 7%);box-sizing:border-box}
+.g-main img{max-width:88%;max-height:88%}
+@media (max-width:768px){.card-media .img2{padding:calc(10px + 7%)}}

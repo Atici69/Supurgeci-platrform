@@ -172,7 +172,7 @@ final class StorefrontTest extends TestCase
         $this->assertContains('is-image', $home);
         // mobil görsel yüklenmedi: masaüstü görselinden kare sürüm kendiliğinden hazırlandı
         $row = $app->db()->first('SELECT s.mobile_media_id, s.mobile_auto, m.width, m.height FROM sliders s JOIN media m ON m.id = s.mobile_media_id WHERE s.id = ?', [$sid]);
-        $this->assertSame([1, 1080, 1080], [(int) $row['mobile_auto'], (int) $row['width'], (int) $row['height']]);
+        $this->assertSame([1, 1080, 810], [(int) $row['mobile_auto'], (int) $row['width'], (int) $row['height']]);
         $this->assertContains('<source media="(max-width: 768px)"', $home);
         $autoId = (int) $row['mobile_media_id'];
         // masaüstü görseli değişince kendiliğinden hazırlanan mobil görsel yenilenir

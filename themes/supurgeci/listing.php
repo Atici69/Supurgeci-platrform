@@ -68,7 +68,22 @@ $pageUrl = function (int $n) use ($query) {
                 <div class="subcats chips"><?php foreach ($chips as $ch): ?><a href="<?= e($ch['url']) ?>" class="<?= $ch['active'] ? 'is-on' : '' ?>" <?= $ch['active'] ? 'aria-current="page"' : '' ?>><?= e($ch['label']) ?></a><?php endforeach; ?></div>
             <?php endif; ?>
             <?php if (!empty($subcategories)): ?>
-                <div class="subcats"><?php foreach ($subcategories as $sc): ?><a href="<?= e(Catalog::categoryUrl($sc)) ?>"><?= e($sc['name']) ?></a><?php endforeach; ?></div>
+                <?php
+                // "Arçelik Robot Süpürge Yedek Parçaları" → "Arçelik" (üst kategorinin adı tekrar yazılmaz)
+                $short = function (array $sc) use ($heading): string {
+                    $n = (string) $sc['name'];
+                    $s = trim((string) preg_replace('/\s*' . preg_quote((string) $heading, '/') . '\s*/iu', ' ', $n));
+                    return mb_strlen($s) >= 2 ? $s : $n;
+                };
+                $firstSubs = array_slice($subcategories, 0, 12);
+                $moreSubs = array_slice($subcategories, 12);
+                ?>
+                <div class="subcats"><?php foreach ($firstSubs as $sc): ?><a href="<?= e(Catalog::categoryUrl($sc)) ?>" title="<?= e($sc['name']) ?>"><?= e($short($sc)) ?></a><?php endforeach; ?></div>
+                <?php if ($moreSubs): ?>
+                    <details class="subcats-more"><summary><?= count($moreSubs) ?> kategori daha</summary>
+                        <div class="subcats"><?php foreach ($moreSubs as $sc): ?><a href="<?= e(Catalog::categoryUrl($sc)) ?>" title="<?= e($sc['name']) ?>"><?= e($short($sc)) ?></a><?php endforeach; ?></div>
+                    </details>
+                <?php endif; ?>
             <?php endif; ?>
 
             <?php if ($rows): ?>

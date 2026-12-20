@@ -12,7 +12,7 @@ $inStock = Catalog::inStock($p);
 $compare = Catalog::comparePrice($p);
 $free = $store->freeShippingLimit();
 $wa = $store->whatsappLink('Merhaba, bu ürün hakkında bilgi almak istiyorum: ' . $p['name'] . ' (' . $p['sku'] . ') ' . Catalog::productUrl($p));
-$exchangeDays = (int) setting('store.exchange_days', '14');
+$exchangeDays = setting_int('store.exchange_days', 14);
 $variants = array_values(array_filter($p['variants'], fn($v) => $v['active']));
 $variantJson = array_map(fn($v) => ['id' => (int) $v['id'], 'options' => $v['options'], 'in_stock' => Catalog::inStock($p, $v),
     'price_text' => money(Catalog::price($p, $v)), 'old_text' => Catalog::comparePrice($p, $v) ? money(Catalog::comparePrice($p, $v)) : ''], $variants);

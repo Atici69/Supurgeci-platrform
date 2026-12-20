@@ -4,14 +4,14 @@ declare(strict_types=1);
 namespace Sp\Modules\Media;
 
 /**
- * Yatay kampanya görselinden telefon için kare sürüm üretir.
+ * Yatay kampanya görselinden telefon için 4:3 sürüm üretir.
  * Görsel hiç kırpılmaz (üzerindeki yazı kesilmesin): tamamı ortaya sığdırılır,
  * kalan alan aynı görselin yumuşak bulanık ve hafif açılmış hâliyle doldurulur.
  */
 final class MobileBanner
 {
     public const W = 1080;
-    public const H = 1080;
+    public const H = 810;   // 4:3; telefonda daha az boş alan
 
     public static function make(string $src, string $out, int $w = self::W, int $h = self::H): bool
     {
@@ -56,7 +56,7 @@ final class MobileBanner
         imagedestroy($small);
         // hafif beyaz örtü: ön plandaki görsel öne çıksın
         imagealphablending($canvas, true);
-        imagefilledrectangle($canvas, 0, 0, $w, $h, imagecolorallocatealpha($canvas, 255, 255, 255, 64));
+        imagefilledrectangle($canvas, 0, 0, $w, $h, imagecolorallocatealpha($canvas, 255, 255, 255, 100));
 
         // ön plan: görselin tamamı, sığdırılmış ve ortada
         $fs = min($w / $sw, $h / $sh);
