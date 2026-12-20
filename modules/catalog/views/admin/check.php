@@ -33,7 +33,7 @@ $tl = fn($v) => money((float) $v);
 </section>
 <section class="card">
     <div class="card-head"><h2>Süpürge listesi</h2><span class="muted">no;barkod;marka;ad;şu anki fiyat</span></div>
-    <textarea readonly rows="14" class="mono" aria-label="Süpürge listesi"><?= e($listText) ?></textarea>
+    <pre class="mono" style="max-height:420px;overflow:auto;white-space:pre-wrap;font-size:12px;margin:0"><?= e($listText) ?></pre>
 </section>
 
 <?php elseif ($tab === 'kategori'): /** @var array $suggestions @var int $total @var array $byTarget */ ?>
