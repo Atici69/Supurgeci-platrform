@@ -6,7 +6,7 @@
 require_once __DIR__ . '/icons.php';
 use Sp\Modules\Catalog\Catalog;
 
-$this->extend('layout', ['title' => $title, 'description' => $description, 'canonical' => $canonical, 'og_image' => $og_image, 'p' => $p]);
+$this->extend('layout', ['title' => $title, 'description' => $description, 'canonical' => $canonical, 'og_image' => $og_image, 'p' => $p, 'keywords' => $keywords ?? []]);
 $disc = Catalog::discountPercent($p);
 $inStock = Catalog::inStock($p);
 $compare = Catalog::comparePrice($p);
@@ -18,17 +18,22 @@ $variantJson = array_map(fn($v) => ['id' => (int) $v['id'], 'options' => $v['opt
     'price_text' => money(Catalog::price($p, $v)), 'old_text' => Catalog::comparePrice($p, $v) ? money(Catalog::comparePrice($p, $v)) : ''], $variants);
 $ld = [
     '@context' => 'https://schema.org', '@type' => 'Product', 'name' => $p['name'], 'sku' => $p['sku'],
-    'description' => mb_substr(strip_tags((string) ($p['short_description'] ?: $p['description'])), 0, 500),
+    'description' => mb_substr(trim(strip_tags((string) ($p['short_description'] ?: $p['description']))) ?: $description, 0, 500), 'url' => Catalog::productUrl($p), 'mpn' => $p['sku'],
     'image' => array_map(fn($i) => $store->img($i['path'], 'large'), array_slice($p['images'], 0, 5)),
     'offers' => ['@type' => 'Offer', 'url' => Catalog::productUrl($p), 'priceCurrency' => 'TRY', 'price' => number_format((float) $p['price'], 2, '.', ''),
         'availability' => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        'priceValidUntil' => date('Y-12-31', strtotime('+1 year')),
+        'seller' => ['@type' => 'Organization', 'name' => setting('site.name', 'Süpürgeci')],
+        'hasMerchantReturnPolicy' => ['@type' => 'MerchantReturnPolicy', 'applicableCountry' => 'TR', 'returnPolicyCategory' => 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            'merchantReturnDays' => $exchangeDays, 'returnMethod' => 'https://schema.org/ReturnByMail'],
         'itemCondition' => ['new' => 'https://schema.org/NewCondition', 'used' => 'https://schema.org/UsedCondition', 'refurbished' => 'https://schema.org/RefurbishedCondition'][$p['item_condition']] ?? 'https://schema.org/NewCondition'],
 ];
 if ($p['barcode']) {
     $ld['gtin'] = $p['barcode'];
 }
-if ($p['brand_name']) {
-    $ld['brand'] = ['@type' => 'Brand', 'name' => $p['brand_name']];
+$ld['brand'] = ['@type' => 'Brand', 'name' => $p['brand_name'] ?: setting('site.name', 'Süpürgeci')];
+if (!empty($category_name)) {
+    $ld['category'] = $category_name;
 }
 $ld = (array) app()->events()->filter('storefront.product_ld', $ld, ['product' => $p]);
 $extraTabs = (array) app()->events()->filter('storefront.product_tabs', [], ['product' => $p]);

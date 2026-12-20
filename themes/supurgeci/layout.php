@@ -19,6 +19,7 @@ $primary = setting('theme.primary');
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title><?= e($pageTitle) ?></title>
 <?php if ($desc): ?><meta name="description" content="<?= e(mb_substr(strip_tags((string) $desc), 0, 300)) ?>"><?php endif; ?>
+<?php if (!empty($keywords)): ?><meta name="keywords" content="<?= e(implode(', ', array_slice((array) $keywords, 0, 10))) ?>"><?php endif; ?>
 <?php if (!empty($canonical)): ?><link rel="canonical" href="<?= e($canonical) ?>"><?php endif; ?>
 <?php if (!empty($noindex)): ?><meta name="robots" content="noindex, follow"><?php endif; ?>
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">

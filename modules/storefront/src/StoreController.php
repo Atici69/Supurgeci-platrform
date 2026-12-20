@@ -86,7 +86,7 @@ class StoreController extends Controller
             'category' => $c,
             'breadcrumbs' => array_map(fn($x) => ['label' => $x['name'], 'url' => Catalog::categoryUrl($x)], $this->catalog()->categoryPath((int) $c['id'])),
             'subcategories' => array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($x) => $x['active'] && isset($filled[(int) $x['id']]))),
-            'seo_title' => $c['seo_title'], 'seo_description' => $c['seo_description'], 'bottom_text' => $c['description'],
+            'seo_title' => $c['seo_title'], 'seo_description' => $c['seo_description'], 'bottom_text' => $c['description'], 'auto_seo' => true,
         ]);
     }
 
@@ -97,7 +97,7 @@ class StoreController extends Controller
             throw new HttpException(404);
         }
         return $this->listing($r, ['brand' => (int) $b['id']], (string) $b['name'], url('/marka/' . $b['slug']), [
-            'brand' => $b, 'seo_title' => $b['seo_title'], 'seo_description' => $b['seo_description'], 'bottom_text' => $b['description'],
+            'brand' => $b, 'seo_title' => $b['seo_title'], 'seo_description' => $b['seo_description'], 'bottom_text' => $b['description'], 'auto_seo' => true,
             'breadcrumbs' => [['label' => 'Markalar', 'url' => url('/markalar')], ['label' => $b['name'], 'url' => url('/marka/' . $b['slug'])]],
         ]);
     }
@@ -122,8 +122,10 @@ class StoreController extends Controller
             fn($x) => (int) $x['id'] !== (int) $p['id'])) : [];
         return $this->view('product', [
             'p' => $p,
-            'title' => $p['seo_title'] ?: $p['name'],
-            'description' => $p['seo_description'] ?: ($p['short_description'] ?: mb_substr(strip_tags((string) $p['description']), 0, 160)),
+            'title' => Seo::productTitle($p),
+            'description' => Seo::productDescription($p, $path ? (string) end($path)['name'] : ''),
+            'keywords' => Seo::productKeywords($p, $path ? (string) end($path)['name'] : ''),
+            'category_name' => $path ? (string) end($path)['name'] : '',
             'canonical' => Catalog::productUrl($p),
             'breadcrumbs' => array_merge(array_map(fn($x) => ['label' => $x['name'], 'url' => Catalog::categoryUrl($x)], $path), [['label' => $p['name'], 'url' => Catalog::productUrl($p)]]),
             'related' => array_slice($related, 0, 8),
@@ -193,9 +195,10 @@ class StoreController extends Controller
         $brandFacet = $this->brandFacet($facetBase);
         $filtered = count($r->query) > 0 && !(count($r->query) === 1 && isset($r->query['q']));
         return $this->view('listing', $result + $extra + [
-            'title' => ($extra['seo_title'] ?? '') ?: $title,
+            'title' => !empty($extra['auto_seo']) ? Seo::listingTitle($title, (string) ($extra['seo_title'] ?? '')) : (($extra['seo_title'] ?? '') ?: $title),
             'heading' => $title,
-            'description' => ($extra['seo_description'] ?? '') ?: "$title · " . setting('site.name', 'Süpürgeci'),
+            'description' => !empty($extra['auto_seo']) ? Seo::listingDescription($title, (int) ($result['total'] ?? 0), (string) ($extra['seo_description'] ?? ''))
+                : (($extra['seo_description'] ?? '') ?: "$title · " . setting('site.name', 'Süpürgeci')),
             'canonical' => $canonical,
             'noindex' => !empty($extra['noindex']) || $filtered,
             'brandFacet' => $brandFacet,
