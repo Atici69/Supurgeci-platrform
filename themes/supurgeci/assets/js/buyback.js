@@ -34,31 +34,51 @@
     modelSel.dataset.old = '';
   }
 
+  const resultBox = $('[data-bb-result]');
+  const resultLabel = $('[data-bb-result-label]');
+  const sendBox = $('[data-bb-send]');
+  const contBtn = $('[data-bb-continue]');
+
+  function show(label, price, note, isPrice) {
+    resultLabel.textContent = label;
+    rangeEl.textContent = price;
+    noteEl.textContent = note;
+    resultBox.hidden = false;
+    rangeEl.classList.toggle('is-price', !!isPrice);
+    resultBox.classList.remove('is-new');
+    void resultBox.offsetWidth;          // animasyonu yeniden başlat
+    resultBox.classList.add('is-new');
+  }
+
   function estimate() {
     if (modelSel.value === 'other') { other.hidden = false; }
     else if (brandSel.value !== 'other') { other.hidden = true; }
     const m = model();
     const cond = (form.querySelector('[name=condition]:checked') || {}).value;
-    if (!m || !cond) {
-      rangeEl.textContent = brandSel.value === 'other' || modelSel.value === 'other' ? 'Teklifi ekibimiz belirleyecek' : 'Robotunuzu seçin';
-      noteEl.textContent = '';
+    const unlisted = brandSel.value === 'other' || modelSel.value === 'other';
+    if (!cond || (!m && !unlisted)) { resultBox.hidden = true; return; }
+    if (unlisted || !(m.p > 0)) {
+      show('Bu model için fiyatı biz bildireceğiz', 'Size özel teklif', 'Robotunuzu gönderme formunu doldurun, ekibimiz fiyatı en kısa sürede iletsin.', false);
       return;
     }
-    if (!(m.p > 0)) {
-      rangeEl.textContent = 'Teklifi ekibimiz belirleyecek';
-      noteEl.textContent = 'Bu model için henüz otomatik fiyat yok. Talebinizi gönderin, size teklif iletelim.';
-      return;
-    }
-    let pct = P.conditions[cond].p;
-    form.querySelectorAll('[name="options[]"]:checked').forEach((o) => { pct += (P.options[o.value] || { p: 0 }).p; });
-    if (m.y > 2000) pct -= Math.max(0, (P.year - m.y) - P.ageFree) * P.agePts;
-    pct = Math.max(P.min, Math.min(P.max, pct));
-    const mid = m.p * pct / 100;
+    let pct = Math.max(P.min, Math.min(P.max, P.conditions[cond].p));
     const step = Math.max(1, P.round);
     const r = (v) => Math.round(v / step) * step;
-    rangeEl.textContent = tl(r(mid * (1 - P.range / 100))) + ' - ' + tl(r(mid * (1 + P.range / 100)));
-    noteEl.textContent = 'Seçtiğiniz duruma göre tahmini aralık.';
+    const max = r(m.p * pct / 100);
+    const min = Math.min(max, r(m.p * Math.max(0, pct - P.range) / 100));
+    show('Süpürgeci alım fiyatı', tl(min) + ' – ' + tl(max), 'Robotunuzun tahmini alım fiyatı bu aralıktadır.', true);
   }
+
+  function openSend() {
+    sendBox.hidden = false;
+    contBtn.hidden = true;
+    const first = sendBox.querySelector('input[name=name]');
+    sendBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (first && !first.value) setTimeout(() => first.focus({ preventScroll: true }), 400);
+  }
+  contBtn.addEventListener('click', openSend);
+  if (!form.hasAttribute('data-bb-open')) sendBox.hidden = true;   // JS yoksa form baştan açık kalır
+  else contBtn.hidden = true;
 
   // Büyük fotoğrafları göndermeden önce telefonda küçült (yükleme hızlanır, sınıra takılmaz)
   async function shrink(file) {

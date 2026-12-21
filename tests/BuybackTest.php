@@ -40,19 +40,23 @@ final class BuybackTest extends TestCase
         $this->assertTrue((int) $app->db()->value('SELECT COUNT(*) FROM bb_models') > 100, 'geniş başlangıç listesi');
         $this->assertSame(0, (int) $app->db()->value('SELECT COUNT(*) FROM bb_models WHERE new_price > 0'), 'tahmini fiyat uydurulmaz');
         $this->assertSame(0, $this->bb($app)->seed(), 'ikinci kez eklenmez');
-        // Yakup'un örneği: sıfırı 35.000 TL, iyi durumda, kutulu, faturalı → 13.000 - 15.000 TL
-        $e = $this->bb($app)->estimate(35000, 'good', ['box', 'invoice']);
-        $this->assertSame(13000.0, $e['min']);
-        $this->assertSame(15000.0, $e['max']);
+        // Yakup'un kuralı: iyi %40, orta %35, kötü %30; aralık üst sınırın 5 puan altından başlar
+        $e = $this->bb($app)->estimate(35000, 'good', []);
+        $this->assertSame(12250.0, $e['min']);
+        $this->assertSame(14000.0, $e['max']);
         $this->assertSame(40.0, $e['percent']);
+        $f = $this->bb($app)->estimate(10000, 'fair', []);
+        $this->assertSame([3000.0, 3500.0], [$f['min'], $f['max']]);
+        $k = $this->bb($app)->estimate(10000, 'poor', []);
+        $this->assertSame([2500.0, 3000.0], [$k['min'], $k['max']]);
         $this->assertSame(null, $this->bb($app)->estimate(0, 'good', []), 'sıfır fiyatı yoksa aralık yok');
-        $this->assertTrue($this->bb($app)->estimate(35000, 'poor', ['battery_weak', 'no_station'])['percent'] >= 8.0, 'en düşük oranın altına inmez');
-        $old = $this->bb($app)->estimate(35000, 'good', [], (int) date('Y') - 6);
-        $this->assertSame(28.0, $old['percent'], '6 yaşındaki robotta 3 yıl x 2 puan düşülür');
+        $this->assertSame(40.0, $this->bb($app)->estimate(35000, 'good', ['box', 'invoice'], (int) date('Y') - 6)['percent'], 'seçenek ve yaş varsayılan olarak etkisiz');
+        $this->assertSame(null, $this->bb($app)->estimate(35000, 'very_good', []), 'eski durum artık yok');
+        $this->assertSame('Çok iyi', $this->bb($app)->conditionLabel('very_good'), 'eski talepte ad görünür');
         // panelden oran değişir
         $app->settings()->set('buyback.policy', json_encode(['conditions' => ['good' => ['percent' => 30]], 'range_percent' => 5]));
         $e = $this->bb($app)->estimate(35000, 'good', ['box', 'invoice']);
-        $this->assertSame(36.0, $e['percent']);
+        $this->assertSame(30.0, $e['percent']);
     }
 
     public function testFormSubmitAndTracking(): void
@@ -63,11 +67,13 @@ final class BuybackTest extends TestCase
         $this->assertSame(200, $form->status);
         $this->assertContains('Roborock', $form->body);
         $this->assertContains('bağlayıcı değildir', $form->body);
+        $this->assertContains('Robotumu göndermek istiyorum', $form->body);
+        $this->assertNotContains('Çok iyi', $form->body, 'formda üç durum var');
         $r = $this->request('POST', '/robotunu-sat', $this->post(['model_id' => (string) $mid]));
         $this->assertSame(302, $r->status);
         $req = $app->db()->first('SELECT * FROM bb_requests ORDER BY id DESC LIMIT 1');
-        $this->assertSame(13000.0, (float) $req['offer_min']);
-        $this->assertSame(15000.0, (float) $req['offer_max']);
+        $this->assertSame(12250.0, (float) $req['offer_min']);
+        $this->assertSame(14000.0, (float) $req['offer_max']);
         $this->assertContains('/robotunu-sat/talep/' . $req['token'], (string) ($r->headers['Location'] ?? ''));
         $page = $this->request('GET', '/robotunu-sat/talep/' . $req['token']);
         $this->assertContains('Tahmini teklif', $page->body);
@@ -162,5 +168,21 @@ final class BuybackTest extends TestCase
         $this->assertSame(32.0, (float) $this->bb($app)->policy()['conditions']['good']['percent']);
         $this->assertSame(4, $this->bb($app)->limits()['max_photos']);
         $this->assertSame(40, $this->bb($app)->limits()['video_mb']);
+    }
+
+    public function testSavedPolicyMovesToNewRule(): void
+    {
+        $app = $this->app2();
+        $app->settings()->set('buyback.policy', json_encode(['conditions' => ['very_good' => ['percent' => 38], 'good' => ['percent' => 34], 'fair' => ['percent' => 27], 'poor' => ['percent' => 15]],
+            'options' => ['box' => ['points' => 3]], 'range_percent' => 7, 'age_points_per_year' => 2, 'round_to' => 250]));
+        $mig = require SP_ROOT . '/modules/buyback/migrations/2026_12_21_210001_simple_pricing.php';
+        $mig['up'](new \Sp\Core\Database\Schema($app->db()));
+        $p = json_decode((string) $app->db()->value("SELECT v FROM settings WHERE k = 'buyback.policy'"), true);
+        $this->assertSame(40, $p['conditions']['good']['percent']);
+        $this->assertSame(35, $p['conditions']['fair']['percent']);
+        $this->assertSame(30, $p['conditions']['poor']['percent']);
+        $this->assertSame(0, $p['options']['box']['points']);
+        $this->assertSame(5, $p['range_percent']);
+        $this->assertSame(250, $p['round_to'], 'diğer ayarlar korunur');
     }
 }

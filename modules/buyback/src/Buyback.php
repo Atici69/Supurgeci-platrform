@@ -9,9 +9,9 @@ use Sp\Core\Support\Activity;
 /**
  * Robotunu sat: ikinci el robot alım teklifi.
  *
- * Tahmini teklif = sıfır fiyatı × (durumun oranı + seçeneklerin etkisi − yaş indirimi), ± aralık payı, yuvarlanır.
- * Örnek (varsayılan ayarlar): sıfırı 35.000 TL olan, iyi durumda, kutulu ve faturalı bir robot için
- * %34 + %3 + %3 = %40 → 14.000 TL, ±%7 → 13.000 - 15.000 TL.
+ * Tahmini teklif aralığı: üst sınır = sıfır fiyatı × durumun oranı (Yakup: iyi %40, orta %35, kötü %30),
+ * alt sınır = üst sınırdan aralık payı kadar puan aşağısı (varsayılan 5). Seçenekler ve yaş indirimi
+ * varsayılan olarak etkisizdir; panelden açılabilir. Örnek: sıfırı 35.000 TL, iyi durumda → 12.250 - 14.000 TL.
  * Gösterilen bütün fiyatlar tahminidir ve bağlayıcı değildir; net teklif ürün teslim alınıp incelendikten sonra verilir.
  */
 final class Buyback
@@ -24,26 +24,34 @@ final class Buyback
     /** Varsayılan fiyat politikası. Oranlar sıfır fiyatının yüzdesidir. */
     public const DEFAULT_POLICY = [
         'conditions' => [
-            'very_good' => ['label' => 'Çok iyi', 'desc' => 'Az kullanılmış, çizik ya da iz yok, her şey sorunsuz çalışıyor', 'percent' => 38],
-            'good' => ['label' => 'İyi', 'desc' => 'Normal kullanım izleri var, her şey sorunsuz çalışıyor', 'percent' => 34],
-            'fair' => ['label' => 'Orta', 'desc' => 'Belirgin çizikler var ya da batarya süresi kısalmış, çalışıyor', 'percent' => 27],
-            'poor' => ['label' => 'Kötü', 'desc' => 'Arızası ya da eksik parçası var, kısmen çalışıyor', 'percent' => 15],
+            'good' => ['label' => 'İyi', 'desc' => 'Normal kullanım izleri var, her şey sorunsuz çalışıyor', 'percent' => 40],
+            'fair' => ['label' => 'Orta', 'desc' => 'Belirgin çizikler var ya da batarya süresi kısalmış, çalışıyor', 'percent' => 35],
+            'poor' => ['label' => 'Kötü', 'desc' => 'Arızası ya da eksik parçası var, kısmen çalışıyor', 'percent' => 30],
         ],
         'options' => [
-            'box' => ['label' => 'Kutusu var', 'points' => 3],
-            'invoice' => ['label' => 'Faturası var', 'points' => 3],
-            'warranty' => ['label' => 'Garantisi devam ediyor', 'points' => 4],
-            'accessories' => ['label' => 'Şarj istasyonu ve aksesuarları tam', 'points' => 2],
-            'battery_weak' => ['label' => 'Batarya çabuk bitiyor', 'points' => -5],
-            'no_station' => ['label' => 'Şarj istasyonu yok', 'points' => -8],
+            'box' => ['label' => 'Kutusu var', 'points' => 0],
+            'invoice' => ['label' => 'Faturası var', 'points' => 0],
+            'warranty' => ['label' => 'Garantisi devam ediyor', 'points' => 0],
+            'accessories' => ['label' => 'Şarj istasyonu ve aksesuarları tam', 'points' => 0],
+            'battery_weak' => ['label' => 'Batarya çabuk bitiyor', 'points' => 0],
+            'no_station' => ['label' => 'Şarj istasyonu yok', 'points' => 0],
         ],
-        'range_percent' => 7,          // tahmini teklifin ± payı
+        'range_percent' => 5,          // aralık payı: alt sınır, üst sınırın bu kadar puan altı
         'age_free_years' => 3,         // bu yaşa kadar yaş indirimi yok
-        'age_points_per_year' => 2,    // sonraki her yıl için düşülen puan
+        'age_points_per_year' => 0,    // sonraki her yıl için düşülen puan (0: yaş indirimi yok)
         'min_percent' => 8,            // teklif sıfır fiyatının bu oranının altına inmez
         'max_percent' => 45,           // ve bu oranı geçmez
         'round_to' => 250,             // TL
     ];
+
+    /** Eski talepler için durum adları (artık formda yok). */
+    public const LEGACY_CONDITIONS = ['very_good' => 'Çok iyi'];
+
+    /** Durum kodunun adı (eski talepler dahil). */
+    public function conditionLabel(string $code): string
+    {
+        return (string) ($this->policy()['conditions'][$code]['label'] ?? self::LEGACY_CONDITIONS[$code] ?? $code);
+    }
 
     /** Müşterinin yükleyebileceği dosya türleri (içerik türüne göre denetlenir, uzantıya göre değil). */
     public const PHOTO_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'jpg', 'image/webp' => 'jpg', 'image/heic' => 'heic', 'image/heif' => 'heic'];
@@ -249,11 +257,12 @@ final class Buyback
             $percent -= max(0, $age - (int) $p['age_free_years']) * (float) $p['age_points_per_year'];
         }
         $percent = max((float) $p['min_percent'], min((float) $p['max_percent'], $percent));
-        $mid = $newPrice * $percent / 100;
+        $low = max(0.0, $percent - (float) $p['range_percent']);
         $step = max(1.0, (float) $p['round_to']);
         $round = fn(float $v) => round($v / $step) * $step;
-        $spread = (float) $p['range_percent'] / 100;
-        return ['min' => $round($mid * (1 - $spread)), 'max' => $round($mid * (1 + $spread)), 'mid' => $round($mid), 'percent' => round($percent, 1)];
+        $max = $round($newPrice * $percent / 100);
+        $min = min($max, $round($newPrice * $low / 100));
+        return ['min' => $min, 'max' => $max, 'mid' => $round(($min + $max) / 2), 'percent' => round($percent, 1)];
     }
 
     /** @return list<array{id: int, name: string, models: list<array<string, mixed>>}> */

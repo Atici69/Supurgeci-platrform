@@ -594,3 +594,18 @@ body{overflow-x:clip}
   .cat-big-tile h3{font-size:19px}.cat-big-tile p{font-size:13px}
   .cat-big-tile img{max-height:150px}
 }
+/* robotunu sat: hızlı fiyat */
+.bb-quick{max-width:760px;margin:0 auto 18px}
+.bb-send{max-width:760px;margin:0 auto}
+.bb-label{font-weight:600;margin:14px 0 8px}
+.bb-quick .bb-conditions{grid-template-columns:repeat(3,1fr)}
+.bb-result{margin-top:18px;border-radius:16px;padding:20px 18px;text-align:center;background:linear-gradient(180deg,#fff,var(--sky));border:2px solid var(--action)}
+.bb-result.is-new{animation:bbPop .45s ease-out}
+.bb-result-label{margin:0;font-weight:600;color:var(--ink-2)}
+.bb-price{font-size:clamp(26px,6vw,36px);font-weight:800;color:var(--navy);margin:6px 0 4px;line-height:1.15}
+.bb-price.is-price{animation:bbGlow 1.6s ease-in-out infinite}
+.bb-result-note{margin:0 0 10px;color:var(--ink-2)}
+@keyframes bbPop{from{transform:scale(.97);opacity:.4}to{transform:scale(1);opacity:1}}
+@keyframes bbGlow{0%,100%{color:var(--navy);text-shadow:none}50%{color:var(--action);text-shadow:0 0 18px rgba(0,120,255,.25)}}
+@media (prefers-reduced-motion:reduce){.bb-price.is-price,.bb-result.is-new{animation:none}}
+@media (max-width:700px){.bb-quick .bb-conditions{grid-template-columns:1fr}}

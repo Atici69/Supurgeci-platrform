@@ -4,19 +4,19 @@ echo $this->render('buyback::admin/_tabs', ['active' => 'ayarlar']); ?>
     <?= csrf_field() ?>
     <section class="card">
         <h2>Fiyat politikası</h2>
-        <p class="help" style="margin:0 0 12px">Tahmini teklif, sıfır fiyatının yüzdesi olarak hesaplanır: durumun oranı, seçeneklerin etkisi eklenir, yaş indirimi düşülür, sonra ± aralık payı uygulanır.
-            <?php if ($example): ?>Şu ayarlarla sıfırı 35.000 TL olan, iyi durumda, kutulu ve faturalı bir robot için müşteri <b><?= e(money($example['min'])) ?> - <?= e(money($example['max'])) ?></b> görür.<?php endif; ?></p>
+        <p class="help" style="margin:0 0 12px">Müşteri marka, model ve durumu seçince aralığı hemen görür. Üst sınır sıfır fiyatının durum oranı kadarıdır, alt sınır bundan aralık payı kadar puan aşağıdadır.
+            <?php if ($example): ?>Şu ayarlarla sıfırı 35.000 TL olan, iyi durumdaki bir robot için müşteri <b><?= e(money($example['min'])) ?> - <?= e(money($example['max'])) ?></b> görür.<?php endif; ?></p>
         <h3>Durum oranları (sıfır fiyatının %'si)</h3>
         <div class="grid-4">
             <?php foreach ($policy['conditions'] as $code => $c): ?><label><?= e($c['label']) ?><input name="cond_<?= e($code) ?>" value="<?= e((string) $c['percent']) ?>" inputmode="decimal"></label><?php endforeach; ?>
         </div>
-        <h3>Seçeneklerin etkisi (puan, eksi olabilir)</h3>
+        <h3>Seçeneklerin etkisi (puan, eksi olabilir; hızlı formda sorulmaz, 0 bırakın)</h3>
         <div class="grid-3">
             <?php foreach ($policy['options'] as $code => $o): ?><label><?= e($o['label']) ?><input name="opt_<?= e($code) ?>" value="<?= e((string) $o['points']) ?>" inputmode="decimal"></label><?php endforeach; ?>
         </div>
         <h3>Sınırlar</h3>
         <div class="grid-3">
-            <label>Aralık payı (±%)<input name="range_percent" value="<?= e((string) $policy['range_percent']) ?>" inputmode="decimal"></label>
+            <label>Aralık payı (puan, üst sınırın altına)<input name="range_percent" value="<?= e((string) $policy['range_percent']) ?>" inputmode="decimal"></label>
             <label>Yaş indirimi başlangıcı (yıl)<input name="age_free_years" value="<?= e((string) $policy['age_free_years']) ?>" inputmode="numeric"></label>
             <label>Sonraki her yıl için düşülen puan<input name="age_points_per_year" value="<?= e((string) $policy['age_points_per_year']) ?>" inputmode="decimal"></label>
             <label>En düşük oran (%)<input name="min_percent" value="<?= e((string) $policy['min_percent']) ?>" inputmode="decimal"></label>

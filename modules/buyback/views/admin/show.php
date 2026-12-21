@@ -7,7 +7,7 @@ echo $this->render('buyback::admin/_tabs', ['active' => 'talepler']); ?>
     <div>
         <section class="card">
             <div class="card-head"><h2><?= e($r['brand_text'] . ' ' . $r['model_text']) ?></h2><span class="badge"><?= e(Buyback::STATUSES[$r['status']] ?? $r['status']) ?></span></div>
-            <p>Durum: <b><?= e($policy['conditions'][$r['condition_code']]['label'] ?? $r['condition_code']) ?></b><?= $opts ? ' · ' . e(implode(', ', $opts)) : '' ?></p>
+            <p>Durum: <b><?= e($policy['conditions'][$r['condition_code']]['label'] ?? (\Sp\Modules\Buyback\Buyback::LEGACY_CONDITIONS[$r['condition_code']] ?? $r['condition_code'])) ?></b><?= $opts ? ' · ' . e(implode(', ', $opts)) : '' ?></p>
             <?php if ($r['note'] !== ''): ?><p style="background:#f8fafc;padding:10px;border-radius:8px"><?= nl2br(e($r['note'])) ?></p><?php endif; ?>
             <p class="muted small">Talep tarihi <?= e(date('d.m.Y H:i', strtotime((string) $r['created_at']))) ?>
                 <?php if ((float) $r['new_price_at'] > 0): ?> · o günkü sıfır fiyatı <?= e(money((float) $r['new_price_at'])) ?><?php endif; ?>

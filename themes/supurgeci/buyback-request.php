@@ -16,7 +16,7 @@ $pos = array_search($r['status'], $flow, true);
     <?php endif; ?>
     <section class="box">
         <h2><?= e($r['brand_text'] . ' ' . $r['model_text']) ?></h2>
-        <p>Durum: <?= e($policy['conditions'][$r['condition_code']]['label'] ?? $r['condition_code']) ?><?= $opts ? ' · ' . e(implode(', ', $opts)) : '' ?></p>
+        <p>Durum: <?= e($policy['conditions'][$r['condition_code']]['label'] ?? (\Sp\Modules\Buyback\Buyback::LEGACY_CONDITIONS[$r['condition_code']] ?? $r['condition_code'])) ?><?= $opts ? ' · ' . e(implode(', ', $opts)) : '' ?></p>
         <?php if ($files): ?><p class="muted small"><?= count($files) ?> dosya eklendi.</p><?php endif; ?>
         <?php if ($r['status'] === 'inspected' && (float) $r['final_price'] > 0): ?>
             <p class="bb-range">Net teklifimiz: <?= e(money((float) $r['final_price'])) ?></p>

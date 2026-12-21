@@ -207,7 +207,7 @@ final class AdminController extends BaseAdmin
     public function policy(Request $r): Response
     {
         $bb = $this->bb();
-        $example = $bb->estimate(35000, 'good', ['box', 'invoice']);
+        $example = $bb->estimate(35000, 'good', []);
         return $this->page('buyback::admin/policy', 'Robotunu sat ayarları', ['policy' => $bb->policy(), 'limits' => $bb->limits(), 'example' => $example,
             'uploadMax' => \Sp\Core\Support\Env::ini('upload_max_filesize', '?'), 'postMax' => \Sp\Core\Support\Env::ini('post_max_size', '?')]);
     }
