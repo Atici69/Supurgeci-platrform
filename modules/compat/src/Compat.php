@@ -233,7 +233,7 @@ final class Compat
         return array_values(array_unique(array_map('intval', $ids)));
     }
 
-    /** Marka kartı görseli yoksa: markanın en çok satan, fotoğraflı 2 parçası. @return list<string> */
+    /** Marka kartı görseli yoksa fotoğraflı 2 parça: önce fırça, sonra filtre; mop, bez ve deterjan setleri kullanılmaz. @return list<string> */
     public function cardPhotos(int $brandId, int $limit = 2): array
     {
         $ids = $this->productIdsForBrand($brandId);
@@ -243,7 +243,9 @@ final class Compat
         return array_column($this->db()->all('SELECT m.path FROM products p
             JOIN product_images pi ON pi.product_id = p.id AND pi.sort = (SELECT MIN(sort) FROM product_images x WHERE x.product_id = p.id)
             JOIN media m ON m.id = pi.media_id
-            WHERE p.active = 1 AND p.id IN (' . implode(',', $ids) . ') ORDER BY p.sold_count DESC, p.id DESC LIMIT ' . (int) $limit), 'path');
+            WHERE p.active = 1 AND p.id IN (' . implode(',', $ids) . ')
+              AND LOWER(p.name) NOT LIKE \'%eterjan%\' AND LOWER(p.name) NOT LIKE \'%mop%\' AND LOWER(p.name) NOT LIKE \'%paspas%\' AND LOWER(p.name) NOT LIKE \'% bez%\'
+            ORDER BY CASE WHEN p.name LIKE \'%ırça%\' OR p.name LIKE \'%irca%\' THEN 0 WHEN LOWER(p.name) LIKE \'%filtre%\' THEN 1 ELSE 2 END, p.sold_count DESC, p.id DESC LIMIT ' . (int) $limit), 'path');
     }
 
     /** @return list<array<string, mixed>> */

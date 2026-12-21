@@ -182,4 +182,25 @@ final class CompatTest extends TestCase
         $this->assertNotContains('/marka/supurgeci"', $this->request('GET', '/markalar')->body);
         $this->assertNotSame(0, $c);
     }
+
+    public function testBrandCardPhotosSkipCleaningSets(): void
+    {
+        $app = $this->compatApp();
+        $db = $app->db();
+        $root = $db->insert('categories', ['parent_id' => 0, 'name' => 'Robot Süpürge Yedek Parçaları', 'slug' => 'robot-supurge-yedek-parcalari',
+            'description' => '', 'sort' => 0, 'active' => 1, 'in_menu' => 1, 'created_at' => $db->now(), 'updated_at' => $db->now()]);
+        $db->insert('categories', ['parent_id' => $root, 'name' => 'Xiaomi Robot Süpürge Yedek Parçaları', 'slug' => 'xiaomi-robot-supurge-yedek-parcalari',
+            'description' => '', 'sort' => 0, 'active' => 1, 'in_menu' => 1, 'created_at' => $db->now(), 'updated_at' => $db->now()]);
+        $this->product($app, 'Süpürgeci XIAOMI S20 Robot Süpürge', 'robot-supurgeler', 'XIAOMI');
+        $mop = $this->product($app, 'Süpürgeci Xiaomi X20 Mop Bezi + Robot Süpürge Deterjanı', 'xiaomi-robot-supurge-yedek-parcalari', 'Süpürgeci');
+        $brush = $this->product($app, 'Süpürgeci Xiaomi X20 Uyumlu Yan Fırça', 'xiaomi-robot-supurge-yedek-parcalari', 'Süpürgeci');
+        $now = $db->now();
+        foreach ([$mop => 'mop.jpg', $brush => 'firca.jpg'] as $pid => $path) {
+            $mid = $db->insert('media', ['path' => 'uploads/' . $path, 'original_name' => $path, 'mime' => 'image/jpeg', 'size' => 1, 'width' => 1, 'height' => 1,
+                'alt' => '', 'checksum' => $path, 'source_url' => '', 'user_id' => 0, 'created_at' => $now, 'updated_at' => $now]);
+            $db->insert('product_images', ['product_id' => $pid, 'media_id' => $mid, 'alt' => '', 'sort' => 0]);
+        }
+        $xiaomi = (int) $db->value("SELECT id FROM brands WHERE slug = 'xiaomi'");
+        $this->assertSame(['uploads/firca.jpg'], $app->container->get('compat')->cardPhotos($xiaomi));
+    }
 }
