@@ -1,7 +1,7 @@
 <?php
 /** Ürün vitrini: sekmeli (config.tabs) veya tek filtre (config.filter). @var array $section @var \Sp\Modules\Storefront\Storefront $store */
 $cfg = $section['config'];
-$limit = (int) ($cfg['limit'] ?? 10);
+$limit = (int) ($cfg['limit'] ?? 20);
 $tabs = $cfg['tabs'] ?? [($cfg['filter'] ?? 'cok-satan') => $section['title']];
 $panels = [];
 foreach ($tabs as $key => $label) {

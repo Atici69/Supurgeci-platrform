@@ -202,6 +202,12 @@ final class Storefront
         if ($tab === 'cok-satan' && !$this->hasSales()) {
             $f['sort'] = 'karisik';
         }
+        if ($tab !== 'used' && ($mixed = $this->mixedShowcase($f, $limit))) {
+            foreach ($mixed as $r) {
+                $this->shown[(int) $r['id']] = true;
+            }
+            return $mixed;
+        }
         $pool = $this->catalog()->query($f + ['in_stock' => true, 'with_image' => true], 1, min(200, $limit * 8))['rows'];
         if (count($pool) < $limit) {   // fotoğraflı ürün azsa fotoğrafsızlar da girsin
             $ids = array_column($pool, 'id');
@@ -216,6 +222,64 @@ final class Storefront
             $this->shown[(int) $r['id']] = true;
         }
         return $picked;
+    }
+
+    /**
+     * Ana sayfa vitrini için karışık liste: robot süpürge, parça, dikey süpürge, parça… sırasıyla.
+     * Mop bezi, deterjan ve temizlik setleri vitrine girmez. Kökler yoksa boş döner (eski davranış).
+     * @return list<array<string, mixed>>
+     */
+    private function mixedShowcase(array $f, int $limit): array
+    {
+        $layout = new \Sp\Modules\Catalog\CategoryLayout($this->app);
+        $robot = $layout->rootId(\Sp\Modules\Catalog\CategoryLayout::ROBOT);
+        $dikey = $layout->rootId(\Sp\Modules\Catalog\CategoryLayout::DIKEY);
+        $rParts = $layout->rootId(\Sp\Modules\Catalog\CategoryLayout::ROBOT_PARTS);
+        $dParts = $layout->rootId(\Sp\Modules\Catalog\CategoryLayout::DIKEY_PARTS);
+        if (!$robot || !$rParts) {
+            return [];
+        }
+        $clean = $layout->rootId(\Sp\Modules\Catalog\CategoryLayout::OTHER);
+        $exclude = array_merge(
+            $clean ? $this->catalog()->descendantIds($clean) : [],
+            $layout->typeIds(\Sp\Modules\Catalog\CategoryLayout::ROBOT_PARTS, ['mop', 'deterjan']),
+            $layout->typeIds(\Sp\Modules\Catalog\CategoryLayout::DIKEY_PARTS, ['mop'])
+        );
+        $noClean = fn(array $r) => !preg_match('/(?<!\pL)(mop|paspas|bez|bezi|deterjan\pL*)(?!\pL)/u', tr_lower((string) $r['name']));
+        $group = function (int $root) use ($f, $limit, $exclude, $noClean): array {
+            if (!$root) {
+                return [];
+            }
+            $q = $f + ['category' => $root, 'in_stock' => true, 'with_image' => true, 'exclude_categories' => $exclude ?: [0]];
+            $rows = array_values(array_filter($this->catalog()->query($q, 1, min(200, $limit * 6))['rows'], $noClean));
+            return $this->diversify($rows, $limit);
+        };
+        $groups = ['robot' => $group($robot), 'rparts' => $group($rParts), 'dikey' => $group($dikey), 'dparts' => $group($dParts)];
+        $pattern = ['robot', 'rparts', 'dikey', 'rparts', 'robot', 'rparts', 'dikey', 'dparts'];
+        $out = [];
+        $seen = [];
+        $guard = 0;
+        while (count($out) < $limit && $guard++ < $limit * 10) {
+            $progress = false;
+            foreach ($pattern as $g) {
+                if (count($out) >= $limit) {
+                    break;
+                }
+                while ($groups[$g]) {
+                    $r = array_shift($groups[$g]);
+                    if (!isset($seen[(int) $r['id']])) {
+                        $seen[(int) $r['id']] = true;
+                        $out[] = $r;
+                        $progress = true;
+                        break;
+                    }
+                }
+            }
+            if (!$progress) {
+                break;
+            }
+        }
+        return $out;
     }
 
     /** @param list<array<string, mixed>> $rows @return list<array<string, mixed>> */

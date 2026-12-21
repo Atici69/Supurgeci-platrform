@@ -188,6 +188,38 @@ final class CategoryLayout
         return $out;
     }
 
+    /**
+     * Seçilen türlerin kategori kimlikleri (ör. vitrinden mop ve deterjanı çıkarmak için).
+     * @param list<string> $keys @return list<int>
+     */
+    public function typeIds(string $rootSlug, array $keys): array
+    {
+        $this->load();
+        $root = $this->rootIdsBySlug()[$rootSlug] ?? 0;
+        $types = $rootSlug === self::DIKEY_PARTS ? self::DIKEY_TYPES : self::ROBOT_TYPES;
+        $out = [];
+        foreach ($keys as $key) {
+            $t = $types[$key] ?? null;
+            if (!$t || !$root) {
+                continue;
+            }
+            foreach ($this->cats as $c) {
+                if ((int) $c['parent_id'] === $root && ($c['slug'] === $t[1] || (!empty($t['reuse']) && str_contains(tr_lower((string) $c['name']), $t['reuse'])))) {
+                    $out[] = (int) $c['id'];
+                    break;
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** Ana kökün kimliği (yoksa 0). */
+    public function rootId(string $slug): int
+    {
+        $this->load();
+        return $this->rootIdsBySlug()[$slug] ?? 0;
+    }
+
     public function assignTypes(): int
     {
         $this->load();

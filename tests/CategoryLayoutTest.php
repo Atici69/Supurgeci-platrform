@@ -147,4 +147,31 @@ final class CategoryLayoutTest extends TestCase
         $this->assertSame('deterjan', CategoryLayout::typeOf('Xiaomi X20 Robot Süpürge Mop Bezi + Robot Süpürge Deterjanı - Lavanta', $types));
         $this->assertSame('set', CategoryLayout::typeOf('Xiaomi S12 Ana Fırça ve Filtre Seti', $types));
     }
+
+    public function testShowcaseMixesWithoutCleaning(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'shop', 'storefront']);
+        $robot = $this->cat($app, 'Robot Süpürgeler');
+        $parts = $this->cat($app, 'Robot Süpürge Yedek Parçaları');
+        $xiaomi = $this->cat($app, 'Xiaomi Robot Süpürge Yedek Parçaları', $parts);
+        $yedekDiger = $this->cat($app, 'Yedek Diğer');
+        $r1 = $this->product($app, 'Roborock Q7 Robot Süpürge', $robot);
+        $b1 = $this->product($app, 'Xiaomi S12 Uyumlu Yan Fırça', $xiaomi);
+        $m1 = $this->product($app, 'Xiaomi S12 Uyumlu Mop Bezi', $xiaomi);
+        $c1 = $this->product($app, 'Xiaomi X20 Mop Bezi + Deterjan', $yedekDiger);
+        (new CategoryLayout($app))->apply();
+        $app->container->get('catalog')->flush();
+        // fotoğraf şartı: vitrin fotoğraflı ürün ister, testte hepsine sahte görsel bağla
+        $now = $app->db()->now();
+        foreach ([$r1, $b1, $m1, $c1] as $pid) {
+            $mid = $app->db()->insert('media', ['path' => 'uploads/t' . $pid . '.jpg', 'original_name' => 't.jpg', 'mime' => 'image/jpeg', 'size' => 1, 'width' => 1, 'height' => 1, 'alt' => '', 'checksum' => 'c' . $pid, 'source_url' => '', 'user_id' => 0, 'created_at' => $now, 'updated_at' => $now]);
+            $app->db()->insert('product_images', ['product_id' => $pid, 'media_id' => $mid, 'alt' => '', 'sort' => 0]);
+        }
+        $ids = array_map(fn($r) => (int) $r['id'], $app->container->get('storefront')->products('yeni', 20));
+        $this->assertTrue(in_array($r1, $ids, true), 'robot vitrinde');
+        $this->assertTrue(in_array($b1, $ids, true), 'fırça vitrinde');
+        $this->assertFalse(in_array($m1, $ids, true), 'mop bezi vitrinde olmamalı');
+        $this->assertFalse(in_array($c1, $ids, true), 'temizlik seti vitrinde olmamalı');
+        $this->assertSame($r1, $ids[0], 'ilk ürün robot');
+    }
 }

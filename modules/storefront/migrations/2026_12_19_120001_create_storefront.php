@@ -67,7 +67,7 @@ return [
             ['trust', 'Hizmet şeridi', []],
             ['categories', 'Kategoriler', ['limit' => 8]],
             ['secondhand', 'Robotunu sat', []],
-            ['products', 'Ürün vitrini', ['tabs' => ['cok-satan' => 'Çok satanlar', 'yeni' => 'Yeni gelenler', 'firsat' => 'Fırsatlar'], 'limit' => 10]],
+            ['products', 'Ürün vitrini', ['tabs' => ['cok-satan' => 'Çok satanlar', 'yeni' => 'Yeni gelenler', 'firsat' => 'Fırsatlar'], 'limit' => 20]],
             ['banners', 'Kampanya alanı', []],
             ['brands', 'Markalar', []],
             ['products', 'İkinci el robotlar', ['filter' => 'used', 'limit' => 5]],

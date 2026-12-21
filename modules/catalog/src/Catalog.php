@@ -190,6 +190,10 @@ final class Catalog
             $in = implode(',', array_map('intval', $ids));
             $where[] = "(p.category_id IN ($in) OR p.id IN (SELECT product_id FROM product_categories WHERE category_id IN ($in)))";
         }
+        if (!empty($f['exclude_categories'])) {
+            $ex = implode(',', array_map('intval', (array) $f['exclude_categories']));
+            $where[] = "(p.category_id NOT IN ($ex) AND NOT EXISTS (SELECT 1 FROM product_categories xc WHERE xc.product_id = p.id AND xc.category_id IN ($ex)))";
+        }
         if (!empty($f['brand'])) {
             $where[] = 'p.brand_id IN (' . implode(',', array_map('intval', (array) $f['brand'])) . ')';
         }
