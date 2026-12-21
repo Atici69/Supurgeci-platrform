@@ -1,0 +1,98 @@
+name: Validate and package Süpürgeci SEO safety patch
+
+on:
+  push:
+    branches:
+      - fix/seo-backup-safety-20261221
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - "core/Install/Installer.php"
+      - "core/Support/Backup.php"
+      - "tests/BackupTest.php"
+      - ".github/workflows/seo-safety-patch.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, gd, mbstring, pdo_sqlite, xmlreader, zip, zlib
+          coverage: none
+
+      - name: PHP syntax checks
+        run: |
+          php -l core/Install/Installer.php
+          php -l core/Support/Backup.php
+          php -l tests/BackupTest.php
+          php -l modules/storefront/src/Seo.php
+          php -l modules/storefront/src/StoreController.php
+          php -l themes/supurgeci/layout.php
+
+      - name: Existing SEO regression tests
+        run: php tests/run.php Seo
+
+      - name: Backup regression tests
+        run: php tests/run.php Backup
+
+      - name: Full automated test suite
+        run: php tests/run.php
+
+      - name: Build targeted cPanel patch ZIP
+        run: |
+          set -euo pipefail
+          rm -rf release-patch
+          mkdir -p release-patch/core/Install
+          mkdir -p release-patch/core/Support
+          mkdir -p release-patch/docs
+          cp core/Install/Installer.php release-patch/core/Install/
+          cp core/Support/Backup.php release-patch/core/Support/
+          cat > release-patch/INSTALL.txt <<'EOF'
+          SÜPÜRGECİ — OTOMATİK YEDEKLEME GÜVENLİK YAMASI
+
+          Bu paket TAM SİTE değildir. Yalnızca iki mevcut PHP dosyasını günceller.
+          SEO üretimi (Seo.php, StoreController.php ve tema SEO alanları) zaten
+          develop dalında bulunduğundan değiştirilmez.
+
+          YÜKLEMEDEN ÖNCE:
+          1. cPanel üzerinden public_html dosyalarının tam yedeğini alın.
+          2. Veritabanını SQL olarak dışa aktarın.
+          3. Canlı kodun bu paketin kaynak commit'iyle aynı sürüm olduğundan emin olun.
+
+          YÜKLEME:
+          core/Install/Installer.php ve core/Support/Backup.php dosyalarını aynı
+          göreli yollardaki dosyalarla değiştirin. Tüm public_html üzerine açmayın.
+
+          DAVRANIŞ:
+          Yönetim panelindeki veritabanı migration/güncelleme adımından önce SQL
+          yedeği alınır. Yedekleme başarısızsa migration başlamaz.
+          PHP zlib etkin ve storage/backups yazılabilir olmalıdır.
+          SQL yedeği görsel ve yüklenen dosyaları kapsamaz; cPanel dosya yedeği
+          ayrıca gereklidir.
+
+          Canlıya yükleme öncesi staging ortamında test edin. Bu paket otomatik
+          yayın yapmaz ve veritabanına kendiliğinden müdahale etmez.
+          EOF
+          cd release-patch
+          zip -qr ../supurgeci-seo-safety-patch.zip .
+          cd ..
+          unzip -t supurgeci-seo-safety-patch.zip
+          sha256sum supurgeci-seo-safety-patch.zip
+
+      - name: Upload patch artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: supurgeci-seo-safety-patch
+          path: supurgeci-seo-safety-patch.zip
+          if-no-files-found: error
+          retention-days: 14
