@@ -6,9 +6,33 @@ $tl = fn($v) => money((float) $v);
     <a class="btn <?= $tab === 'kategori' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol')) ?>">Kategoriler</a>
     <a class="btn <?= $tab === 'fiyat' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=fiyat')) ?>">Süpürge fiyatları</a>
     <a class="btn <?= $tab === 'piyasa' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=piyasa')) ?>">Piyasa fiyatı + kâr</a>
+    <a class="btn <?= $tab === 'duzen' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=duzen')) ?>">Kategori düzeni</a>
 </div>
 
-<?php if ($tab === 'piyasa'): /** @var array $devices @var string $listText @var ?string $lastBackup @var float $margin */ ?>
+<?php if ($tab === 'duzen'): /** @var array $plan @var bool $applied @var array $roots */ ?>
+<section class="card">
+    <div class="card-head"><h2>Beş ana kategori</h2><span class="muted"><?= $applied ? 'Uygulandı' : 'Henüz uygulanmadı' ?></span></div>
+    <p class="muted">Vitrinde yalnızca şu ana kategoriler görünür: <?= e(implode(', ', array_map(fn($r) => $r[0], $roots))) ?>.
+        Diğer ana kategoriler alt kategorileriyle birlikte bunlardan birinin altına taşınır; adresleri değişmez, ürün silinmez.
+        Yedek parçalar marka kategorisinde kalır ve adına bakılarak türüne göre (Fırçalar, Filtreler, Mop ve Paspas Bezleri, Toz Torbaları…) ayrıca listelenir.
+        Tedarikçi güncellemesinden sonra türler kendiliğinden yeniden atanır.</p>
+    <?php if ($plan): ?>
+    <table class="table">
+        <thead><tr><th>Şu anki ana kategori</th><th>Gideceği yer</th></tr></thead>
+        <tbody>
+        <?php foreach ($plan as $p): ?>
+            <tr><td><?= e($p['name']) ?> <code class="muted small">/kategori/<?= e($p['slug']) ?></code></td><td><strong><?= e($p['to']) ?></strong></td></tr>
+        <?php endforeach; ?>
+        </tbody>
+    </table>
+    <?php else: ?><p><strong>Bütün kategoriler beş ana kategorinin altında.</strong></p><?php endif; ?>
+    <form method="post" action="<?= e(url('/yonetim/urun-kontrol/duzen')) ?>" style="margin-top:12px">
+        <?= csrf_field() ?>
+        <button class="btn btn-primary" data-confirm="Kategori düzeni uygulansın mı? Ürün silinmez."><?= $applied ? 'Düzeni ve parça türlerini yenile' : 'Düzeni uygula' ?></button>
+    </form>
+</section>
+
+<?php elseif ($tab === 'piyasa'): /** @var array $devices @var string $listText @var ?string $lastBackup @var float $margin */ ?>
 <section class="card">
     <div class="card-head"><h2>Piyasa fiyatına göre fiyatlandır</h2><span class="muted"><?= count($devices) ?> robot ve dikey süpürge yayında</span></div>
     <p class="muted">Her süpürge için piyasadaki en ucuz yeni ürün fiyatını (ör. Akakçe veya Cimri'deki en ucuz satıcı) her satıra

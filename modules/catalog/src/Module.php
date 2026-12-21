@@ -21,6 +21,13 @@ final class Module extends BaseModule
             $ev->on($e, fn() => $app->container->get('catalog')->flush(), 1);
         }
         // Silinen ürünün adresi kaybolmasın: kategorisine 301
+        // tedarikçi güncellemesi kategori bağlantılarını yeniler: parça türleri yeniden atanır
+        $ev->on('importer.finished', function () use ($app) {
+            $layout = new CategoryLayout($app);
+            if ($layout->applied()) {
+                $layout->assignTypes();
+            }
+        });
         $ev->on('product.deleted', function (array $p) use ($app) {
             if (!empty($p['slug']) && !$app->db()->value('SELECT id FROM redirects WHERE source = ?', ['/urun/' . $p['slug']])) {
                 $app->db()->insert('redirects', ['source' => '/urun/' . $p['slug'], 'target' => '/urunler', 'status' => 301, 'hits' => 0, 'created_at' => $app->db()->now()]);
@@ -73,6 +80,7 @@ final class Module extends BaseModule
             $r->group('/urun-kontrol', ['perm:catalog.manage'], function (Router $r) {
                 $r->get('/', [CheckController::class, 'index'])->name('admin.catalog_check');
                 $r->post('/kategori', [CheckController::class, 'applyCategories']);
+                $r->post('/duzen', [CheckController::class, 'applyLayout']);
                 $r->post('/yayindan-kaldir', [CheckController::class, 'unpublish']);
                 $r->post('/piyasa', [CheckController::class, 'applyMarket']);
                 $r->post('/piyasa/geri-al', [CheckController::class, 'undoMarket']);

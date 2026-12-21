@@ -13,7 +13,7 @@ final class CheckController extends AdminController
 {
     public function index(Request $r): Response
     {
-        $tab = in_array($r->str('sekme'), ['fiyat', 'piyasa'], true) ? $r->str('sekme') : 'kategori';
+        $tab = in_array($r->str('sekme'), ['fiyat', 'piyasa', 'duzen'], true) ? $r->str('sekme') : 'kategori';
         $data = ['tab' => $tab];
         if ($tab === 'kategori') {
             $audit = new CategoryAudit($this->app);
@@ -24,6 +24,9 @@ final class CheckController extends AdminController
             }
             arsort($byTarget);
             $data += ['suggestions' => array_slice($all, 0, 300), 'total' => count($all), 'byTarget' => $byTarget, 'types' => CategoryAudit::TYPES];
+        } elseif ($tab === 'duzen') {
+            $layout = new CategoryLayout($this->app);
+            $data += ['plan' => $layout->plan(), 'applied' => $layout->applied(), 'roots' => CategoryLayout::ROOTS];
         } elseif ($tab === 'piyasa') {
             $mp = new MarketPrice($this->app);
             $data += ['devices' => $mp->devices(), 'listText' => $mp->listText(), 'lastBackup' => $mp->lastBackup(), 'types' => CategoryAudit::TYPES,
@@ -43,6 +46,14 @@ final class CheckController extends AdminController
         $moved = (new CategoryAudit($this->app))->apply($ids);
         Activity::log('catalog.category_audit', 'product', 0, ['moved' => $moved]);
         return $this->redirect('/yonetim/urun-kontrol', $moved . ' ürün kendi kategorisine taşındı.');
+    }
+
+    public function applyLayout(Request $r): Response
+    {
+        $res = (new CategoryLayout($this->app))->apply();
+        Activity::log('catalog.category_layout', 'category', 0, $res);
+        return $this->redirect('/yonetim/urun-kontrol?sekme=duzen', 'Kategori düzeni uygulandı: ' . $res['moved'] . ' kategori taşındı, '
+            . $res['created'] . ' yeni kategori açıldı, ' . $res['typed'] . ' yedek parça türüne göre ayrıldı. Ürün silinmedi.');
     }
 
     public function unpublish(Request $r): Response

@@ -311,8 +311,19 @@ final class Storefront
             }
             $image = $c['image_id'] ? $this->app->db()->value('SELECT path FROM media WHERE id = ?', [$c['image_id']]) : null;
             $count = $this->catalog()->query(['category' => (int) $c['id']], 1, 1);
-            if (!$image && $count['rows']) {
-                $image = $count['rows'][0]['image'];
+            if (!$image && $count['total']) {
+                // fotoğraflı ürünlerden; yedek parça kökünde önce parça setlerinden (cihaz fotoğrafı görünmesin)
+                $pick = null;
+                foreach ($c['children'] as $kid) {
+                    $k = $this->catalog()->categories()[$kid] ?? null;
+                    if ($k && preg_match('/setler|fırça/u', tr_lower((string) $k['name']))) {
+                        $pick = $this->catalog()->query(['category' => (int) $k['id'], 'with_image' => true], 1, 1)['rows'][0]['image'] ?? null;
+                        if ($pick) {
+                            break;
+                        }
+                    }
+                }
+                $image = $pick ?: ($this->catalog()->query(['category' => (int) $c['id'], 'with_image' => true], 1, 1)['rows'][0]['image'] ?? $count['rows'][0]['image'] ?? null);
             }
             if (!$count['total']) {
                 continue;   // ürünü olmayan kategori kutusu gösterilmez
