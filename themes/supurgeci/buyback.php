@@ -2,7 +2,11 @@
 /** Robotunu sat: önce fiyatı gör (marka, model, durum), sonra istersen robotunu gönder. @var array $catalog @var array $policy @var array $limits @var array|null $customer */
 $this->extend('layout', ['title' => $title, 'canonical' => $canonical, 'description' => $description]);
 $name = old('name', $customer ? trim($customer['first_name'] . ' ' . $customer['last_name']) : '');
+$quickOpts = array_filter($policy['options'], fn($o) => !empty($o['quick']));
+$oldIn = (array) app()->session()->get('_old', []);
+$oldOpts = array_map('strval', array_filter((array) ($oldIn['options'] ?? []), 'is_scalar'));
 $data = ['catalog' => $catalog, 'policy' => ['conditions' => array_map(fn($c) => ['p' => (float) $c['percent']], $policy['conditions']),
+    'options' => array_map(fn($o) => (float) $o['points'], $quickOpts),
     'range' => (float) $policy['range_percent'], 'min' => (float) $policy['min_percent'], 'max' => (float) $policy['max_percent'], 'round' => (float) $policy['round_to']],
     'limits' => $limits];
 $hasError = (bool) app()->session()->get('_old');
@@ -43,6 +47,13 @@ $hasError = (bool) app()->session()->get('_old');
                         <span><b><?= e($c['label']) ?></b><small><?= e($c['desc']) ?></small></span></label>
                 <?php endforeach; ?>
             </div>
+            <?php if ($quickOpts): ?>
+            <div class="bb-opts">
+                <?php foreach ($quickOpts as $code => $o): ?>
+                    <label class="bb-opt"><input type="checkbox" name="options[]" value="<?= e($code) ?>" <?= in_array($code, $oldOpts, true) ? 'checked' : '' ?>><span><?= e($o['label']) ?></span></label>
+                <?php endforeach; ?>
+            </div>
+            <?php endif; ?>
 
             <div class="bb-result" data-bb-result hidden aria-live="polite">
                 <p class="bb-result-label" data-bb-result-label>Süpürgeci alım fiyatı</p>

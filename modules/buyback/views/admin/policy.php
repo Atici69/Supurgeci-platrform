@@ -10,9 +10,9 @@ echo $this->render('buyback::admin/_tabs', ['active' => 'ayarlar']); ?>
         <div class="grid-4">
             <?php foreach ($policy['conditions'] as $code => $c): ?><label><?= e($c['label']) ?><input name="cond_<?= e($code) ?>" value="<?= e((string) $c['percent']) ?>" inputmode="decimal"></label><?php endforeach; ?>
         </div>
-        <h3>Seçeneklerin etkisi (puan, eksi olabilir; hızlı formda sorulmaz, 0 bırakın)</h3>
+        <h3>Eksiklik kutucuklarının etkisi (puan; eksi değer fiyatı düşürür)</h3>
         <div class="grid-3">
-            <?php foreach ($policy['options'] as $code => $o): ?><label><?= e($o['label']) ?><input name="opt_<?= e($code) ?>" value="<?= e((string) $o['points']) ?>" inputmode="decimal"></label><?php endforeach; ?>
+            <?php foreach (array_filter($policy['options'], fn($o) => !empty($o['quick'])) as $code => $o): ?><label><?= e($o['label']) ?><input name="opt_<?= e($code) ?>" value="<?= e((string) $o['points']) ?>" inputmode="decimal"></label><?php endforeach; ?>
         </div>
         <h3>Sınırlar</h3>
         <div class="grid-3">

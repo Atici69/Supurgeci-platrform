@@ -609,3 +609,9 @@ body{overflow-x:clip}
 @keyframes bbGlow{0%,100%{color:var(--navy);text-shadow:none}50%{color:var(--action);text-shadow:0 0 18px rgba(0,120,255,.25)}}
 @media (prefers-reduced-motion:reduce){.bb-price.is-price,.bb-result.is-new{animation:none}}
 @media (max-width:700px){.bb-quick .bb-conditions{grid-template-columns:1fr}}
+/* robotunu sat: küçük ek bilgi kutucukları */
+.bb-opts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.bb-opt{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--line,#dfe3ea);border-radius:999px;font-size:.9rem;cursor:pointer;background:#fff;transition:border-color .15s,background .15s}
+.bb-opt input{margin:0;accent-color:var(--brand,#0b5cff)}
+.bb-opt:has(input:checked){border-color:var(--brand,#0b5cff);background:color-mix(in srgb,var(--brand,#0b5cff) 8%,#fff)}
+@media (max-width:640px){.bb-opt{font-size:.85rem;padding:6px 10px}}

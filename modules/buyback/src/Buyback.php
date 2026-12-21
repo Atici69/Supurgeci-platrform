@@ -10,8 +10,8 @@ use Sp\Core\Support\Activity;
  * Robotunu sat: ikinci el robot alım teklifi.
  *
  * Tahmini teklif aralığı: üst sınır = sıfır fiyatı × durumun oranı (Yakup: iyi %40, orta %35, kötü %30),
- * alt sınır = üst sınırdan aralık payı kadar puan aşağısı (varsayılan 5). Seçenekler ve yaş indirimi
- * varsayılan olarak etkisizdir; panelden açılabilir. Örnek: sıfırı 35.000 TL, iyi durumda → 12.250 - 14.000 TL.
+ * alt sınır = üst sınırdan aralık payı kadar puan aşağısı (varsayılan 5). Hızlı formdaki 8 eksiklik kutucuğunun
+ * her biri 2 puan düşürür; yaş indirimi varsayılan olarak kapalıdır. Örnek: sıfırı 35.000 TL, iyi durumda → 12.250 - 14.000 TL.
  * Gösterilen bütün fiyatlar tahminidir ve bağlayıcı değildir; net teklif ürün teslim alınıp incelendikten sonra verilir.
  */
 final class Buyback
@@ -28,13 +28,21 @@ final class Buyback
             'fair' => ['label' => 'Orta', 'desc' => 'Belirgin çizikler var ya da batarya süresi kısalmış, çalışıyor', 'percent' => 35],
             'poor' => ['label' => 'Kötü', 'desc' => 'Arızası ya da eksik parçası var, kısmen çalışıyor', 'percent' => 30],
         ],
+        // quick: hızlı formda küçük kutucuk olarak sorulur. Yakup 2026-12-21: her eksiklik 2 puan düşürür.
         'options' => [
-            'box' => ['label' => 'Kutusu var', 'points' => 0],
-            'invoice' => ['label' => 'Faturası var', 'points' => 0],
-            'warranty' => ['label' => 'Garantisi devam ediyor', 'points' => 0],
-            'accessories' => ['label' => 'Şarj istasyonu ve aksesuarları tam', 'points' => 0],
-            'battery_weak' => ['label' => 'Batarya çabuk bitiyor', 'points' => 0],
-            'no_station' => ['label' => 'Şarj istasyonu yok', 'points' => 0],
+            'no_box' => ['label' => 'Kutusu yok', 'points' => -2, 'quick' => true],
+            'no_invoice' => ['label' => 'Faturası yok', 'points' => -2, 'quick' => true],
+            'battery_weak' => ['label' => 'Batarya çabuk bitiyor', 'points' => -2, 'quick' => true],
+            'water_tank' => ['label' => 'Su haznesi kırık ya da yok', 'points' => -2, 'quick' => true],
+            'dust_bin' => ['label' => 'Toz haznesi kırık ya da yok', 'points' => -2, 'quick' => true],
+            'no_station' => ['label' => 'Şarj istasyonu yok', 'points' => -2, 'quick' => true],
+            'damaged' => ['label' => 'Kasada kırık ya da deforme var', 'points' => -2, 'quick' => true],
+            'parts_faulty' => ['label' => 'Fırça, tekerlek ya da sensör arızalı', 'points' => -2, 'quick' => true],
+            // eski taleplerde görünen seçenekler (formda sorulmaz)
+            'box' => ['label' => 'Kutusu var', 'points' => 0, 'quick' => false],
+            'invoice' => ['label' => 'Faturası var', 'points' => 0, 'quick' => false],
+            'warranty' => ['label' => 'Garantisi devam ediyor', 'points' => 0, 'quick' => false],
+            'accessories' => ['label' => 'Şarj istasyonu ve aksesuarları tam', 'points' => 0, 'quick' => false],
         ],
         'range_percent' => 5,          // aralık payı: alt sınır, üst sınırın bu kadar puan altı
         'age_free_years' => 3,         // bu yaşa kadar yaş indirimi yok

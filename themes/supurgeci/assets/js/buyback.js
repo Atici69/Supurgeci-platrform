@@ -61,7 +61,9 @@
       show('Bu model için fiyatı biz bildireceğiz', 'Size özel teklif', 'Robotunuzu gönderme formunu doldurun, ekibimiz fiyatı en kısa sürede iletsin.', false);
       return;
     }
-    let pct = Math.max(P.min, Math.min(P.max, P.conditions[cond].p));
+    let pct = P.conditions[cond].p;
+    form.querySelectorAll('[name="options[]"]:checked').forEach((o) => { pct += (P.options || {})[o.value] || 0; });
+    pct = Math.max(P.min, Math.min(P.max, pct));
     const step = Math.max(1, P.round);
     const r = (v) => Math.round(v / step) * step;
     const max = r(m.p * pct / 100);

@@ -50,7 +50,12 @@ final class BuybackTest extends TestCase
         $k = $this->bb($app)->estimate(10000, 'poor', []);
         $this->assertSame([2500.0, 3000.0], [$k['min'], $k['max']]);
         $this->assertSame(null, $this->bb($app)->estimate(0, 'good', []), 'sıfır fiyatı yoksa aralık yok');
-        $this->assertSame(40.0, $this->bb($app)->estimate(35000, 'good', ['box', 'invoice'], (int) date('Y') - 6)['percent'], 'seçenek ve yaş varsayılan olarak etkisiz');
+        $this->assertSame(40.0, $this->bb($app)->estimate(35000, 'good', ['box', 'invoice'], (int) date('Y') - 6)['percent'], 'eski artı seçenekler ve yaş etkisiz');
+        // her eksiklik 2 puan düşürür: iki eksiklik 40 → 36
+        $d = $this->bb($app)->estimate(35000, 'good', ['no_box', 'water_tank']);
+        $this->assertSame(36.0, $d['percent']);
+        $this->assertSame([10750.0, 12500.0], [$d['min'], $d['max']]);
+        $this->assertSame(8, count(array_filter($this->bb($app)->policy()['options'], fn($o) => !empty($o['quick']))), '8 eksiklik sorusu');
         $this->assertSame(null, $this->bb($app)->estimate(35000, 'very_good', []), 'eski durum artık yok');
         $this->assertSame('Çok iyi', $this->bb($app)->conditionLabel('very_good'), 'eski talepte ad görünür');
         // panelden oran değişir
@@ -68,6 +73,7 @@ final class BuybackTest extends TestCase
         $this->assertContains('Roborock', $form->body);
         $this->assertContains('bağlayıcı değildir', $form->body);
         $this->assertContains('Robotumu göndermek istiyorum', $form->body);
+        $this->assertContains('Su haznesi kırık ya da yok', $form->body);
         $this->assertNotContains('Çok iyi', $form->body, 'formda üç durum var');
         $r = $this->request('POST', '/robotunu-sat', $this->post(['model_id' => (string) $mid]));
         $this->assertSame(302, $r->status);
@@ -184,5 +190,26 @@ final class BuybackTest extends TestCase
         $this->assertSame(0, $p['options']['box']['points']);
         $this->assertSame(5, $p['range_percent']);
         $this->assertSame(250, $p['round_to'], 'diğer ayarlar korunur');
+        $mig2 = require SP_ROOT . '/modules/buyback/migrations/2026_12_21_220001_quick_options.php';
+        $mig2['up'](new \Sp\Core\Database\Schema($app->db()));
+        $p = json_decode((string) $app->db()->value("SELECT v FROM settings WHERE k = 'buyback.policy'"), true);
+        $this->assertSame(-2, $p['options']['water_tank']['points']);
+        $this->assertSame(0, $p['options']['box']['points']);
+        $app->settings()->set('buyback.policy', json_encode($p));
+        $this->assertSame(38.0, $this->bb($app)->estimate(10000, 'good', ['damaged'])['percent'], 'kayıtlı ayarla da eksiklik düşer');
+    }
+
+    public function testMarketPricesFillOnlyEmptyModels(): void
+    {
+        $app = $this->app2();
+        $db = $app->db();
+        $bid = (int) $db->value("SELECT id FROM bb_brands WHERE name = 'Roborock'");
+        $db->update('bb_models', ['new_price' => 30000], ['brand_id' => $bid, 'name' => 'Q8 Max']);   // elle girilmiş fiyat
+        $mig = require SP_ROOT . '/modules/buyback/migrations/2026_12_21_220002_market_prices.php';
+        $mig['up'](new \Sp\Core\Database\Schema($db));
+        $this->assertSame(30000.0, (float) $db->value("SELECT new_price FROM bb_models WHERE brand_id = ? AND name = 'Q8 Max'", [$bid]), 'elle girilen fiyat korunur');
+        $this->assertSame(22252.44, (float) $db->value("SELECT new_price FROM bb_models WHERE brand_id = ? AND name = 'Q7 Max'", [$bid]));
+        $this->assertSame(0.0, (float) $db->value("SELECT new_price FROM bb_models WHERE brand_id = ? AND name = 'S7'", [$bid]), 'eski model boş kalır');
+        $this->assertTrue((int) $db->value('SELECT COUNT(*) FROM bb_models WHERE new_price > 0') >= 35);
     }
 }
