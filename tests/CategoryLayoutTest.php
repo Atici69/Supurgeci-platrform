@@ -54,7 +54,7 @@ final class CategoryLayoutTest extends TestCase
         $layout = new CategoryLayout($app);
         $plan = array_column($layout->plan(), 'to', 'name');
         $this->assertSame('Dikey Süpürge Yedek Parçaları', $plan['Dyson Süpürge Yedek Parçaları']);
-        $this->assertSame('Diğer', $plan['Hava Temizleyici']);
+        $this->assertSame('Robot Süpürge Temizlik Malzemeleri', $plan['Hava Temizleyici']);
 
         $res = $layout->apply();
         $this->assertTrue($res['moved'] >= 6, 'taşınan: ' . $res['moved']);
@@ -92,5 +92,59 @@ final class CategoryLayoutTest extends TestCase
         $again = (new CategoryLayout($app))->apply();
         $this->assertSame(0, $again['moved']);
         $this->assertSame(0, $again['created']);
+    }
+
+    public function testOffMenuRootStaysAndRootNameKept(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'shop', 'storefront']);
+        $db = $app->db();
+        $yedekDiger = $this->cat($app, 'Yedek Diğer');
+        $hava = $this->cat($app, 'Hava Temizleyici Filtreleri');
+        $db->update('categories', ['in_menu' => 0], ['id' => $hava]);
+        $app->container->get('catalog')->flush();
+        $this->product($app, 'Xiaomi X20 Robot Süpürge Mop Bezi + Robot Süpürge Deterjanı', $yedekDiger);
+        $this->product($app, 'Xiaomi Air Purifier 4 Uyumlu Hepa Filtre', $hava);
+
+        $layout = new CategoryLayout($app);
+        $this->assertFalse(array_key_exists('Hava Temizleyici Filtreleri', array_column($layout->plan(), 'to', 'name')));
+        $layout->apply();
+        $this->assertSame(0, (int) $db->value('SELECT parent_id FROM categories WHERE id = ?', [$hava]), 'menü dışı kök yerinde kalır');
+        $this->assertSame('diger-urunler', $this->parentSlug($app, $yedekDiger));
+        $this->assertSame('Robot Süpürge Temizlik Malzemeleri', (string) $db->value("SELECT name FROM categories WHERE slug = 'diger-urunler'"));
+
+        $app->container->get('catalog')->flush();
+        $store = $app->container->get('storefront');
+        $slugs = array_column($store->displayRoots(), 'slug');
+        // tek dolu alt kategorisi olsa da kök kendi adıyla görünür; menü dışı kök vitrinde yok
+        $this->assertTrue(in_array('diger-urunler', $slugs, true), implode(',', $slugs));
+        $this->assertFalse(in_array('yedek-diger', $slugs, true));
+        $tiles = array_column($store->categoryTiles(), 'name');
+        $this->assertFalse(in_array('Hava Temizleyici Filtreleri', $tiles, true), implode(',', $tiles));
+    }
+
+    public function testDemotedCategoriesComeLast(): void
+    {
+        $app = $this->installedApp(['system', 'media', 'catalog', 'shop', 'storefront']);
+        $clean = $this->cat($app, 'Temizlik');
+        $parts = $this->cat($app, 'Parçalar');
+        $a = $this->product($app, 'Xiaomi Mop + Deterjan', $clean);
+        $b = $this->product($app, 'Xiaomi Yan Fırça', $parts);
+        $rows = $app->container->get('catalog')->query(['ids' => [$a, $b], 'demote_categories' => [$clean]], 1, 10)['rows'];
+        $this->assertSame([$b, $a], array_map(fn($r) => (int) $r['id'], $rows));
+
+        // tür sırası: fırça kategorisi önce, mop sonra
+        $brushCat = $this->cat($app, 'Fırçalar Test');
+        $mopCat = $this->cat($app, 'Mop Test');
+        $mop = $this->product($app, 'Mop Bezi', $mopCat);
+        $brush = $this->product($app, 'Yan Fırça', $brushCat);
+        $rows = $app->container->get('catalog')->query(['ids' => [$mop, $brush], 'rank_categories' => [$brushCat, $mopCat], 'sort' => 'onerilen'], 1, 10)['rows'];
+        $this->assertSame([$brush, $mop], array_map(fn($r) => (int) $r['id'], $rows));
+        // fiyat sıralamasında tür sırası uygulanmaz
+        $this->assertSame(2, count($app->container->get('catalog')->query(['ids' => [$mop, $brush], 'rank_categories' => [$brushCat], 'sort' => 'ucuz'], 1, 10)['rows']));
+
+        $ref = new \ReflectionClass(CategoryLayout::class);
+        $types = $ref->getConstant('ROBOT_TYPES');
+        $this->assertSame('deterjan', CategoryLayout::typeOf('Xiaomi X20 Robot Süpürge Mop Bezi + Robot Süpürge Deterjanı - Lavanta', $types));
+        $this->assertSame('set', CategoryLayout::typeOf('Xiaomi S12 Ana Fırça ve Filtre Seti', $types));
     }
 }

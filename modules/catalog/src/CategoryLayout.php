@@ -12,10 +12,11 @@ use Sp\Core\App;
  *  2. Dikey Süpürgeler          (ıslak-kuru, şarjlı el süpürgeleri)
  *  3. Robot Süpürge Yedek Parçaları (marka kategorileri, bataryalar, deterjanlar, aksesuarlar, teknik servis parçaları)
  *  4. Dikey Süpürge Yedek Parçaları (Dyson, ıslak-kuru süpürge parçaları)
- *  5. Diğer                     (hava temizleyici, küçük ev aletleri, mobilite ve kalanlar)
+ *  5. Robot Süpürge Temizlik Malzemeleri (mop bezi + deterjan setleri ve kalanlar)
  *
  * Diğer ana kategoriler adlarına bakılarak bu beşinden birinin altına taşınır (alt kategorileriyle birlikte;
- * adresleri değişmez). Hiçbir ürün ve kategori silinmez.
+ * adresleri değişmez). Hiçbir ürün ve kategori silinmez. Menüde gösterilmeyen ana kategoriler
+ * (ör. Hava Temizleyici Filtreleri) bilerek ayrı tutulmuştur; onlara dokunulmaz.
  *
  * Parça türleri (Fırçalar, Filtreler, Mop ve Bezler…) yedek parça ana kategorisinin altında ayrı kategorilerdir.
  * Ürün kendi marka kategorisinde kalır; türüne göre ek bir kategori bağlantısı alır. Tür ürün adından bulunur,
@@ -36,7 +37,7 @@ final class CategoryLayout
         self::DIKEY => ['Dikey Süpürgeler', 1],
         self::ROBOT_PARTS => ['Robot Süpürge Yedek Parçaları', 2],
         self::DIKEY_PARTS => ['Dikey Süpürge Yedek Parçaları', 3],
-        self::OTHER => ['Diğer', 9],
+        self::OTHER => ['Robot Süpürge Temizlik Malzemeleri', 9],
     ];
 
     /**
@@ -70,6 +71,12 @@ final class CategoryLayout
         'diger' => ['Diğer Parçalar', 'dikey-supurge-diger-parcalar', ''],
     ];
 
+    /**
+     * Vitrindeki sıra: önce asıl parçalar (fırça, filtre, fan ve motor…), en sonda sarf malzemesi ve deterjan.
+     * Hem tür kısayollarının hem de yedek parça sayfasındaki ürünlerin sırası budur.
+     */
+    public const PRIORITY = ['firca', 'filtre', 'fan', 'tekerlek', 'hazne', 'hortum', 'sensor', 'sarj', 'batarya', 'torba', 'set', 'mop', 'diger', 'deterjan'];
+
     /** @var array<int, array<string, mixed>> */
     private array $cats = [];
 
@@ -92,7 +99,7 @@ final class CategoryLayout
         $rootIds = $this->rootIdsBySlug();
         $out = [];
         foreach ($this->cats as $c) {
-            if ((int) $c['parent_id'] !== 0 || isset(self::ROOTS[$c['slug']]) || in_array((int) $c['id'], $rootIds, true)) {
+            if ((int) $c['parent_id'] !== 0 || isset(self::ROOTS[$c['slug']]) || in_array((int) $c['id'], $rootIds, true) || !self::inMenu($c)) {
                 continue;
             }
             $out[] = ['id' => (int) $c['id'], 'name' => (string) $c['name'], 'slug' => (string) $c['slug'], 'to' => self::ROOTS[self::targetFor((string) $c['name'])][0]];
@@ -128,8 +135,8 @@ final class CategoryLayout
             // 2) Kalan bütün ana kategoriler beş kökten birinin altına
             $this->load();
             foreach ($this->cats as $c) {
-                if ((int) $c['parent_id'] !== 0 || in_array((int) $c['id'], $roots, true)) {
-                    continue;
+                if ((int) $c['parent_id'] !== 0 || in_array((int) $c['id'], $roots, true) || !self::inMenu($c)) {
+                    continue;   // menü dışı ana kategoriler bilerek ayrı tutulur
                 }
                 $moved += $this->moveTo((int) $c['id'], $roots[self::targetFor((string) $c['name'])]);
             }
@@ -147,6 +154,40 @@ final class CategoryLayout
     }
 
     /** Yedek parçalara tür bağlantılarını (yeniden) atar. @return int tür bağlantısı alan ürün sayısı */
+    /**
+     * Yedek parça kökünün tür kategorileri, vitrin sırasıyla (ürün listesini sıralamak için).
+     * @return list<int>
+     */
+    public function rankIds(string $rootSlug): array
+    {
+        $this->load();
+        $roots = $this->rootIdsBySlug();
+        $root = $roots[$rootSlug] ?? 0;
+        $types = $rootSlug === self::DIKEY_PARTS ? self::DIKEY_TYPES : self::ROBOT_TYPES;
+        if (!$root) {
+            return [];
+        }
+        $found = [];
+        foreach ($types as $key => $t) {
+            foreach ($this->cats as $c) {
+                if ((int) $c['parent_id'] !== $root) {
+                    continue;
+                }
+                if ($c['slug'] === $t[1] || (!empty($t['reuse']) && str_contains(tr_lower((string) $c['name']), $t['reuse']))) {
+                    $found[$key] = (int) $c['id'];
+                    break;
+                }
+            }
+        }
+        $out = [];
+        foreach (self::PRIORITY as $key) {
+            if (isset($found[$key])) {
+                $out[] = $found[$key];
+            }
+        }
+        return $out;
+    }
+
     public function assignTypes(): int
     {
         $this->load();
@@ -173,10 +214,19 @@ final class CategoryLayout
         if (count($hits) === 1) {
             return $hits[0];
         }
+        if (in_array('deterjan', $hits, true)) {
+            return 'deterjan';   // "mop bezi + deterjan" gibi temizlik setleri parça seti sayılmaz
+        }
         if (count($hits) > 1 || preg_match('/(?<!\pL)(?:set|seti|setleri|kit|paket)(?!\pL)/u', $n)) {
             return 'set';
         }
         return 'diger';
+    }
+
+    /** Kategori menüde mi (alan yoksa evet sayılır). */
+    private static function inMenu(array $c): bool
+    {
+        return !array_key_exists('in_menu', $c) || (int) $c['in_menu'] === 1;
     }
 
     /** Ana kategorinin gideceği kök. */
@@ -207,7 +257,7 @@ final class CategoryLayout
     private function load(): void
     {
         $this->cats = [];
-        foreach ($this->app->db()->all('SELECT id, parent_id, name, slug, sort FROM categories') as $c) {
+        foreach ($this->app->db()->all('SELECT id, parent_id, name, slug, sort, in_menu FROM categories') as $c) {
             $this->cats[(int) $c['id']] = $c;
         }
     }
@@ -271,7 +321,8 @@ final class CategoryLayout
         $out = [];
         $i = 0;
         foreach ($types as $key => $t) {
-            $i++;
+            $pos = array_search($key, self::PRIORITY, true);
+            $i = ($pos === false ? 50 : (int) $pos) + 1;
             $id = 0;
             if (!empty($t['reuse'])) {
                 foreach ($this->cats as $c) {

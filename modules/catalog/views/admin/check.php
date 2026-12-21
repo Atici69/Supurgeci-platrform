@@ -13,7 +13,7 @@ $tl = fn($v) => money((float) $v);
 <section class="card">
     <div class="card-head"><h2>Beş ana kategori</h2><span class="muted"><?= $applied ? 'Uygulandı' : 'Henüz uygulanmadı' ?></span></div>
     <p class="muted">Vitrinde yalnızca şu ana kategoriler görünür: <?= e(implode(', ', array_map(fn($r) => $r[0], $roots))) ?>.
-        Diğer ana kategoriler alt kategorileriyle birlikte bunlardan birinin altına taşınır; adresleri değişmez, ürün silinmez.
+        Diğer ana kategoriler alt kategorileriyle birlikte bunlardan birinin altına taşınır; adresleri değişmez, ürün silinmez. Menüde gösterilmeyen ana kategoriler (ör. Hava Temizleyici Filtreleri) ayrı kalır.
         Yedek parçalar marka kategorisinde kalır ve adına bakılarak türüne göre (Fırçalar, Filtreler, Mop ve Paspas Bezleri, Toz Torbaları…) ayrıca listelenir.
         Tedarikçi güncellemesinden sonra türler kendiliğinden yeniden atanır.</p>
     <?php if ($plan): ?>

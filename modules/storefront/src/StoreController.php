@@ -82,7 +82,11 @@ class StoreController extends Controller
         }
         $all = $this->catalog()->categories();
         $filled = $this->catalog()->filledCategoryIds();
-        return $this->listing($r, ['category' => (int) $c['id']], (string) $c['name'], url('/kategori/' . $c['slug']), [
+        $base = ['category' => (int) $c['id']];
+        if (in_array($c['slug'], [\Sp\Modules\Catalog\CategoryLayout::ROBOT_PARTS, \Sp\Modules\Catalog\CategoryLayout::DIKEY_PARTS], true)) {
+            $base['rank_categories'] = (new \Sp\Modules\Catalog\CategoryLayout($this->app))->rankIds((string) $c['slug']);
+        }
+        return $this->listing($r, $base, (string) $c['name'], url('/kategori/' . $c['slug']), [
             'category' => $c,
             'breadcrumbs' => array_map(fn($x) => ['label' => $x['name'], 'url' => Catalog::categoryUrl($x)], $this->catalog()->categoryPath((int) $c['id'])),
             'subcategories' => array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($x) => $x['active'] && isset($filled[(int) $x['id']]))),
@@ -164,6 +168,13 @@ class StoreController extends Controller
     }
 
     /** @param array<string, mixed> $base @param array<string, mixed> $extra */
+    /** Temizlik malzemeleri kökü ve altındaki kategoriler. @return list<int> */
+    protected function cleaningCategoryIds(): array
+    {
+        $root = (int) $this->app->db()->value('SELECT id FROM categories WHERE slug = ?', [\Sp\Modules\Catalog\CategoryLayout::OTHER]);
+        return $root ? $this->catalog()->descendantIds($root) : [];
+    }
+
     protected function listing(Request $r, array $base, string $title, string $canonical, array $extra = []): Response
     {
         if ($m = $this->maintenance()) {
@@ -188,6 +199,13 @@ class StoreController extends Controller
         }
         $sort = $r->str('sirala', 'onerilen');
         $f['sort'] = isset(Catalog::SORTS[$sort]) ? $sort : 'onerilen';
+        if (!isset($f['demote_categories'])) {
+            // temizlik setleri (mop bezi + deterjan) asıl ürünlerin önüne geçmesin; kendi kategorilerinde normal sıra
+            $clean = $this->cleaningCategoryIds();
+            if ($clean && !(isset($f['category']) && in_array((int) $f['category'], $clean, true))) {
+                $f['demote_categories'] = $clean;
+            }
+        }
         $result = $this->catalog()->query($f, $r->int('sayfa', 1), 24);
         // Filtre panelindeki markalar: bu listedeki ürünlerin markaları
         $facetBase = $base;

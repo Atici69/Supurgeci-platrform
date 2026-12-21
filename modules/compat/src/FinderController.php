@@ -51,7 +51,7 @@ final class FinderController extends StoreController
         }
         $ids = $this->compat()->productIdsForBrand((int) $b['id']);
         $title = $b['name'] . ' yedek parçaları';
-        return $this->listing($r, ['ids' => $ids ?: [0]], $title, Compat::brandUrl($b), [
+        return $this->listing($r, ['ids' => $ids ?: [0], 'demote_categories' => $this->cleaningCategoryIds(), 'rank_categories' => $this->partRanks()], $title, Compat::brandUrl($b), [
             'chips' => $this->chips($b, null),
             'lead' => 'Robotunun modelini seçersen yalnızca ona uyan parçaları gösteririz.',
             'finder' => true,
@@ -68,7 +68,7 @@ final class FinderController extends StoreController
         }
         $ids = $this->compat()->productIdsForModel((int) $m['id']);
         $title = $b['name'] . ' ' . $m['name'] . ' uyumlu parçalar';
-        return $this->listing($r, ['ids' => $ids ?: [0]], $title, Compat::modelUrl($b, $m), [
+        return $this->listing($r, ['ids' => $ids ?: [0], 'demote_categories' => $this->cleaningCategoryIds(), 'rank_categories' => $this->partRanks()], $title, Compat::modelUrl($b, $m), [
             'chips' => $this->chips($b, (int) $m['id']),
             'finder' => true,
             'finder_selected' => [$b['slug'], $m['slug']],
@@ -76,6 +76,13 @@ final class FinderController extends StoreController
             'breadcrumbs' => [['label' => 'Yedek parça', 'url' => url('/yedek-parca')], ['label' => $b['name'], 'url' => Compat::brandUrl($b)],
                 ['label' => $m['name'], 'url' => Compat::modelUrl($b, $m)]],
         ]);
+    }
+
+    /** Parça türleri vitrin sırasıyla: önce fırça, filtre, fan ve motor. @return list<int> */
+    private function partRanks(): array
+    {
+        $layout = new \Sp\Modules\Catalog\CategoryLayout($this->app);
+        return array_merge($layout->rankIds(\Sp\Modules\Catalog\CategoryLayout::ROBOT_PARTS), $layout->rankIds(\Sp\Modules\Catalog\CategoryLayout::DIKEY_PARTS));
     }
 
     /** @return list<array{label: string, url: string, active: bool}> */

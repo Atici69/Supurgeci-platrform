@@ -230,6 +230,26 @@ final class Catalog
         }
         $w = $where ? 'WHERE ' . implode(' AND ', $where) : '';
         $order = self::SORTS[$f['sort'] ?? 'onerilen'] ?? self::SORTS['onerilen'];
+        // önerilen sırada bu kategorilerdeki ürünler (ör. temizlik setleri) en sona
+        $demote = array_values(array_filter(array_map('intval', (array) ($f['demote_categories'] ?? []))));
+        $rank = array_values(array_filter(array_map('intval', (array) ($f['rank_categories'] ?? []))));
+        if (($f['sort'] ?? 'onerilen') === 'onerilen') {
+            $prefix = [];
+            if ($demote) {
+                $prefix[] = 'CASE WHEN p.category_id IN (' . implode(',', $demote) . ') THEN 1 ELSE 0 END';
+            }
+            if ($rank) {
+                // tür sırası: ürünün bağlı olduğu ilk tür kategorisine göre
+                $case = 'CASE';
+                foreach ($rank as $i => $cid) {
+                    $case .= ' WHEN EXISTS (SELECT 1 FROM product_categories rk WHERE rk.product_id = p.id AND rk.category_id = ' . $cid . ') THEN ' . $i;
+                }
+                $prefix[] = $case . ' ELSE ' . count($rank) . ' END';
+            }
+            if ($prefix) {
+                $order = implode(', ', $prefix) . ', ' . $order;
+            }
+        }
         if (($f['sort'] ?? '') === 'karisik') {   // her gün değişen ama gün içinde sabit karışık sıra (vitrinlerde satış verisi yokken)
             $order = 'p.featured DESC, ((p.id * 37 + ' . ((int) date('z') * 101 + 13) . ') % 997), p.id DESC';
         }

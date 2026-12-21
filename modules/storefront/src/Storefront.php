@@ -103,7 +103,9 @@ final class Storefront
                 continue;
             }
             $guard = 0;
-            while (!isset($direct[(int) $c['id']]) && $guard++ < 10) {
+            // düzenin beş ana kategorisi adını korur; tek alt kategoriye inilmez
+            $fixed = isset(\Sp\Modules\Catalog\CategoryLayout::ROOTS[(string) $c['slug']]);
+            while (!$fixed && !isset($direct[(int) $c['id']]) && $guard++ < 10) {
                 $kids = array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($k) => $k['active'] && isset($filled[(int) $k['id']])));
                 if (count($kids) !== 1) {
                     break;
@@ -305,7 +307,7 @@ final class Storefront
     public function categoryTiles(int $limit = 8): array
     {
         $out = [];
-        foreach ($this->displayRoots(false) as $c) {
+        foreach ($this->displayRoots(true) as $c) {
             if (isset(self::BIG_CATEGORIES[$c['slug']])) {
                 continue;   // büyük kartlarda zaten var
             }
