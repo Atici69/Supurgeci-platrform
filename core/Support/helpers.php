@@ -67,6 +67,35 @@ function setting_int(string $key, int $default, int $min = PHP_INT_MIN): int
     return $n < $min ? $default : $n;
 }
 
+/**
+ * Panelde Türkçe ya da İngilizce yazılmış tutarı sayıya çevirir; okunamazsa null.
+ * "3.000" → 3000, "1.250,50 TL" → 1250.5, "79,90" → 79.9, "79.90" → 79.9, "₺750" → 750.
+ * Yalnız nokta varsa ve 3'erli gruplar hâlindeyse ("3.000", "1.000.000") nokta binlik ayırıcı sayılır.
+ */
+function parse_number(string $v): ?float
+{
+    $v = str_ireplace(['TL', '₺', ' ', "\u{00A0}"], '', trim($v));
+    if ($v === '') {
+        return null;
+    }
+    $dot = strrpos($v, '.');
+    $comma = strrpos($v, ',');
+    if ($dot !== false && $comma !== false) {
+        $v = $comma > $dot ? str_replace(['.', ','], ['', '.'], $v) : str_replace(',', '', $v);
+    } elseif ($comma !== false) {
+        $v = substr_count($v, ',') > 1 ? str_replace(',', '', $v) : str_replace(',', '.', $v);
+    } elseif ($dot !== false && preg_match('~^-?\d{1,3}(\.\d{3})+$~', $v)) {
+        $v = str_replace('.', '', $v);
+    }
+    return is_numeric($v) ? (float) $v : null;
+}
+
+/** Tutar ayarı (TL, desi vb.); "3.000" gibi Türkçe yazımı doğru okur, boş/okunamazsa varsayılan. */
+function setting_float(string $key, float $default = 0.0): float
+{
+    return parse_number(setting($key, '')) ?? $default;
+}
+
 /** 1234.5 → "1.234,50 TL" */
 function money(float|int|string|null $amount, bool $symbol = true): string
 {

@@ -87,8 +87,8 @@ final class FeedController extends Controller
         $db = $this->app->db();
         $catalog = $this->app->container->get('catalog');
         $media = $this->app->container->get('media');
-        $free = (float) setting('store.free_shipping_limit', '0');
-        $fee = (float) setting('store.shipping_fee', '0');
+        $free = setting_float('store.free_shipping_limit');
+        $fee = setting_float('store.shipping_fee');
         $images = [];
         foreach ($db->all('SELECT pi.product_id, m.path FROM product_images pi JOIN media m ON m.id = pi.media_id JOIN products p ON p.id = pi.product_id
             WHERE p.active = 1 ORDER BY pi.product_id, pi.sort, pi.id') as $i) {

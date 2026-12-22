@@ -44,7 +44,9 @@ final class SettingsController extends AdminController
                         continue;
                     }
                     if ($type === 'number') {
-                        $v = is_numeric(str_replace(',', '.', $v)) ? str_replace(',', '.', $v) : '0';
+                        // "3.000" / "79,90 TL" gibi Türkçe yazımı düz sayıya çevir; boşsa boş kalır
+                        $n = parse_number($v);
+                        $v = $n === null ? (trim($v) === '' ? '' : '0') : rtrim(rtrim(number_format($n, 4, '.', ''), '0'), '.');
                     }
                 }
                 if ($s->get($f['key']) !== $v) {
