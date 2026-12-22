@@ -77,8 +77,8 @@ final class Module extends BaseModule
         });
         // Desi/ağırlık kuralı: sepetteki toplam desi belirli bir sınırı aşarsa ek ücret
         $ev->on('shop.cart.shipping', function (float $fee, array $ctx) {
-            $limit = (float) setting('shipping.heavy_desi', '0');
-            $extra = (float) setting('shipping.heavy_fee', '0');
+            $limit = setting_float('shipping.heavy_desi');
+            $extra = setting_float('shipping.heavy_fee');
             if ($fee <= 0 || $limit <= 0 || $extra <= 0) {
                 return $fee;
             }

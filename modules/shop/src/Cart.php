@@ -260,8 +260,8 @@ final class Cart
         }
         $afterPoints = $afterDiscount - $points;
 
-        $freeLimit = (float) setting('store.free_shipping_limit', '0');
-        $fee = (float) setting('store.shipping_fee', '0');
+        $freeLimit = setting_float('store.free_shipping_limit');
+        $fee = setting_float('store.shipping_fee');
         $shipping = !$valid || ($freeLimit > 0 && $afterDiscount >= $freeLimit) ? 0.0 : $fee;
         $shipping = (float) $this->app->events()->filter('shop.cart.shipping', $shipping, ['items' => $valid, 'subtotal' => $afterDiscount]);
 

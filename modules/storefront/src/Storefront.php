@@ -82,7 +82,7 @@ final class Storefront
 
     public function freeShippingLimit(): float
     {
-        return (float) setting('store.free_shipping_limit', '0');
+        return setting_float('store.free_shipping_limit');
     }
 
     /**
