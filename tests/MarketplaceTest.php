@@ -93,7 +93,7 @@ final class MarketplaceTest extends TestCase
 
         // hata yönetimi
         $this->assertSame(200, $this->request('GET', '/yonetim/pazaryeri/trendyol')->status);
-        $this->assertContains('teknik belge', (string) $app->container->get('marketplaces')->connector('n11')->test([])['message']);
+        $this->assertContains('App Key gerekli', (string) $app->container->get('marketplaces')->connector('n11')->test([])['message']);
     }
 
     public function testPullOwnStoreProductsThroughImporter(): void

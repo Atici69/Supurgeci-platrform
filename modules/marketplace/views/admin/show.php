@@ -56,8 +56,10 @@ $st = ['linked' => 'Gönderilmedi', 'synced' => 'Güncel', 'error' => 'Hata']; ?
             <?= csrf_field() ?>
             <?php foreach ($c->fields() as $f): $v = (string) ($config[$f['key']] ?? ''); ?>
                 <?php if ($f['type'] === 'bool'): ?><label class="check"><input type="checkbox" name="f_<?= e($f['key']) ?>" value="1" <?= $v === '1' ? 'checked' : '' ?>> <?= e($f['label']) ?></label>
+                <?php elseif ($f['type'] === 'select'): $v = $v !== '' ? $v : (string) ($f['default'] ?? ''); ?><label><?= e($f['label']) ?><select name="f_<?= e($f['key']) ?>"><?php foreach ($f['options'] as $ok => $ol): ?><option value="<?= e((string) $ok) ?>" <?= $v === (string) $ok ? 'selected' : '' ?>><?= e($ol) ?></option><?php endforeach; ?></select></label>
                 <?php elseif ($f['type'] === 'secret'): ?><label><?= e($f['label']) ?><input type="password" name="f_<?= e($f['key']) ?>" placeholder="<?= $v !== '' ? 'Kayıtlı (değiştirmek için yazın)' : '' ?>" autocomplete="new-password"></label>
                 <?php else: ?><label><?= e($f['label']) ?><input name="f_<?= e($f['key']) ?>" value="<?= e($v) ?>"></label><?php endif; ?>
+                <?php if (!empty($f['help'])): ?><p class="help small"><?= e($f['help']) ?></p><?php endif; ?>
             <?php endforeach; ?>
             <h3>Fiyat ve stok</h3>
             <div class="grid-2">

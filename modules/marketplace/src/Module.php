@@ -75,7 +75,7 @@ final class Module extends BaseModule
             if ($s['type'] !== 'marketplace') {
                 return $file;
             }
-            $code = (string) preg_replace('/[^a-z0-9]/', '', (string) $s['url']);
+            $code = (string) preg_replace('/[^a-z0-9_]/', '', (string) $s['url']);
             $app->container->get('marketplaces')->dumpProducts($code, $ctx['path']);
             return $ctx['path'];
         });

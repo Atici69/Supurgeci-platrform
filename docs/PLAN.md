@@ -38,8 +38,9 @@ Farklılaştırıcılar: uymazsa ücretsiz değişim, düşük ücretsiz kargo e
 | XML, Excel, CSV ve tedarikçi sitesinden aktarım: otomatik alan eşleştirme, kâr marjı, döviz, varyant, görsel | Bitti |
 | E-fatura (Paraşüt, BiFatura, EDM, Uyumsoft, Nilvera alanları) | Bitti (entegratör bağlantısı teknik belge bekliyor) |
 | Kâr-zarar raporu | Bitti |
-| Pazaryeri: Trendyol (belgeye göre yazıldı, canlı denenmedi); Hepsiburada, N11, Amazon TR, Çiçeksepeti, Pazarama, PttAVM, İdefix iskeleti | Bitti |
-| Pazaryerinden kendi mağazanın ürünlerini siteye çekme | Bitti (Trendyol) |
+| Pazaryeri: Trendyol, Hepsiburada, N11, Amazon (Türkiye, Avrupa, Amerika), Çiçeksepeti, Pazarama, PttAVM, İdefix, Temu, Ozon — fiyat/stok gönderme, sipariş alma, ürün çekme | Yazıldı, testli; hiçbiri canlı hesapla denenmedi (2026-12-22) |
+| Pazaryerinden kendi mağazanın ürünlerini siteye çekme | Yazıldı (tüm pazaryerleri) |
+| Pazaryerinde yeni ürün açma (kategori özellik eşleştirme) | Yok: ürünler pazaryerinin panelinden açılır, stok kodu ya da barkodla eşleşir |
 | Buybox (otomatik fiyat, en düşük marj korunur) | Bitti |
 | Mikro ihracat altyapısı (GTİP, menşe, ölçü, pil uyarısı, bölge kargo tablosu, IOSS, gümrük CSV) | Bitti |
 | Pazarlama 1: kupon, yorum, stok/fiyat alarmı, saatlik fırsat (geri sayım), İYS izinleri, Google/TikTok/Akakçe feed | Bitti |
@@ -151,3 +152,9 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
 - Robotunu sat hızlı fiyat (2026-12-21, Yakup): müşteri önce yalnızca marka, model ve durumu seçer, Süpürgeci alım fiyat aralığı hemen belirgin (yanıp sönen) şekilde görünür; "Robotumu göndermek istiyorum" ile iletişim ve fotoğraf formu açılır. Oranlar sıfır fiyatın kötü %30, orta %35, iyi %40'ı (üst sınır); alt sınır 5 puan aşağısı. Kutu, fatura gibi ekler ve yaş indirimi kapalı. Ayarlar panelden değiştirilebilir; kayıtlı ayarlar veritabanı güncellemesiyle yeni kurala taşınır. Fiyatı girilmemiş modelde "Size özel teklif" yazar.
 - Robotunu sat eksiklik kutucukları (2026-12-21, Yakup): durum kartlarının altında 8 küçük kutucuk (kutusu yok, faturası yok, batarya çabuk bitiyor, su haznesi kırık/yok, toz haznesi kırık/yok, şarj istasyonu yok, kasada kırık/deforme, fırça/tekerlek/sensör arızalı); her biri 2 puan düşürür. Panelden değiştirilebilir.
 - Robotunu sat sıfır fiyatları (2026-12-21): 37 modele Cimri'deki en ucuz sıfır fiyat yazıldı (yalnızca boş olanlara, veritabanı güncellemesiyle). Piyasada sıfırı olmayan ya da yeni modelinden pahalı listelenen eski modeller boş bırakıldı ("Size özel teklif").
+
+- 2026-12-22: Yakup panelde yalnızca Trendyol'un çalıştığını fark etti; diğer kanallar boş kalıptı (Pending). Yakup "Hepsi" dedi; 11 kanalın bağlantısı resmi belgelere göre yazıldı (dal feature/pazaryeri-baglantilari):
+  Hepsiburada (Basic + User-Agent, merchantSku→HB SKU eşlemesi), N11 (REST, appkey/appsecret), Çiçeksepeti (x-api-key), Pazarama (OAuth jetonu), PttAVM (SOAP, WS-Security), İdefix (X-API-KEY),
+  Amazon SP-API (LWA, JSON_LISTINGS_FEED ülke başına, RDT ile adres, FBA siparişleri alınmaz), Temu (MD5 imza, skuSn→skuId eşlemesi), Ozon (Client-Id/Api-Key, FBS depo ID).
+  Yabancı pazarlarda fiyat TL'den çevrilir (paneldeki elle kur ya da TCMB), siparişler TL'ye çevrilerek kaydedilir. Panelde "stok kodu mu barkod mu" eşleştirme seçimi var.
+  Hepsi 'untested': canlı deneme her pazaryerinin satıcı API bilgileriyle yapılacak. Kargo bildirme (takip no'yu pazaryerine gönderme) ve pazaryerinde ürün açma yok.

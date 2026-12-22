@@ -4,8 +4,7 @@ declare(strict_types=1);
 namespace Sp\Modules\Marketplace;
 
 use Sp\Core\App;
-use Sp\Modules\Marketplace\Connectors\Pending;
-use Sp\Modules\Marketplace\Connectors\Trendyol;
+use Sp\Modules\Marketplace\Connectors;
 
 /** Pazaryeri işlemleri: bağlama, fiyat/stok eşitleme, sipariş alma. */
 final class Marketplaces
@@ -20,9 +19,12 @@ final class Marketplaces
     public function connectors(): array
     {
         if ($this->connectors === null) {
-            $list = ['trendyol' => new Trendyol($this->app)];
-            foreach (array_keys(Pending::LIST) as $code) {
-                $list[$code] = new Pending($code);
+            $a = $this->app;
+            $list = [];
+            foreach ([new Connectors\Trendyol($a), new Connectors\Hepsiburada($a), new Connectors\N11($a), new Connectors\Ciceksepeti($a),
+                new Connectors\Pazarama($a), new Connectors\Pttavm($a), new Connectors\Idefix($a), new Connectors\Amazon($a, 'amazon'),
+                new Connectors\Amazon($a, 'amazon_eu'), new Connectors\Amazon($a, 'amazon_us'), new Connectors\Temu($a), new Connectors\Ozon($a)] as $c) {
+                $list[$c->code()] = $c;
             }
             foreach ((array) $this->app->events()->filter('marketplace.connectors', []) as $c) {
                 if ($c instanceof Connector) {
@@ -130,7 +132,7 @@ final class Marketplaces
             return ['sent' => 0, 'errors' => 0, 'message' => 'Pazaryeri bağlantısı açık değil.'];
         }
         $db = $this->app->db();
-        $rows = $db->all('SELECT l.*, p.price, p.compare_price, p.stock AS p_stock, p.active AS p_active, v.price AS v_price, v.compare_price AS v_compare, v.stock AS v_stock, v.active AS v_active
+        $rows = $db->all('SELECT l.*, p.price, p.compare_price, p.stock AS p_stock, p.active AS p_active, p.sku AS p_sku, p.vat_rate AS p_vat, v.sku AS v_sku, v.price AS v_price, v.compare_price AS v_compare, v.stock AS v_stock, v.active AS v_active
             FROM mp_listings l JOIN products p ON p.id = l.product_id LEFT JOIN product_variants v ON v.id = l.variant_id
             WHERE l.channel = ? AND l.active = 1' . ($all ? '' : ' AND l.dirty = 1') . ' ORDER BY l.id LIMIT 5000', [$code]);
         if (!$rows) {
@@ -151,7 +153,8 @@ final class Marketplaces
                 $pr['price'] = (float) $l['override_price'];   // buybox kuralının fiyatı
                 $pr['list_price'] = max($pr['list_price'], $pr['price']);
             }
-            $items[] = ['barcode' => (string) $l['barcode'], 'price' => $pr['price'], 'list_price' => $pr['list_price'], 'stock' => $stock];
+            $sku = $l['variant_id'] && (string) ($l['v_sku'] ?? '') !== '' ? (string) $l['v_sku'] : (string) ($l['p_sku'] ?? '');
+            $items[] = ['barcode' => (string) $l['barcode'], 'sku' => $sku, 'vat' => (int) ($l['p_vat'] ?? 20), 'price' => $pr['price'], 'list_price' => $pr['list_price'], 'stock' => $stock];
             $byBarcode[(string) $l['barcode']] = ['id' => (int) $l['id'], 'price' => $pr['price'], 'stock' => $stock];
         }
         $sent = 0;
