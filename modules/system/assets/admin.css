@@ -129,6 +129,8 @@ progress{width:90px;height:8px}
 
 /* ---------- canlı görünüm: yumuşak geçişler, hafif hareket (lacivert-mavi palet) ---------- */
 :root{--grad:linear-gradient(135deg,#0b5fff 0%,#3b82f6 55%,#38bdf8 100%);--ease:cubic-bezier(.2,.7,.2,1)}
+/* üzerinde beyaz yazı olan düğmeler: açık mavi uç yazıyı okunmaz yapıyordu; her noktada en az 4.5:1 kontrast (WCAG AA) */
+:root{--grad-btn:linear-gradient(135deg,#0847c2 0%,#0b5fff 55%,#2563eb 100%)}
 body.adm{background:linear-gradient(180deg,#eef4ff 0,#f5f7fb 340px) no-repeat,var(--bg)}
 .adm-side{background:linear-gradient(180deg,#0b1530 0%,#0e1d42 60%,#10275a 100%)}
 .adm-logo{background:var(--grad);box-shadow:0 6px 16px rgba(11,95,255,.35)}
@@ -142,9 +144,10 @@ body.adm{background:linear-gradient(180deg,#eef4ff 0,#f5f7fb 340px) no-repeat,va
 .card:hover{box-shadow:0 2px 4px rgba(15,23,42,.05),0 12px 28px rgba(15,23,42,.07)}
 .btn{transition:transform .15s var(--ease),box-shadow .2s,background .2s,border-color .2s}
 .btn:hover{transform:translateY(-1px)}.btn:active{transform:translateY(0) scale(.98)}
-.btn-primary{background:var(--grad);border-color:transparent;box-shadow:0 4px 12px rgba(11,95,255,.25)}
-.btn-primary:hover{background:var(--grad);box-shadow:0 8px 20px rgba(11,95,255,.32);filter:brightness(1.04)}
-.tabs a{transition:background .2s,color .2s,box-shadow .2s}.tabs a.is-active{background:var(--grad);border-color:transparent;box-shadow:0 4px 12px rgba(11,95,255,.22)}
+.btn-primary{background:var(--grad-btn);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(11,95,255,.25)}
+.btn-primary:hover{background:var(--grad-btn);color:#fff;box-shadow:0 8px 20px rgba(11,95,255,.32);filter:brightness(.94)}
+.btn-primary:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+.tabs a{transition:background .2s,color .2s,box-shadow .2s}.tabs a.is-active{background:var(--grad-btn);color:#fff;border-color:transparent;box-shadow:0 4px 12px rgba(11,95,255,.22)}
 .table tr td{transition:background .15s}.table tr:hover td{background:#f3f7ff}
 .form input:focus,.form select:focus,.form textarea:focus{outline:0;box-shadow:0 0 0 4px rgba(59,130,246,.15);transition:box-shadow .2s}
 

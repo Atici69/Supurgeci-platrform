@@ -12,6 +12,19 @@ $menu = $store->menu();
 $wa = $store->whatsappLink('Merhaba, Süpürgeci sitesinden yazıyorum.');
 $flash = app()->session()->takeFlash();
 $primary = setting('theme.primary');
+if ($primary && preg_match('/^#[0-9a-f]{6}$/i', $primary)) {
+    // Kurumsal renk düğmelerin zemini olur ve üstünde beyaz yazı durur. Renk çok açıksa yazı okunmaz;
+    // beyazla en az 4.5:1 kontrast (WCAG AA) sağlanana kadar rengi koyulaştır.
+    $lum = static function (array $c): float {
+        $c = array_map(static fn($v) => ($v /= 255) <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4, $c);
+        return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+    };
+    $rgb = array_map('hexdec', str_split(substr($primary, 1), 2));
+    for ($i = 0; $i < 20 && 1.05 / ($lum($rgb) + 0.05) < 4.5; $i++) {
+        $rgb = array_map(static fn($v) => (int) floor($v * 0.92), $rgb);
+    }
+    $primary = sprintf('#%02x%02x%02x', ...$rgb);
+}
 ?><!doctype html>
 <html lang="tr">
 <head>
