@@ -19,14 +19,30 @@ final class Profit
     {
     }
 
-    /** @return array<string, float> yöntem/firma bazında gider ayarları */
-    public static function rates(): array
+    /** Varsayılan oranlar (panel boşsa): [yüzde, işlem başı TL] */
+    public const PAY_DEFAULTS = ['iyzico' => [2.99, 0.25], 'paytr' => [2.49, 0.0]];
+
+    /**
+     * Yöntem/firma bazında gider ayarları. Tutarlar Türkçe yazılabilir ("2,99", "1.250,50").
+     * Her ödeme yöntemi (iyzico, PayTR, banka sanal POS'ları) için profit.pay.KOD.percent / .fixed okunur.
+     * @return array<string, float>
+     */
+    public static function rates(?App $app = null): array
     {
-        return [
-            'pay_percent_iyzico' => (float) setting('profit.pay.iyzico.percent', '2.99'), 'pay_fixed_iyzico' => (float) setting('profit.pay.iyzico.fixed', '0.25'),
-            'pay_percent_paytr' => (float) setting('profit.pay.paytr.percent', '2.49'), 'pay_fixed_paytr' => (float) setting('profit.pay.paytr.fixed', '0'),
-            'shipping_cost' => (float) setting('profit.shipping_cost', '0'), 'packaging_cost' => (float) setting('profit.packaging_cost', '0'),
-        ];
+        $codes = array_keys(self::PAY_DEFAULTS);
+        $app ??= App::get();
+        if ($app->container->has('payments')) {
+            $codes = array_values(array_unique(array_merge($codes, array_keys($app->container->get('payments')->all()))));
+        }
+        $out = [];
+        foreach ($codes as $code) {
+            [$pct, $fix] = self::PAY_DEFAULTS[$code] ?? [0.0, 0.0];
+            $out['pay_percent_' . $code] = setting_float("profit.pay.$code.percent", $pct);
+            $out['pay_fixed_' . $code] = setting_float("profit.pay.$code.fixed", $fix);
+        }
+        $out['shipping_cost'] = setting_float('profit.shipping_cost');
+        $out['packaging_cost'] = setting_float('profit.packaging_cost');
+        return $out;
     }
 
     /**
@@ -45,7 +61,7 @@ final class Profit
         foreach ($db->all("SELECT oi.*, p.cost AS current_cost, p.brand_id, p.category_id FROM order_items oi LEFT JOIN products p ON p.id = oi.product_id WHERE oi.order_id IN ($ids)") as $i) {
             $items[(int) $i['order_id']][] = $i;
         }
-        $rates = self::rates();
+        $rates = self::rates($this->app);
         $out = [];
         foreach ($orders as $o) {
             $out[] = $this->order($o, $items[(int) $o['id']] ?? [], $rates);
@@ -87,7 +103,7 @@ final class Profit
         $method = (string) $o['payment_method'];
         $commission = (float) $o['grand_total'] * ($rates['pay_percent_' . $method] ?? 0) / 100 + ($rates['pay_fixed_' . $method] ?? 0);
         $carrier = (string) $o['carrier'];
-        $shipCost = $carrier !== '' && setting('profit.shipping_cost.' . $carrier) !== '' ? (float) setting('profit.shipping_cost.' . $carrier) : $rates['shipping_cost'];
+        $shipCost = $carrier !== '' ? setting_float('profit.shipping_cost.' . $carrier, $rates['shipping_cost']) : $rates['shipping_cost'];
         $extra = (array) $this->app->events()->filter('profit.order_costs', [], ['order' => $o]);   // ör. pazaryeri komisyonu: ['label' => tutar]
         $other = array_sum(array_map('floatval', $extra)) + $rates['packaging_cost'];
         $profit = $net - $cost - $commission - $shipCost - $other;

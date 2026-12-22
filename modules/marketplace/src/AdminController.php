@@ -78,7 +78,7 @@ final class AdminController extends BaseAdmin
                 $s->set($k, mb_substr(trim((string) $v), 0, 255));
             }
         }
-        $num = fn(string $k) => (string) (float) str_replace(',', '.', $r->str($k));
+        $num = fn(string $k) => (string) (parse_number($r->str($k)) ?? 0.0);   // "12,5", "1.000" doğru okunur
         $s->set("mp.$code.markup_percent", $num('markup_percent'));
         $s->set("mp.$code.markup_fixed", $num('markup_fixed'));
         $s->set("mp.$code.commission", $num('commission'));
@@ -161,8 +161,8 @@ final class AdminController extends BaseAdmin
         $s = $this->app->settings();
         $s->set("mp.$code.buybox", $r->input('enabled') ? '1' : '0');
         $s->set("mp.$code.buybox_auto", $r->input('auto') ? '1' : '0');
-        $s->set("mp.$code.buybox_min_margin", (string) max(0, (float) str_replace(',', '.', $r->str('min_margin'))));
-        $s->set("mp.$code.buybox_step", (string) max(0.01, (float) str_replace(',', '.', $r->str('step'))));
+        $s->set("mp.$code.buybox_min_margin", (string) max(0, parse_number($r->str('min_margin')) ?? 0.0));
+        $s->set("mp.$code.buybox_step", (string) max(0.01, parse_number($r->str('step')) ?? 0.0));
         if (!$r->input('auto')) {
             // otomatik fiyat kapanınca normal fiyata dön
             $this->app->db()->query('UPDATE mp_listings SET override_price = 0, dirty = 1 WHERE channel = ? AND override_price > 0', [$code]);
