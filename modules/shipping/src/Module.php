@@ -14,7 +14,7 @@ use Sp\Core\Module\Module as BaseModule;
 final class Module extends BaseModule
 {
     public const CARRIERS = [
-        'aras' => 'Aras Kargo', 'yurtici' => 'Yurtiçi Kargo', 'ptt' => 'PTT Kargo', 'mng' => 'MNG Kargo', 'dhl' => 'DHL Kargo',
+        'aras' => 'Aras Kargo', 'yurtici' => 'Yurtiçi Kargo', 'ptt' => 'PTT Kargo', 'mng' => 'MNG Kargo', 'dhl' => 'DHL Express',
         'surat' => 'Sürat Kargo', 'hepsijet' => 'HepsiJet', 'kolaygelsin' => 'Kolay Gelsin', 'ups' => 'UPS Kargo', 'diger' => 'Diğer',
     ];
 
@@ -117,6 +117,7 @@ final class Module extends BaseModule
             $r->post('/firma/{code}/dene', [AdminController::class, 'test']);
         });
         $r->post('/yonetim/kargo/gonderi/{id:int}', [AdminController::class, 'create'])->middleware('auth')->middleware('perm:shop.orders');
+        $r->get('/yonetim/kargo/etiket/{id:int}', [AdminController::class, 'label'])->middleware('auth')->middleware('perm:shop.orders');
     }
 
     public function adminMenu(): array

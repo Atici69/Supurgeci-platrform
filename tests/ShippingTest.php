@@ -53,7 +53,7 @@ final class ShippingTest extends TestCase
         $this->loginAsAdmin();
         $page = $this->request('GET', '/yonetim/kargo');
         $this->assertSame(200, $page->status, mb_substr(preg_replace('/\s+/', ' ', strip_tags($page->body)), 0, 2500));
-        foreach (['Aras Kargo', 'Yurtiçi Kargo', 'PTT Kargo', 'MNG Kargo', 'DHL Kargo', 'Teknik belge bekleniyor', 'Test Kargo'] as $t) {
+        foreach (['Aras Kargo', 'Yurtiçi Kargo', 'PTT Kargo', 'MNG Kargo', 'DHL Express', 'Teknik belge bekleniyor', 'Test Kargo'] as $t) {
             $this->assertContains($t, $page->body);
         }
         // panelden bilgiler girilip aktif edilir; şifre şifreli saklanır, sayfada görünmez
@@ -99,9 +99,11 @@ final class ShippingTest extends TestCase
         $this->assertSame('shipped', $orders->find($id2)['status']);
         $this->assertSame('Bu sipariş için gönderi zaten oluşturuldu.', $sh->create($id2, 'fake') === 'Siparişin zaten takip numarası var.' ? 'Bu sipariş için gönderi zaten oluşturuldu.' : (string) $sh->create($id2, 'fake'));
 
-        // teknik belgesi gelmemiş firma açıkça hata verir
+        // teknik belgesi gelmemiş firma (PTT) açıkça hata verir; bilgisi girilmemiş firma eksik alanı söyler
+        $app->settings()->set('shipping.api.ptt.active', '1');
+        $this->assertContains('teknik belgesi', (string) $sh->create($this->order($app), 'ptt'));
         $app->settings()->set('shipping.api.aras.active', '1');
-        $this->assertContains('teknik belgesi', (string) $sh->create($this->order($app), 'aras'));
+        $this->assertContains('eksik', (string) $sh->create($this->order($app), 'aras'));
         Support\FakeCarrier::$trackStatus = 'in_transit';
     }
 

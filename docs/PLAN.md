@@ -33,7 +33,7 @@ Farklılaştırıcılar: uymazsa ücretsiz değişim, düşük ücretsiz kargo e
 | Parça bulucu (marka/model) ve resimli marka sayfası | Bitti |
 | Sepet, sipariş, müşteri hesabı, iade/değişim talebi | Bitti |
 | Ödeme: iyzico ve PayTR (kapıda ödeme ve havale istenmedi) | Bitti |
-| Kargo: Aras, Yurtiçi, PTT, MNG, DHL; panelde API alanları ve aktif düğmesi | Bitti (firma bağlantıları teknik belge bekliyor) |
+| Kargo: Aras, Yurtiçi, PTT, MNG, DHL; panelde API alanları ve aktif düğmesi | Aras, Yurtiçi, MNG, DHL Express yazıldı (2026-12-22; gönderi, etiket, takip; canlı hesapla denenmedi). PTT yazılmadı (Yakup: şimdilik gerekmez) |
 | SSL yönlendirme, ETBİS logosu alanı | Bitti |
 | XML, Excel, CSV ve tedarikçi sitesinden aktarım: otomatik alan eşleştirme, kâr marjı, döviz, varyant, görsel | Bitti |
 | E-fatura (Paraşüt, BiFatura, EDM, Uyumsoft, Nilvera alanları) | Bitti (entegratör bağlantısı teknik belge bekliyor) |

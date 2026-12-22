@@ -1,0 +1,1 @@
+^XA^FDMNG^FS^XZ

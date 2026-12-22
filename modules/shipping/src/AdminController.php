@@ -91,4 +91,28 @@ final class AdminController extends BaseAdmin
         $err = $this->sh()->create($id, $r->str('carrier'));
         return $this->redirect('/yonetim/siparisler/' . $id, $err ?? 'Kargo gönderisi oluşturuldu, müşteriye takip numarası gönderildi.', $err ? 'error' : 'success');
     }
+
+    /** Gönderi etiketi: firmanın verdiği dosya (PDF/PNG ekranda, ZPL indirme) ya da yazdırılabilir barkodlu etiket. */
+    public function label(Request $r): Response
+    {
+        $db = $this->app->db();
+        $s = $db->first('SELECT * FROM shipments WHERE id = ?', [(int) $r->param('id')]);
+        $o = $s ? $this->app->container->get('orders')->find((int) $s['order_id']) : null;
+        if (!$s || !$o || $s['tracking_number'] === '') {
+            return $this->redirect('/yonetim/kargo', 'Gönderi bulunamadı.', 'error');
+        }
+        $file = $r->str('bicim') !== 'yazdir' ? $this->sh()->labelFile($s) : null;
+        if ($file) {
+            $types = ['pdf' => 'application/pdf', 'png' => 'image/png', 'zpl' => 'application/octet-stream'];
+            $name = 'kargo-etiketi-' . $o['number'] . '.' . $file['format'];
+            return new Response((string) file_get_contents($file['path']), 200, ['Content-Type' => $types[$file['format']],
+                'Content-Disposition' => ($file['format'] === 'zpl' ? 'attachment' : 'inline') . '; filename="' . $name . '"', 'X-Content-Type-Options' => 'nosniff']);
+        }
+        $code = (string) ($s['reference'] ?: $s['tracking_number']);
+        return Response::html($this->app->view()->render('shipping::admin/label', [
+            's' => $s, 'o' => $o, 'code' => $code, 'barcode' => Code128::svg($code), 'carrier' => Module::label((string) $s['carrier']),
+            'sender' => ['name' => setting('shipping.sender_name', setting('site.name')), 'phone' => setting('shipping.sender_phone', setting('site.phone')),
+                'address' => trim(setting('shipping.sender_address') . ' ' . setting('shipping.sender_district') . ' / ' . setting('shipping.sender_city'), ' /')],
+        ]));
+    }
 }
