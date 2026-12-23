@@ -89,12 +89,52 @@ final class AdminController extends BaseAdmin
         $deals = $this->app->container->get('deals');
         $deals->tick(true);
         $db = $this->app->db();
+        $rows = $this->dealRows();
+        if ($r->str('parca') === 'liste') {   // panel açıkken listeyi sayfa yenilemeden günceller
+            return Response::html($this->app->view()->render('marketing::admin/deals-table', ['rows' => $rows]));
+        }
         return $this->page('marketing::admin/deals', 'Saatlik fırsatlar', [
-            'rows' => $db->all('SELECT d.*, p.name, p.sku, p.price AS current_price FROM deals d JOIN products p ON p.id = d.product_id
-                ORDER BY CASE d.status WHEN \'running\' THEN 0 WHEN \'scheduled\' THEN 1 ELSE 2 END, d.starts_at DESC LIMIT 200'),
+            'rows' => $rows,
             'edit' => $r->int('id') ? $db->first('SELECT d.*, p.name, p.sku FROM deals d JOIN products p ON p.id = d.product_id WHERE d.id = ?', [$r->int('id')]) : null,
             'product' => $r->int('urun') ? $db->first('SELECT id, name, sku, price FROM products WHERE id = ?', [$r->int('urun')]) : null,
+            'auto' => $deals->autoConfig(), 'autoStats' => $deals->autoStats(), 'next' => array_slice($deals->autoCandidates($deals->autoConfig(), 5), 0, 5),
+            'categoryOptions' => $this->app->container->get('catalog')->categoryOptions(),
         ]);
+    }
+
+    /** @return list<array<string, mixed>> */
+    private function dealRows(): array
+    {
+        return $this->app->db()->all('SELECT d.*, p.name, p.sku, p.price AS current_price FROM deals d JOIN products p ON p.id = d.product_id
+            ORDER BY CASE d.status WHEN \'running\' THEN 0 WHEN \'scheduled\' THEN 1 ELSE 2 END, d.starts_at DESC, d.id DESC LIMIT 200');
+    }
+
+    public function restartDeal(Request $r): Response
+    {
+        $err = $this->app->container->get('deals')->restart((int) $r->param('id'));
+        return $err ? $this->redirect('/yonetim/firsatlar', $err, 'error')
+            : $this->redirect('/yonetim/firsatlar', 'Fırsat aynı süre ve aynı indirim oranıyla yeniden başladı.');
+    }
+
+    public function saveAutoDeals(Request $r): Response
+    {
+        $s = $this->app->settings();
+        $int = fn(string $k, int $min, int $max) => (string) max($min, min($max, $r->int($k)));
+        $minPct = (int) $int('min_pct', 1, 50);
+        $maxPct = max($minPct, (int) $int('max_pct', 1, 50));
+        $s->set('marketing.auto_deals', $r->input('enabled') ? '1' : '0');
+        $s->set('marketing.auto_deals_parallel', $int('parallel', 1, 12));
+        $s->set('marketing.auto_deals_minutes', $int('minutes', 10, 1440));
+        $s->set('marketing.auto_deals_min_pct', (string) $minPct);
+        $s->set('marketing.auto_deals_max_pct', (string) $maxPct);
+        $s->set('marketing.auto_deals_min_margin', $int('min_margin', 0, 200));
+        $s->set('marketing.auto_deals_stock', $int('stock', 0, 100000));
+        $s->set('marketing.auto_deals_title', mb_substr(trim($r->str('title')), 0, 120) ?: 'Saatlik fırsat');
+        $s->set('marketing.auto_deals_exclude', implode(',', array_filter(array_map('intval', (array) $r->input('exclude', [])))));
+        $s->set('marketing.auto_deals_no_cost', $r->input('no_cost') ? '1' : '0');
+        Activity::log('deal.auto_settings', 'settings', 0);
+        $this->app->container->get('deals')->tick(true);
+        return $this->redirect('/yonetim/firsatlar', $r->input('enabled') ? 'Otomatik fırsat sırası kaydedildi. Alan boş kalmayacak.' : 'Otomatik fırsat sırası kapatıldı. Yayındaki fırsatlar süreleri dolunca biter.');
     }
 
     public function saveDeal(Request $r): Response

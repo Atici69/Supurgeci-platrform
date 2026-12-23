@@ -159,6 +159,8 @@ final class Module extends BaseModule
             $r->get('/firsatlar', [AdminController::class, 'deals'])->name('marketing.deals');
             $r->post('/firsatlar', [AdminController::class, 'saveDeal']);
             $r->post('/firsatlar/{id:int}/iptal', [AdminController::class, 'cancelDeal']);
+            $r->post('/firsatlar/{id:int}/tekrar', [AdminController::class, 'restartDeal']);
+            $r->post('/firsatlar/otomatik', [AdminController::class, 'saveAutoDeals']);
             $r->get('/ileti-izinleri', [AdminController::class, 'consents'])->name('marketing.consents');
             $r->post('/ileti-izinleri', [AdminController::class, 'saveConsent']);
             $r->post('/ileti-izinleri/iys', [AdminController::class, 'saveIys']);

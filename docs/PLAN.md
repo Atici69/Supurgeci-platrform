@@ -158,3 +158,9 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
   Amazon SP-API (LWA, JSON_LISTINGS_FEED ülke başına, RDT ile adres, FBA siparişleri alınmaz), Temu (MD5 imza, skuSn→skuId eşlemesi), Ozon (Client-Id/Api-Key, FBS depo ID).
   Yabancı pazarlarda fiyat TL'den çevrilir (paneldeki elle kur ya da TCMB), siparişler TL'ye çevrilerek kaydedilir. Panelde "stok kodu mu barkod mu" eşleştirme seçimi var.
   Hepsi 'untested': canlı deneme her pazaryerinin satıcı API bilgileriyle yapılacak. Kargo bildirme (takip no'yu pazaryerine gönderme) ve pazaryerinde ürün açma yok.
+
+- 2026-12-23: Saatlik fırsatlar (Yakup): biten/iptal edilen fırsata "Tekrar başlat" düğmesi (aynı süre, aynı indirim oranı, aynı fırsat stoğu ve başlık; şimdi başlar).
+  Otomatik fırsat sırası: fırsat alanı hiç boş kalmaz; aynı anda N ürün (varsayılan 2) M dakika (varsayılan 60) fırsatta kalır, biri bitince (süre ya da fırsat stoğu) sıradaki başlar.
+  Sıra: hiç otomatik fırsata girmemiş ürünler önce, sonra en uzun süredir girmeyen; tüm uygun ürünler dönünce baştan. İndirim %3-5, fiyat ,90 ile biter, alış fiyatının %10 üstünün altına inmez.
+  Alış fiyatı girilmemiş, stokta olmayan, pasif ve varyantlarının ayrı fiyatı olan ürünler girmez; kategoriler dışarıda bırakılabilir. Ayarların hepsi panelde (Saatlik fırsatlar sayfası).
+  Pazaryerine fırsat fiyatı gitmez kuralı aynı. Panel listesi 30 sn'de bir sayfa yenilenmeden güncellenir. Veritabanı güncellemesi gerekir (deals.source, deals.parent_id). Dal feature/saatlik-firsat-otomatik.

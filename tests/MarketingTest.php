@@ -187,6 +187,118 @@ final class MarketingTest extends TestCase
         $this->assertSame(360.0, (float) $catalog->find($pid)['price']);
     }
 
+    public function testDealRestartButtonAndAutoRotationKeepsSectionFull(): void
+    {
+        $app = $this->app2();
+        $this->loginAsAdmin();
+        $db = $app->db();
+        $s = $app->settings();
+        $catalog = $app->container->get('catalog');
+        $deals = $app->container->get('deals');
+
+        // ---- tekrar başlat (otomatik sıra kapalıyken)
+        $s->set('marketing.auto_deals', '0');
+        $pid = $catalog->save(['name' => 'Roborock S5 Max Teker Modülü', 'price' => 1000, 'cost' => 600, 'stock' => 20, 'sort' => 1]);
+        $this->assertSame(null, $deals->save(['product_id' => $pid, 'deal_price' => 900, 'starts_at' => date('Y-m-d H:i', time() - 60), 'ends_at' => date('Y-m-d H:i', time() + 3540),
+            'stock_limit' => 10, 'title' => 'Akşam Fırsatı']));
+        $old = (int) $db->value("SELECT id FROM deals WHERE status = 'running'");
+        $db->update('deals', ['starts_at' => date('Y-m-d H:i:s', time() - 3605), 'ends_at' => date('Y-m-d H:i:s', time() - 5)], ['id' => $old]);   // 1 saatlik fırsat bitti
+        $deals->tick(true);
+        $this->assertSame('ended', $db->value('SELECT status FROM deals WHERE id = ?', [$old]));
+        $this->assertSame(1000.0, (float) $catalog->find($pid)['price']);
+        $this->assertContains('Tekrar başlat', $this->request('GET', '/yonetim/firsatlar')->body);
+        $db->update('products', ['price' => 1100], ['id' => $pid]);   // bu arada fiyat değişti: indirim oranı (%10) korunur
+        $this->request('POST', '/yonetim/firsatlar/' . $old . '/tekrar');
+        $new = $db->first("SELECT * FROM deals WHERE status = 'running'");
+        $this->assertTrue($new !== null && (int) $new['id'] !== $old, 'yeni fırsat açıldı');
+        $this->assertSame($old, (int) $new['parent_id']);
+        $this->assertSame(990.0, (float) $new['deal_price']);
+        $this->assertSame(10, (int) $new['stock_limit']);
+        $this->assertSame('Akşam Fırsatı', $new['title']);
+        $this->assertSame(3600, strtotime((string) $new['ends_at']) - strtotime((string) $new['starts_at']), 'aynı süre');
+        $this->assertSame(990.0, (float) $catalog->find($pid)['price']);
+        $this->assertContains('zaten', (string) $deals->restart((int) $new['id']));
+        $deals->cancel((int) $new['id']);
+        $this->assertSame(1100.0, (float) $catalog->find($pid)['price']);
+
+        // ---- otomatik sıra: aynı anda 2 ürün, biri bitince sıradaki
+        $cat = $db->insert('categories', ['name' => 'Sarf', 'slug' => 'sarf', 'parent_id' => 0, 'description' => '', 'active' => 1, 'sort' => 0, 'created_at' => $db->now(), 'updated_at' => $db->now()]);
+        $b = $catalog->save(['name' => 'Yan fırça', 'price' => 500, 'cost' => 300, 'stock' => 5, 'sort' => 2]);
+        $c = $catalog->save(['name' => 'Alışı girilmemiş', 'price' => 200, 'cost' => 0, 'stock' => 5, 'sort' => 3]);
+        $d = $catalog->save(['name' => 'Kârı dar', 'price' => 300, 'cost' => 290, 'stock' => 5, 'sort' => 4]);
+        $e = $catalog->save(['name' => 'Stokta yok', 'price' => 400, 'cost' => 100, 'stock' => 0, 'track_stock' => 1, 'sort' => 5]);
+        $f = $catalog->save(['name' => 'Pasif', 'price' => 400, 'cost' => 100, 'stock' => 5, 'active' => 0, 'sort' => 6]);
+        $g = $catalog->save(['name' => 'Filtre', 'price' => 800, 'cost' => 400, 'stock' => 5, 'sort' => 7, 'category_id' => $cat, 'category_ids' => [$cat]]);
+        $this->request('POST', '/yonetim/firsatlar/otomatik', ['enabled' => '1', 'parallel' => '2', 'minutes' => '60', 'min_pct' => '3', 'max_pct' => '5',
+            'min_margin' => '10', 'stock' => '10', 'title' => 'Saatlik fırsat']);
+        $this->assertSame('1', $s->get('marketing.auto_deals'));
+        $deals->tick(true);
+        $auto = $db->all("SELECT * FROM deals WHERE source = 'auto' AND status = 'running' ORDER BY product_id");
+        $this->assertSame([$pid, $b], array_map(fn($r) => (int) $r['product_id'], $auto), 'sırayla ilk iki uygun ürün');
+        foreach ($auto as $r) {
+            $orig = (float) $r['original_price'];
+            $pct = (1 - (float) $r['deal_price'] / $orig) * 100;
+            $this->assertTrue($pct >= 3 && $pct <= 5.5, "indirim %3-5 ($pct)");
+            $this->assertSame('0.90', number_format(fmod((float) $r['deal_price'], 1), 2), ',90 ile biter');
+            $this->assertSame(3600, strtotime((string) $r['ends_at']) - strtotime((string) $r['starts_at']));
+            $this->assertSame(10, (int) $r['stock_limit']);
+        }
+        $this->assertSame(2, substr_count($this->request('GET', '/')->body, 'deal-clock'), 'ana sayfa fırsat alanı dolu');
+        $stats = $deals->autoStats();
+        $this->assertSame(1, $stats['no_cost']);
+        $this->assertSame(4, $stats['eligible'], 'A, B, D (kârı dar ama sırada) ve G');
+
+        // biri bitince boşluk kalmaz: sıradaki (kârı dar olan atlanır) Filtre gelir
+        $first = (int) $auto[0]['id'];
+        $db->update('deals', ['ends_at' => date('Y-m-d H:i:s', time() - 5)], ['id' => $first]);
+        $deals->tick(true);
+        $this->assertSame('ended', $db->value('SELECT status FROM deals WHERE id = ?', [$first]));
+        $this->assertSame(1100.0, (float) $catalog->find($pid)['price'], 'eski fiyat geri geldi');
+        $running = array_map('intval', array_column($db->all("SELECT product_id FROM deals WHERE source = 'auto' AND status = 'running' ORDER BY product_id"), 'product_id'));
+        $this->assertSame([$b, $g], $running);
+        $this->assertSame(0, (int) $db->value('SELECT COUNT(*) FROM deals WHERE product_id IN (?, ?, ?, ?)', [$c, $d, $e, $f]), 'uygunsuz ürünler sıraya girmez');
+
+        // fırsat stoğu bitince de sıradaki hemen gelir; liste bitince baştan döner (ilk ürün tekrar)
+        $bDeal = $db->first("SELECT * FROM deals WHERE product_id = ? AND status = 'running'", [$b]);
+        $deals->finish($bDeal, 'fırsat stoğu bitti');
+        $deals->tick(true);
+        $running = array_map('intval', array_column($db->all("SELECT product_id FROM deals WHERE source = 'auto' AND status = 'running' ORDER BY product_id"), 'product_id'));
+        $this->assertSame([$pid, $g], $running, 'en uzun süredir fırsata girmeyen ürün');
+
+        // kategori dışarıda bırakma ve alışı girilmemiş ürünler
+        $this->request('POST', '/yonetim/firsatlar/otomatik', ['enabled' => '1', 'parallel' => '2', 'minutes' => '60', 'min_pct' => '3', 'max_pct' => '5',
+            'min_margin' => '10', 'stock' => '10', 'title' => 'Saatlik fırsat', 'exclude' => [$cat], 'no_cost' => '1']);
+        $ids = array_map(fn($r) => (int) $r['id'], $deals->autoCandidates($deals->autoConfig()));
+        $this->assertTrue(!in_array($g, $ids, true), "dışarıda bırakılan kategori");
+        $this->assertTrue(in_array($c, $ids, true), "alışı girilmemiş ürün de sırada");
+
+        // panel: liste parçası ve özet
+        $page = $this->request('GET', '/yonetim/firsatlar')->body;
+        $this->assertContains('Otomatik fırsat sırası', $page);
+        $this->assertContains('Otomatik sıra', $page);
+        $this->assertSame(0, strpos(ltrim($this->request('GET', '/yonetim/firsatlar?parca=liste')->body), '<table'));
+
+        // kapatınca yeni otomatik fırsat açılmaz
+        $this->request('POST', '/yonetim/firsatlar/otomatik', ['parallel' => '2', 'minutes' => '60', 'min_pct' => '3', 'max_pct' => '5', 'min_margin' => '10', 'stock' => '10']);
+        foreach ($db->all("SELECT * FROM deals WHERE status = 'running'") as $r) {
+            $deals->finish($r, 'süre doldu');
+        }
+        $deals->tick(true);
+        $this->assertSame(0, (int) $db->value("SELECT COUNT(*) FROM deals WHERE status IN ('running', 'scheduled')"));
+    }
+
+    public function testAutoDealPriceNeverBelowCostMargin(): void
+    {
+        $cfg = ['min_pct' => '3', 'max_pct' => '5', 'min_margin' => '10'];
+        for ($i = 0; $i < 30; $i++) {
+            $p = \Sp\Modules\Marketing\Deals::autoPrice(5179.90, 3000, $cfg);
+            $this->assertTrue($p !== null && $p >= 5179.90 * 0.95 - 1 && $p <= 5179.90 * 0.97);
+        }
+        $this->assertSame(null, \Sp\Modules\Marketing\Deals::autoPrice(300, 290, $cfg));
+        $cheap = \Sp\Modules\Marketing\Deals::autoPrice(20, 0, $cfg);
+        $this->assertTrue($cheap !== null && $cheap >= 19.0 && $cheap < 20, 'ucuz üründe indirim %5i aşmaz');
+    }
+
     public function testConsentsFromFormsOptOutAndAdmin(): void
     {
         $app = $this->app2();
