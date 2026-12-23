@@ -165,5 +165,6 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
   Alış fiyatı girilmemiş, stokta olmayan, pasif ve varyantlarının ayrı fiyatı olan ürünler girmez; kategoriler dışarıda bırakılabilir. Ayarların hepsi panelde (Saatlik fırsatlar sayfası).
   Pazaryerine fırsat fiyatı gitmez kuralı aynı. Panel listesi 30 sn'de bir sayfa yenilenmeden güncellenir. Veritabanı güncellemesi gerekir (deals.source, deals.parent_id). Dal feature/saatlik-firsat-otomatik.
   Aynı gün (Yakup): fırsat alanında en az 10 ürün olsun ve sağa doğru akarak geçsin. Varsayılan aynı anda 10 ürün (panelden en çok 30), her biri 2 saat (Yakup: "2 saatlik fırsat"; bölüm başlığı 2 Saatlik Fırsat); ana sayfa bölümü yayındaki fırsatların hepsini gösterir,
+  Başlık düzeltmesi ayrı migration (2026_12_23_130001): önceki güncellemeyi uygulamış sitede ilk dosya tekrar çalışmadığı için başlık "Saatlik fırsat" kalmıştı; panelde 60 dk kaydedilmiş süre de 120 olur.
   Alış fiyatı girilmemiş ürünler de sıraya girer (Yakup: "Girsin"); onlarda taban kontrolü yapılamaz.
   3 ve üstü fırsatta sağa doğru kayan şerit (üstüne gelince durur, hareket azaltma ayarı açık cihazlarda kaydırılabilir liste).

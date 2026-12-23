@@ -315,6 +315,28 @@ final class MarketingTest extends TestCase
         $this->assertTrue($cheap !== null && $cheap >= 19.0 && $cheap < 20, 'ucuz üründe indirim %5i aşmaz');
     }
 
+    public function testUpgradeMovesSavedHourlySettingsToTwoHours(): void
+    {
+        $app = $this->app2();
+        $db = $app->db();
+        $s = $app->settings();
+        // 11:48 güncellemesini kurmuş site: süre panelde 60 dk kaydedilmiş, bölüm başlığı eski
+        $s->set('marketing.auto_deals_minutes', '60');
+        $s->set('marketing.auto_deals_title', 'Saatlik fırsat');
+        $db->query("UPDATE home_sections SET title = 'Saatlik fırsat' WHERE type = 'deal'");
+        $other = $db->insert('home_sections', ['type' => 'deal', 'title' => 'Akşam kampanyası', 'config' => '{}', 'sort' => 99, 'active' => 0]);
+        $m = require dirname(__DIR__) . '/modules/marketing/migrations/2026_12_23_130001_deal_section_title.php';
+        $m['up'](new \Sp\Core\Database\Schema($db));
+        $this->assertSame('120', (string) $db->value("SELECT v FROM settings WHERE k = 'marketing.auto_deals_minutes'"));
+        $this->assertSame('2 Saatlik Fırsat', (string) $db->value("SELECT v FROM settings WHERE k = 'marketing.auto_deals_title'"));
+        $this->assertSame('2 Saatlik Fırsat', (string) $db->value("SELECT title FROM home_sections WHERE type = 'deal' AND id <> ?", [$other]));
+        $this->assertSame('Akşam kampanyası', (string) $db->value('SELECT title FROM home_sections WHERE id = ?', [$other]), 'elle verilen başlığa dokunulmaz');
+        // elle 90 dk seçildiyse korunur
+        $db->query("UPDATE settings SET v = '90' WHERE k = 'marketing.auto_deals_minutes'");
+        $m['up'](new \Sp\Core\Database\Schema($db));
+        $this->assertSame('90', (string) $db->value("SELECT v FROM settings WHERE k = 'marketing.auto_deals_minutes'"));
+    }
+
     public function testConsentsFromFormsOptOutAndAdmin(): void
     {
         $app = $this->app2();

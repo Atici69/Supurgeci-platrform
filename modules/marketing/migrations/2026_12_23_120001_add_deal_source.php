@@ -16,10 +16,6 @@ return [
         if (!$schema->hasColumn('deals', 'parent_id')) {
             $schema->addColumn('deals', fn(Blueprint $t) => $t->integer('parent_id'));                      // tekrar başlatılan fırsat
         }
-        // fırsatlar artık 2 saat sürüyor: ana sayfa bölümünün değiştirilmemiş başlığı da güncellenir
-        if ($schema->hasColumn('home_sections', 'id')) {
-            $schema->db()->query("UPDATE home_sections SET title = '2 Saatlik Fırsat' WHERE type = 'deal' AND title = 'Saatlik fırsat'");
-        }
     },
     'down' => function (Schema $schema) {
     },
