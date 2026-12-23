@@ -13,6 +13,7 @@ final class MobileApiTest extends TestCase
         $s = $app->settings();
         $s->set('store.free_shipping_limit', '1000');
         $s->set('store.shipping_fee', '50');
+        $s->set('marketing.auto_deals', '0');   // otomatik fırsat sırası ürün fiyatlarını değiştirmesin
         $s->set('pay.bank.akbank.active', '1');
         $s->set('pay.bank.akbank.client_id', '100200300');
         $s->setSecret('pay.bank.akbank.store_key', 'KEY');

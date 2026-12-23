@@ -27,7 +27,7 @@ final class Deals
         'marketing.auto_deals_stock' => '10',         // fırsat stoğu (0: ürün stoğu kadar)
         'marketing.auto_deals_title' => 'Saatlik fırsat',
         'marketing.auto_deals_exclude' => '',         // virgüllü kategori numaraları (alt kategoriler de çıkar)
-        'marketing.auto_deals_no_cost' => '0',        // 1: alış fiyatı girilmemiş ürünler de sıraya girsin
+        'marketing.auto_deals_no_cost' => '1',        // 1: alış fiyatı girilmemiş ürünler de sıraya girsin (Yakup 2026-12-23: girsin)
     ];
 
     private bool $ticking = false;

@@ -132,6 +132,7 @@ final class MarketingTest extends TestCase
     public function testHourlyDealStartsEndsAndRestoresPrice(): void
     {
         $app = $this->app2();
+        $app->settings()->set('marketing.auto_deals', '0');   // yalnızca elle girilen fırsat
         $this->loginAsAdmin();
         $db = $app->db();
         $catalog = $app->container->get('catalog');
@@ -270,6 +271,7 @@ final class MarketingTest extends TestCase
         // varsayılan: aynı anda 10 ürün; 3 ve üstü fırsat ana sayfada sağa kayan şeritte (kopyası ekran okuyucudan gizli)
         $s->set('marketing.auto_deals_parallel', Deals::AUTO_DEFAULTS['marketing.auto_deals_parallel']);
         $this->assertSame('10', $deals->autoConfig()['parallel']);
+        $this->assertSame('1', Deals::AUTO_DEFAULTS['marketing.auto_deals_no_cost'], 'alış fiyatı girilmemiş ürünler varsayılan olarak sırada');
         $this->assertSame(10, $deals->showcaseLimit(2));
         $deals->tick(true);
         $this->assertSame(3, (int) $db->value("SELECT COUNT(*) FROM deals WHERE source = 'auto' AND status = 'running'"), 'uygun 3 ürünün hepsi yayında');
