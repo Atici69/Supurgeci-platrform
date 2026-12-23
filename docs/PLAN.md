@@ -170,3 +170,4 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
   3 ve üstü fırsatta sağa doğru kayan şerit (üstüne gelince durur, hareket azaltma ayarı açık cihazlarda kaydırılabilir liste).
   Yakup (12:36): kayan şeritte "Tümünü gör" ve sağ/sol oklar. Şerit artık JS ile kayıyor (içerik sağa akar), oklar, parmak, fare tekerleği ve klavye oklarıyla kaydırılır; dokununca/üstüne gelince durur.
   "Tümünü gör" → /firsatlar: yayındaki tüm fırsat ürünleri, ürün listesi sayfasının filtre ve sıralamasıyla.
+  12:41 Yakup: telefonda şerit takılı kalıyor. Neden (büyük olasılık): telefonda dokunma "mouseenter" üretip "mouseleave" üretmiyor, şerit duraklatılmış kalıyordu; ayrıca telefonda 1 px adımlar yuvarlanıp kaybolabiliyordu. Düzeltme: duraklatma yalnız fareyle, dokununca 3-5 sn bekleyip devam; konum küsuratlı tutuluyor; hareket azaltma açık telefonda 5 sn de bir kart ilerliyor.

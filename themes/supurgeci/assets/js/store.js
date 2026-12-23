@@ -168,45 +168,70 @@
   }
 })();
 
-// Fırsat şeridi: kendiliğinden sağa doğru akar; oklar, parmak ve fare tekerleğiyle kaydırılır; üstüne gelince/dokununca durur.
+// Fırsat şeridi: kendiliğinden sağa doğru akar; oklar, parmak, fare tekerleği ve klavyeyle kaydırılır.
+// Fareyle üstüne gelince durur; dokunmatik ekranda dokunduktan birkaç saniye sonra yeniden akar.
+// (Telefonda dokunma "mouseenter" üretip "mouseleave" üretmediği için duraklatma yalnız fare için yapılır.)
 document.querySelectorAll('[data-deal-strip]').forEach((strip) => {
   const sec = strip.closest('section');
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const copies = Math.max(2, parseInt(strip.dataset.copies || '2', 10));
   const period = () => strip.scrollWidth / copies;          // kartlar birkaç kez çizili: bir kopya bir tur
+  let pos = 0;                                              // kendi konumumuz (küsuratlı); telefonda 1 px yuvarlanıp kaybolmasın
   const wrap = () => {                                      // kesintisiz dönsün diye kopyalar arasında atla
-    if (reduce) return;
     const p = period();
-    if (strip.scrollLeft < p) strip.scrollLeft += p;
-    else if (strip.scrollLeft > strip.scrollWidth - strip.clientWidth - p) strip.scrollLeft -= p;
+    if (p <= 0) return;
+    if (pos < p) pos += p;
+    else if (pos > strip.scrollWidth - strip.clientWidth - p) pos -= p;
+    strip.scrollLeft = pos;
   };
-  let paused = false, pauseUntil = 0, last = 0, acc = 0;
-  const speed = 28;                                         // piksel / saniye
+  const sync = () => { pos = strip.scrollLeft; };
+  let mouseOver = false, holdUntil = 0, last = 0;
+  const hold = (ms) => { holdUntil = Math.max(holdUntil, Date.now() + ms); };
+  const busy = () => mouseOver || Date.now() < holdUntil || document.hidden;
+  const speed = 30;                                         // piksel / saniye
+  const card = () => { const c = strip.querySelector('.deal-card'); return c ? c.getBoundingClientRect().width + 16 : 260; };
+  const go = (dir) => {
+    hold(6000); sync(); wrap();
+    strip.scrollBy({ left: dir * card(), behavior: reduce ? 'auto' : 'smooth' });
+    setTimeout(() => { sync(); wrap(); }, 700);
+  };
+  if (sec) {
+    const prev = sec.querySelector('[data-deal-prev]'), next = sec.querySelector('[data-deal-next]');
+    if (prev) prev.addEventListener('click', (e) => { e.preventDefault(); go(-1); });
+    if (next) next.addEventListener('click', (e) => { e.preventDefault(); go(1); });
+  }
+  strip.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mouseOver = true; });
+  strip.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') mouseOver = false; });
+  strip.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') hold(5000); });
+  strip.addEventListener('touchstart', () => hold(5000), { passive: true });
+  strip.addEventListener('touchend', () => hold(3000), { passive: true });
+  strip.addEventListener('wheel', () => hold(4000), { passive: true });
+  strip.addEventListener('scroll', () => {                  // kullanıcı kaydırdıysa konumu al, durunca kopyalar arasında düzelt
+    if (busy()) { clearTimeout(strip._w); strip._w = setTimeout(() => { sync(); wrap(); }, 200); }
+  }, { passive: true });
+  strip.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+  });
+  const start = () => { pos = period(); strip.scrollLeft = pos; };
+  if (strip.scrollWidth > 0) start(); else window.addEventListener('load', start, { once: true });
+  if (reduce) {                                             // hareket azaltma açıksa: akmak yerine 5 sn'de bir kart ilerler
+    setInterval(() => { if (!busy()) { sync(); pos -= card(); wrap(); } }, 5000);
+    return;
+  }
   const step = (t) => {
-    if (last && !paused && Date.now() > pauseUntil && !document.hidden) {
-      acc += speed * (t - last) / 1000;
-      if (acc >= 1) { const px = Math.floor(acc); acc -= px; strip.scrollLeft -= px; wrap(); }   // içerik sağa akar
+    if (last && !busy()) {
+      const dt = Math.min(100, t - last);                   // sekme arka plandan dönünce zıplamasın
+      pos -= speed * dt / 1000;                             // içerik sağa akar
+      wrap();
+      strip.scrollLeft = pos;
+    } else if (busy()) {
+      sync();
     }
     last = t;
     requestAnimationFrame(step);
   };
-  const hold = (ms) => { pauseUntil = Date.now() + ms; };
-  const card = () => { const c = strip.querySelector('.deal-card'); return c ? c.getBoundingClientRect().width + 16 : 260; };
-  const go = (dir) => { hold(6000); wrap(); strip.scrollBy({ left: dir * card(), behavior: 'smooth' }); setTimeout(wrap, 600); };
-  if (sec) {
-    const prev = sec.querySelector('[data-deal-prev]'), next = sec.querySelector('[data-deal-next]');
-    if (prev) prev.addEventListener('click', () => go(-1));
-    if (next) next.addEventListener('click', () => go(1));
-  }
-  strip.addEventListener('mouseenter', () => { paused = true; });
-  strip.addEventListener('mouseleave', () => { paused = false; });
-  strip.addEventListener('focusin', () => { paused = true; });
-  strip.addEventListener('focusout', () => { paused = false; });
-  strip.addEventListener('touchstart', () => hold(6000), { passive: true });
-  strip.addEventListener('wheel', () => hold(4000), { passive: true });
-  strip.addEventListener('scroll', () => { if (Date.now() < pauseUntil) { clearTimeout(strip._w); strip._w = setTimeout(wrap, 150); } }, { passive: true });
-  strip.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } });
-  if (!reduce) { strip.scrollLeft = period(); requestAnimationFrame(step); }
+  requestAnimationFrame(step);
 });
 
 // onay isteyen düğmeler (ör. talep iptali)
