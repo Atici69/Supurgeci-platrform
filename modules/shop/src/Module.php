@@ -27,10 +27,10 @@ final class Module extends BaseModule
         // Yönetim panosu: mağazanın sipariş almasını engelleyen ya da yanlış gösteren ayarlar
         $ev->on('admin.dashboard.warnings', function (array $w) use ($app) {
             if (!$app->container->get('payments')->enabled()) {
-                $w[] = ['level' => 'error', 'message' => 'Açık ödeme yöntemi yok: müşteriler ödeme adımında "Şu an ödeme alınamıyor" görüyor ve sipariş veremiyor. Ayarlar › Ödeme bölümünden PayTR ya da iyzico bilgilerini girip açın.', 'url' => '/yonetim/ayarlar'];
+                $w[] = ['level' => 'error', 'message' => 'Açık ödeme yöntemi yok: müşteriler ödeme adımında "Şu an ödeme alınamıyor" görüyor ve sipariş veremiyor. Ayarlar › Ödeme: PayTR ya da Ödeme: iyzico bölümünden bilgileri girip açın.', 'url' => '/yonetim/ayarlar'];
             }
             if (setting_float('store.free_shipping_limit') > 0 && setting_float('store.shipping_fee') <= 0) {
-                $w[] = ['level' => 'warning', 'message' => 'Kargo ücreti girilmemiş (0): ücretsiz kargo sınırının altındaki siparişlerde de kargo ücretsiz hesaplanıyor. Ayarlar › Mağaza › Kargo ücreti alanına ör. 79,90 yazın.', 'url' => '/yonetim/ayarlar'];
+                $w[] = ['level' => 'warning', 'message' => 'Kargo ücreti girilmemiş (0): ücretsiz kargo sınırının altındaki siparişlerde de kargo ücretsiz hesaplanıyor. Ayarlar › Vitrin › Kargo ücreti (TL) alanına ör. 79,90 yazın.', 'url' => '/yonetim/ayarlar'];
             }
             return $w;
         });

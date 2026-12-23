@@ -4,7 +4,7 @@ require_once __DIR__ . '/icons.php';
 $this->extend('layout', ['title' => $title, 'description' => $description, 'canonical' => $canonical]);
 $body = (string) $page['body'];
 // Yasal metinlerde mağaza bilgileri ayarlardan gelir: {{unvan}}, {{adres}}, {{telefon}}, {{eposta}}, {{mersis}}, {{vergi}},
-// {{site}}, {{kargo_ucreti}}, {{ucretsiz_kargo_siniri}}. Bilgi değişince metni tek tek düzeltmek gerekmez.
+// {{site}}, {{kargo_ucreti}}, {{ucretsiz_kargo_siniri}}, {{kargoya_verme}}, {{iade_gun}}. Bilgi değişince metni tek tek düzeltmek gerekmez.
 $fee = setting_float('store.shipping_fee');
 $limit = setting_float('store.free_shipping_limit');
 $tokens = [
@@ -17,6 +17,8 @@ $tokens = [
     '{{site}}' => preg_replace('~^https?://~', '', url('/')),
     '{{kargo_ucreti}}' => $fee > 0 ? money($fee) : 'ücretsiz',
     '{{ucretsiz_kargo_siniri}}' => $limit > 0 ? number_format($limit, 0, ',', '.') . ' TL' : '',
+    '{{kargoya_verme}}' => setting('store.dispatch_text'),
+    '{{iade_gun}}' => (string) (int) setting_float('store.exchange_days', 14),
 ];
 $body = strtr($body, array_map(fn($v) => e((string) $v), $tokens));
 $hasBody = trim(strip_tags($body)) !== '';
