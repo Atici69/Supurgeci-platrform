@@ -11,3 +11,5 @@
 /vendor/
 /storage/private/*
 /storage/imports/*
+/storage/labels/*
+!/storage/labels/.htaccess

@@ -280,7 +280,7 @@ final class Cart
         return [
             'count' => array_sum(array_column($valid, 'qty')), 'subtotal' => $subtotal, 'discounts' => $discounts, 'discount_total' => $discountTotal,
             'points' => $points, 'shipping' => round($shipping, 2), 'free_limit' => $freeLimit,
-            'free_left' => $freeLimit > 0 && $afterDiscount < $freeLimit ? round($freeLimit - $afterDiscount, 2) : 0.0,
+            'free_left' => $freeLimit > 0 && $fee > 0 && $afterDiscount < $freeLimit ? round($freeLimit - $afterDiscount, 2) : 0.0,   // ücret girilmemişse (0) "daha ekleyin" demeyiz, kargo zaten ücretsiz
             'payment_fee' => $paymentFee, 'tax' => round($tax, 2), 'grand' => $grand,
             'has_problem' => count($valid) !== count($items),
         ];

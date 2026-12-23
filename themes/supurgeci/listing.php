@@ -98,9 +98,18 @@ $pageUrl = function (int $n) use ($query) {
                     </nav>
                 <?php endif; ?>
             <?php else: ?>
+                <?php $hasFilter = (bool) array_filter(array_intersect_key($query, array_flip(['marka', 'min', 'max', 'stok', 'kondisyon'])), fn($v) => $v !== '' && $v !== []); ?>
                 <div class="empty">
-                    <p><strong>Aradığın ürünü bulamadık.</strong></p>
+                    <?php if ($q('q') !== ''): ?>
+                    <p><strong>"<?= e($q('q')) ?>" için ürün bulamadık.</strong></p>
+                    <p>Başka bir kelimeyle ya da yalnızca model adıyla dene (ör. S7, V11). Robotunun modelini WhatsApp'tan yazarsan doğru parçayı biz bulalım.</p>
+                    <?php elseif ($hasFilter): ?>
+                    <p><strong>Seçtiğin filtrelere uyan ürün yok.</strong></p>
                     <p>Filtreleri azaltmayı dene ya da robotunun modelini WhatsApp'tan bize yaz, doğru ürünü bulalım.</p>
+                    <?php else: ?>
+                    <p><strong>Bu bölümde şu an satışta ürün yok.</strong></p>
+                    <p>Yeni ürünler eklendiğinde burada görünecek. Aradığın bir ürün varsa WhatsApp'tan yaz, bulup haber verelim.</p>
+                    <?php endif; ?>
                     <?php if ($wa = $store->whatsappLink('Merhaba, şu ürünü arıyorum: ' . $q('q'))): ?><a class="btn btn-wa" href="<?= e($wa) ?>" target="_blank" rel="noopener"><?= ic('wa', 18) ?> WhatsApp'tan sor</a><?php endif; ?>
                 </div>
             <?php endif; ?>

@@ -37,5 +37,5 @@ $pos = array_search($r['status'], $flow, true);
             <?php if ($r['status'] === 'offered'): ?><p class="muted small">Kabul ederseniz gönderim için size ulaşacağız. Bu adım bir satış sözleşmesi değildir; net fiyatı inceleme sonrası onayınıza sunarız.</p><?php endif; ?>
         <?php endif; ?>
     </section>
-    <p class="muted small">Sorunuz mu var? <?php if (setting('site.whatsapp')): ?><a href="https://wa.me/<?= e(preg_replace('/\D/', '', setting('site.whatsapp'))) ?>" target="_blank" rel="noopener">WhatsApp'tan yazın</a>, talep numaranız <b>#<?= (int) $r['id'] ?></b>.<?php else: ?>Talep numaranız <b>#<?= (int) $r['id'] ?></b>.<?php endif; ?></p>
+    <p class="muted small">Sorunuz mu var? <?php if (whatsapp_number(setting('site.whatsapp'))): ?><a href="https://wa.me/<?= e(whatsapp_number(setting('site.whatsapp'))) ?>" target="_blank" rel="noopener">WhatsApp'tan yazın</a>, talep numaranız <b>#<?= (int) $r['id'] ?></b>.<?php else: ?>Talep numaranız <b>#<?= (int) $r['id'] ?></b>.<?php endif; ?></p>
 </div>

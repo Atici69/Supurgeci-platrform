@@ -102,6 +102,24 @@ function money(float|int|string|null $amount, bool $symbol = true): string
     return number_format((float) $amount, 2, ',', '.') . ($symbol ? ' TL' : '');
 }
 
+/**
+ * WhatsApp için uluslararası numara: "0545 895 94 69", "545...", "+90 545..." → "905458959469".
+ * wa.me başında 0 olan numarayı açamaz; boş ya da okunamazsa boş döner.
+ */
+function whatsapp_number(string $v): string
+{
+    $n = preg_replace('/\D/', '', $v) ?? '';
+    if (str_starts_with($n, '00')) {
+        $n = substr($n, 2);
+    }
+    if (strlen($n) === 11 && $n[0] === '0') {
+        $n = '90' . substr($n, 1);
+    } elseif (strlen($n) === 10 && $n[0] === '5') {
+        $n = '90' . $n;
+    }
+    return strlen($n) >= 10 ? $n : '';
+}
+
 function old(string $key, string $default = ''): string
 {
     return App::get()->session()->old($key, $default);

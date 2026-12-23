@@ -435,8 +435,22 @@ final class Storefront
 
     public function whatsappLink(string $text = ''): string
     {
-        $n = preg_replace('/\D/', '', setting('site.whatsapp'));
+        $n = whatsapp_number(setting('site.whatsapp'));
         return $n ? 'https://wa.me/' . $n . ($text !== '' ? '?text=' . rawurlencode($text) : '') : '';
+    }
+
+    /** İndirimli (eski fiyatı olan) satıştaki ürün var mı? Yoksa "Kampanyalar" bağlantısı boş sayfaya götürmesin. */
+    public function hasDeals(): bool
+    {
+        static $has = null;
+        if ($has === null) {
+            try {
+                $has = (bool) $this->app->db()->value('SELECT 1 FROM products WHERE active = 1 AND compare_price > price LIMIT 1');
+            } catch (\Throwable) {
+                $has = true;
+            }
+        }
+        return $has;
     }
 
     public function cartCount(): int

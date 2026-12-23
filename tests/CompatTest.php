@@ -132,7 +132,7 @@ final class CompatTest extends TestCase
 
         $empty = $this->request('GET', '/yedek-parca/dreame/l10s-ultra');
         $this->assertSame(200, $empty->status);
-        $this->assertContains('Aradığın ürünü bulamadık', $empty->body);
+        $this->assertContains('Bu bölümde şu an satışta ürün yok', $empty->body);
 
         $cards = $this->request('GET', '/yedek-parca')->body;
         $this->assertContains('Roborock</span> Yedek Parçalar', $cards);

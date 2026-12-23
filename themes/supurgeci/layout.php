@@ -107,7 +107,7 @@ if ($primary && preg_match('/^#[0-9a-f]{6}$/i', $primary)) {
         </div>
         <div class="nav-cta">
             <a class="pill pill-sky" href="<?= e(url('/robotunu-sat')) ?>"><?= ic('recycle', 18) ?> Robotunu sat</a>
-            <a class="pill pill-sale" href="<?= e(url('/kampanyalar')) ?>"><?= ic('tag', 18) ?> Kampanyalar</a>
+            <?php if ($store->hasDeals()): ?><a class="pill pill-sale" href="<?= e(url('/kampanyalar')) ?>"><?= ic('tag', 18) ?> Kampanyalar</a><?php endif; ?>
         </div>
     </div>
 </nav>
@@ -130,7 +130,7 @@ if ($primary && preg_match('/^#[0-9a-f]{6}$/i', $primary)) {
         </div>
         <div><h4>Alışveriş</h4><ul>
             <?php foreach (array_slice($menu, 0, 5) as $c): ?><li><a href="<?= e(\Sp\Modules\Catalog\Catalog::categoryUrl($c)) ?>"><?= e($c['name']) ?></a></li><?php endforeach; ?>
-            <li><a href="<?= e(url('/kampanyalar')) ?>">Kampanyalar</a></li></ul></div>
+            <?php if ($store->hasDeals()): ?><li><a href="<?= e(url('/kampanyalar')) ?>">Kampanyalar</a></li><?php endif; ?></ul></div>
         <?php $fp = $store->footerPages(); ?>
         <div><h4>Kurumsal</h4><ul><?php foreach ($fp['kurumsal'] ?? [] as $pg): ?><li><a href="<?= e(url('/sayfa/' . $pg['slug'])) ?>"><?= e($pg['title']) ?></a></li><?php endforeach; ?>
             <li><a href="<?= e(url('/robotunu-sat')) ?>">Robotunu sat</a></li></ul></div>

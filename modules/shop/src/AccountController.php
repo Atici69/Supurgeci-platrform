@@ -17,7 +17,7 @@ final class AccountController extends StoreController
         if ($m = $this->maintenance()) {
             return $m;
         }
-        return $this->customers()->current() ? null : $this->redirect('/hesabim/giris', 'Devam etmek için giriş yapın.', 'error');
+        return $this->customers()->current() ? null : $this->redirect('/hesabim/giris', 'Hesabınızı görmek için giriş yapın ya da üye olun.', 'info');
     }
 
     /** @param array<string, mixed> $data */

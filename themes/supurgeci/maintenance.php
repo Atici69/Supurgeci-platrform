@@ -7,6 +7,6 @@
     <img src="<?= e(asset('themes/supurgeci/assets/img/logo.svg')) ?>" alt="<?= e(setting('site.name', 'Süpürgeci')) ?>" style="height:56px;margin:0 auto 20px">
     <h1>Kısa bir bakımdayız</h1>
     <p class="muted">Mağazamızı yeniliyoruz. Kısa süre içinde tekrar buradayız.</p>
-    <?php if ($n = preg_replace('/\D/', '', setting('site.whatsapp'))): ?><a class="btn btn-wa" href="https://wa.me/<?= e($n) ?>" rel="noopener">WhatsApp'tan bize yaz</a><?php endif; ?>
+    <?php if ($n = whatsapp_number(setting('site.whatsapp'))): ?><a class="btn btn-wa" href="https://wa.me/<?= e($n) ?>" rel="noopener">WhatsApp'tan bize yaz</a><?php endif; ?>
 </div>
 </body></html>

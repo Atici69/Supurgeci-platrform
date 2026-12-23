@@ -24,6 +24,16 @@ final class Module extends BaseModule
         $c->set('shop.mail', fn() => new ShopMail($app));
         $ev = $app->events();
 
+        // Yönetim panosu: mağazanın sipariş almasını engelleyen ya da yanlış gösteren ayarlar
+        $ev->on('admin.dashboard.warnings', function (array $w) use ($app) {
+            if (!$app->container->get('payments')->enabled()) {
+                $w[] = ['level' => 'error', 'message' => 'Açık ödeme yöntemi yok: müşteriler ödeme adımında "Şu an ödeme alınamıyor" görüyor ve sipariş veremiyor. Ayarlar › Ödeme bölümünden PayTR ya da iyzico bilgilerini girip açın.', 'url' => '/yonetim/ayarlar'];
+            }
+            if (setting_float('store.free_shipping_limit') > 0 && setting_float('store.shipping_fee') <= 0) {
+                $w[] = ['level' => 'warning', 'message' => 'Kargo ücreti girilmemiş (0): ücretsiz kargo sınırının altındaki siparişlerde de kargo ücretsiz hesaplanıyor. Ayarlar › Mağaza › Kargo ücreti alanına ör. 79,90 yazın.', 'url' => '/yonetim/ayarlar'];
+            }
+            return $w;
+        });
         $ev->on('storefront.cart_count', fn(int $n) => $app->session()->get('shop.cart') || $app->session()->get('shop.customer') ? $app->container->get('cart')->count() : $n);
 
         $ev->on('admin.settings.sections', function (array $sections) {

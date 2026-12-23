@@ -87,7 +87,7 @@ $hasError = (bool) app()->session()->get('_old');
                 <p class="bb-file-msg small" data-bb-file-msg role="status"></p>
             </section>
             <section class="box">
-                <label class="check"><input type="checkbox" name="accept_kvkk" value="1" required> Bilgilerimin bu talep için işlenmesine ilişkin <a href="<?= e(url('/sayfa/kvkk')) ?>" target="_blank" rel="noopener">aydınlatma metnini</a> okudum.</label>
+                <label class="check"><input type="checkbox" name="accept_kvkk" value="1" required> Bilgilerimin bu talep için işlenmesine ilişkin <a href="<?= e(url('/sayfa/gizlilik-ve-kvkk')) ?>" target="_blank" rel="noopener">aydınlatma metnini</a> okudum.</label>
                 <button class="btn btn-primary btn-lg btn-block" data-bb-submit>Talebimi gönder</button>
                 <p class="muted small">Talebinizi aldığımızda gönderim adresini ve kargo bilgisini size iletiriz.</p>
             </section>
