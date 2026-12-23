@@ -168,6 +168,47 @@
   }
 })();
 
+// Fırsat şeridi: kendiliğinden sağa doğru akar; oklar, parmak ve fare tekerleğiyle kaydırılır; üstüne gelince/dokununca durur.
+document.querySelectorAll('[data-deal-strip]').forEach((strip) => {
+  const sec = strip.closest('section');
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const copies = Math.max(2, parseInt(strip.dataset.copies || '2', 10));
+  const period = () => strip.scrollWidth / copies;          // kartlar birkaç kez çizili: bir kopya bir tur
+  const wrap = () => {                                      // kesintisiz dönsün diye kopyalar arasında atla
+    if (reduce) return;
+    const p = period();
+    if (strip.scrollLeft < p) strip.scrollLeft += p;
+    else if (strip.scrollLeft > strip.scrollWidth - strip.clientWidth - p) strip.scrollLeft -= p;
+  };
+  let paused = false, pauseUntil = 0, last = 0, acc = 0;
+  const speed = 28;                                         // piksel / saniye
+  const step = (t) => {
+    if (last && !paused && Date.now() > pauseUntil && !document.hidden) {
+      acc += speed * (t - last) / 1000;
+      if (acc >= 1) { const px = Math.floor(acc); acc -= px; strip.scrollLeft -= px; wrap(); }   // içerik sağa akar
+    }
+    last = t;
+    requestAnimationFrame(step);
+  };
+  const hold = (ms) => { pauseUntil = Date.now() + ms; };
+  const card = () => { const c = strip.querySelector('.deal-card'); return c ? c.getBoundingClientRect().width + 16 : 260; };
+  const go = (dir) => { hold(6000); wrap(); strip.scrollBy({ left: dir * card(), behavior: 'smooth' }); setTimeout(wrap, 600); };
+  if (sec) {
+    const prev = sec.querySelector('[data-deal-prev]'), next = sec.querySelector('[data-deal-next]');
+    if (prev) prev.addEventListener('click', () => go(-1));
+    if (next) next.addEventListener('click', () => go(1));
+  }
+  strip.addEventListener('mouseenter', () => { paused = true; });
+  strip.addEventListener('mouseleave', () => { paused = false; });
+  strip.addEventListener('focusin', () => { paused = true; });
+  strip.addEventListener('focusout', () => { paused = false; });
+  strip.addEventListener('touchstart', () => hold(6000), { passive: true });
+  strip.addEventListener('wheel', () => hold(4000), { passive: true });
+  strip.addEventListener('scroll', () => { if (Date.now() < pauseUntil) { clearTimeout(strip._w); strip._w = setTimeout(wrap, 150); } }, { passive: true });
+  strip.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } });
+  if (!reduce) { strip.scrollLeft = period(); requestAnimationFrame(step); }
+});
+
 // onay isteyen düğmeler (ör. talep iptali)
 document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-confirm]');

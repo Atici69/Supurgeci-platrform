@@ -278,8 +278,17 @@ final class MarketingTest extends TestCase
         $this->assertSame(3, (int) $db->value("SELECT COUNT(*) FROM deals WHERE source = 'auto' AND status = 'running'"), 'uygun 3 ürünün hepsi yayında');
         $home = $this->request('GET', '/')->body;
         $this->assertContains('deal-marquee', $home);
-        $this->assertSame(6, substr_count($home, 'deal-clock'), 'şerit kesintisiz dönsün diye iki kez');
-        $this->assertSame(3, substr_count($home, 'aria-hidden="true" inert'));
+        $this->assertSame(18, substr_count($home, 'deal-clock'), 'şerit geniş ekranda da kesintisiz dönsün diye 6 kopya (en az 16 kart)');
+        $this->assertSame(15, substr_count($home, 'aria-hidden="true" inert'), 'kopyalar ekran okuyucudan gizli');
+        $this->assertContains('Tümünü gör', $home);
+        $this->assertContains('data-deal-prev', $home);
+        $this->assertContains('data-deal-next', $home);
+        // Tümünü gör: yayındaki fırsat ürünleri, başka ürün yok
+        $all = $this->request('GET', '/firsatlar');
+        $this->assertSame(200, $all->status);
+        $this->assertContains('Filtre', $all->body);
+        $this->assertContains('Yan fırça', $all->body);
+        $this->assertNotContains('Kârı dar', $all->body);
 
         // kategori dışarıda bırakma ve alışı girilmemiş ürünler
         $this->request('POST', '/yonetim/firsatlar/otomatik', ['enabled' => '1', 'parallel' => '2', 'minutes' => '60', 'min_pct' => '3', 'max_pct' => '5',

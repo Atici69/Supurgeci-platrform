@@ -147,6 +147,7 @@ final class Module extends BaseModule
         $r->get('/alarm/iptal/{token}', [StoreController::class, 'unsubscribe']);
         $r->get('/feed/google.xml', [FeedController::class, 'google'])->middleware('nosession');
         $r->get('/feed/urunler.xml', [FeedController::class, 'plain'])->middleware('nosession');
+        $r->get('/firsatlar', [DealsPageController::class, 'index'])->name('deals.all');
         $r->get('/ileti-iptal/{token}', [StoreController::class, 'optOut']);
         $r->post('/ileti-iptal/{token}', [StoreController::class, 'optOutConfirm']);
         $r->group('/yonetim', ['auth', 'perm:marketing.manage'], function (Router $r) {

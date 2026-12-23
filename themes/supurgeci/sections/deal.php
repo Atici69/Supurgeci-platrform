@@ -11,12 +11,17 @@ $deals = $dealSvc->showcase(method_exists($dealSvc, 'showcaseLimit') ? $dealSvc-
 if (!$deals) {
     return;
 }
-$marquee = count($deals) >= 3;   // 3 ve üstü fırsat: sağa doğru kayan şerit (üstüne gelince durur)
+$marquee = count($deals) >= 3;
+$copies = $marquee ? max(2, (int) ceil(16 / count($deals))) : 1;   // şerit geniş ekranda da kesintisiz dönsün diye en az 16 kart   // 3 ve üstü fırsat: sağa doğru kayan şerit (üstüne gelince durur, oklarla ve parmakla kaydırılır)
 ?>
 <section class="container section deal-sec">
-    <div class="section-head"><h2><?= e($section['title'] ?: '2 Saatlik Fırsat') ?></h2></div>
-    <?php if ($marquee): ?><div class="deal-marquee" style="--deal-dur:<?= max(24, count($deals) * 7) ?>s"><div class="deal-track"><?php else: ?><div class="deal-grid deal-n<?= count($deals) ?>"><?php endif; ?>
-    <?php foreach ($marquee ? [false, true] : [false] as $clone): foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
+    <div class="section-head"><h2><?= e($section['title'] ?: '2 Saatlik Fırsat') ?></h2>
+        <div class="deal-head-tools">
+            <a class="more" href="<?= e(url('/firsatlar')) ?>">Tümünü gör →</a>
+            <?php if ($marquee): ?><button type="button" class="deal-nav" data-deal-prev aria-label="Önceki fırsatlar">&#8249;</button><button type="button" class="deal-nav" data-deal-next aria-label="Sonraki fırsatlar">&#8250;</button><?php endif; ?>
+        </div></div>
+    <?php if ($marquee): ?><div class="deal-marquee" data-deal-strip data-copies="<?= $copies ?>" tabindex="0" aria-label="Fırsat ürünleri, kaydırılabilir"><div class="deal-track"><?php else: ?><div class="deal-grid deal-n<?= count($deals) ?>"><?php endif; ?>
+    <?php for ($copy = 0; $copy < $copies; $copy++): $clone = $copy > 0; foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
         <article class="deal<?= $marquee ? ' deal-card' : '' ?>"<?= $clone ? ' aria-hidden="true" inert' : '' ?>>
             <a class="deal-media" href="<?= e($url) ?>">
                 <?php if ($d['image']): ?><img src="<?= e($store->productImg($d['image'], 'medium')) ?>" alt="<?= e($d['name']) ?>" loading="lazy" width="400" height="400"><?php else: ?><span class="noimg-p">Ürün fotoğrafı hazırlanıyor</span><?php endif; ?>
@@ -35,6 +40,6 @@ $marquee = count($deals) >= 3;   // 3 ve üstü fırsat: sağa doğru kayan şer
                     <button class="btn btn-primary" type="submit" <?= $d['left'] === 0 ? 'disabled' : '' ?>><?= ic('cart', 18) ?> <?= $d['left'] === 0 ? 'Tükendi' : 'Sepete ekle' ?></button></form>
             </div>
         </article>
-    <?php endforeach; endforeach; ?>
+    <?php endforeach; endfor; ?>
     <?php if ($marquee): ?></div></div><?php else: ?></div><?php endif; ?>
 </section>

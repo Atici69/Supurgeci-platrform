@@ -168,3 +168,5 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
   Başlık düzeltmesi ayrı migration (2026_12_23_130001): önceki güncellemeyi uygulamış sitede ilk dosya tekrar çalışmadığı için başlık "Saatlik fırsat" kalmıştı; panelde 60 dk kaydedilmiş süre de 120 olur.
   Alış fiyatı girilmemiş ürünler de sıraya girer (Yakup: "Girsin"); onlarda taban kontrolü yapılamaz.
   3 ve üstü fırsatta sağa doğru kayan şerit (üstüne gelince durur, hareket azaltma ayarı açık cihazlarda kaydırılabilir liste).
+  Yakup (12:36): kayan şeritte "Tümünü gör" ve sağ/sol oklar. Şerit artık JS ile kayıyor (içerik sağa akar), oklar, parmak, fare tekerleği ve klavye oklarıyla kaydırılır; dokununca/üstüne gelince durur.
+  "Tümünü gör" → /firsatlar: yayındaki tüm fırsat ürünleri, ürün listesi sayfasının filtre ve sıralamasıyla.
