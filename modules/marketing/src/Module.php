@@ -178,7 +178,7 @@ final class Module extends BaseModule
         }
         $sort = (int) $db->value("SELECT sort FROM home_sections WHERE type IN ('trust', 'hero') ORDER BY CASE type WHEN 'trust' THEN 0 ELSE 1 END, sort LIMIT 1");
         $db->query('UPDATE home_sections SET sort = sort + 1 WHERE sort > ?', [$sort]);
-        $db->insert('home_sections', ['type' => 'deal', 'title' => 'Saatlik fırsat', 'config' => '{"limit":2}', 'sort' => $sort + 1, 'active' => 1]);
+        $db->insert('home_sections', ['type' => 'deal', 'title' => '2 Saatlik Fırsat', 'config' => '{"limit":2}', 'sort' => $sort + 1, 'active' => 1]);
     }
 
     public function uninstall(App $app): void

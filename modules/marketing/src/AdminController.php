@@ -129,7 +129,7 @@ final class AdminController extends BaseAdmin
         $s->set('marketing.auto_deals_max_pct', (string) $maxPct);
         $s->set('marketing.auto_deals_min_margin', $int('min_margin', 0, 200));
         $s->set('marketing.auto_deals_stock', $int('stock', 0, 100000));
-        $s->set('marketing.auto_deals_title', mb_substr(trim($r->str('title')), 0, 120) ?: 'Saatlik fırsat');
+        $s->set('marketing.auto_deals_title', mb_substr(trim($r->str('title')), 0, 120) ?: '2 Saatlik Fırsat');
         $s->set('marketing.auto_deals_exclude', implode(',', array_filter(array_map('intval', (array) $r->input('exclude', [])))));
         $s->set('marketing.auto_deals_no_cost', $r->input('no_cost') ? '1' : '0');
         Activity::log('deal.auto_settings', 'settings', 0);

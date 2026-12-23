@@ -14,7 +14,7 @@ if (!$deals) {
 $marquee = count($deals) >= 3;   // 3 ve üstü fırsat: sağa doğru kayan şerit (üstüne gelince durur)
 ?>
 <section class="container section deal-sec">
-    <div class="section-head"><h2><?= e($section['title'] ?: 'Saatlik fırsat') ?></h2></div>
+    <div class="section-head"><h2><?= e($section['title'] ?: '2 Saatlik Fırsat') ?></h2></div>
     <?php if ($marquee): ?><div class="deal-marquee" style="--deal-dur:<?= max(24, count($deals) * 7) ?>s"><div class="deal-track"><?php else: ?><div class="deal-grid deal-n<?= count($deals) ?>"><?php endif; ?>
     <?php foreach ($marquee ? [false, true] : [false] as $clone): foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
         <article class="deal<?= $marquee ? ' deal-card' : '' ?>"<?= $clone ? ' aria-hidden="true" inert' : '' ?>>

@@ -271,6 +271,7 @@ final class MarketingTest extends TestCase
         // varsayılan: aynı anda 10 ürün; 3 ve üstü fırsat ana sayfada sağa kayan şeritte (kopyası ekran okuyucudan gizli)
         $s->set('marketing.auto_deals_parallel', Deals::AUTO_DEFAULTS['marketing.auto_deals_parallel']);
         $this->assertSame('10', $deals->autoConfig()['parallel']);
+        $this->assertSame('120', Deals::AUTO_DEFAULTS['marketing.auto_deals_minutes'], 'fırsatlar 2 saat sürer');
         $this->assertSame('1', Deals::AUTO_DEFAULTS['marketing.auto_deals_no_cost'], 'alış fiyatı girilmemiş ürünler varsayılan olarak sırada');
         $this->assertSame(10, $deals->showcaseLimit(2));
         $deals->tick(true);

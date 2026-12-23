@@ -20,12 +20,12 @@ final class Deals
     public const AUTO_DEFAULTS = [
         'marketing.auto_deals' => '1',                // 1: açık
         'marketing.auto_deals_parallel' => '10',      // aynı anda kaç ürün (ana sayfa fırsat şeridi hepsini gösterir)
-        'marketing.auto_deals_minutes' => '60',       // her ürün kaç dakika fırsatta kalır
+        'marketing.auto_deals_minutes' => '120',      // her ürün kaç dakika fırsatta kalır (Yakup 2026-12-23: 2 saat)
         'marketing.auto_deals_min_pct' => '3',
         'marketing.auto_deals_max_pct' => '5',
         'marketing.auto_deals_min_margin' => '10',    // fırsat fiyatı alış fiyatının en az % kaç üstünde kalsın
         'marketing.auto_deals_stock' => '10',         // fırsat stoğu (0: ürün stoğu kadar)
-        'marketing.auto_deals_title' => 'Saatlik fırsat',
+        'marketing.auto_deals_title' => '2 Saatlik Fırsat',
         'marketing.auto_deals_exclude' => '',         // virgüllü kategori numaraları (alt kategoriler de çıkar)
         'marketing.auto_deals_no_cost' => '1',        // 1: alış fiyatı girilmemiş ürünler de sıraya girsin (Yakup 2026-12-23: girsin)
     ];
