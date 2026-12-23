@@ -118,4 +118,49 @@ final class StorePagesCheckTest extends TestCase
         $body = $this->request('GET', '/hesabim/giris')->body;
         $this->assertContains('flash-info', $body);
     }
+
+    public function testStickPartDescriptionsLoseRobotWording(): void
+    {
+        $live = '<p>Dyson V11 Absolute robot süpürge ile uyumlu yedek ana fırçadır.</p><h3>Nasıl Takılır?</h3>'
+            . '<p>Robotu kapatın ve yumuşak bir zemine ters çevirin. Ana fırça kapağının mandallarına bastırıp kapağı açın.</p>'
+            . '<a href="/kategori/robot-supurge-yedek-parcalari">Tüm parçalar</a>';
+        $f = \Sp\Modules\Catalog\StickPartText::fix($live);
+        $this->assertContains('Dyson V11 Absolute süpürge ile uyumlu', $f);
+        $this->assertContains('Süpürgeyi kapatın ve şarjdan çıkarın.', $f);
+        $this->assertContains('Parçanın takılı olduğu yuvayı açın.', $f);
+        $this->assertContains('href="/kategori/robot-supurge-yedek-parcalari"', $f, 'bağlantı adresi değişmemeli');
+        $this->assertSame('Süpürgenizin fırçası', \Sp\Modules\Catalog\StickPartText::fix('Robotunuzun fırçası'));
+        $this->assertSame('Roborock S7 yan fırça', \Sp\Modules\Catalog\StickPartText::fix('Roborock S7 yan fırça'), 'Roborock kelimesine dokunmamalı');
+    }
+
+    public function testStickPartFixOnlyTouchesStickPartsCategory(): void
+    {
+        $app = $this->app();
+        $db = $app->db();
+        $now = $db->now();
+        $mk = fn(string $name, string $slug, int $parent = 0) => $db->insert('categories', ['parent_id' => $parent, 'name' => $name, 'slug' => $slug,
+            'description' => '', 'image_id' => 0, 'sort' => 0, 'active' => 1, 'in_menu' => 1, 'seo_title' => '', 'seo_description' => '', 'legacy_id' => 0,
+            'created_at' => $now, 'updated_at' => $now]);
+        $stick = (int) $db->value("SELECT id FROM categories WHERE slug = 'dikey-supurge-yedek-parcalari'") ?: $mk('Dikey Süpürge Yedek Parçaları', 'dikey-supurge-yedek-parcalari');
+        $dyson = $mk('Dyson V11 Serisi', 'dyson-v11-serisi-test', $stick);
+        $robot = (int) $db->value("SELECT id FROM categories WHERE slug = 'robot-supurge-yedek-parcalari'") ?: $mk('Robot Süpürge Yedek Parçaları', 'robot-supurge-yedek-parcalari');
+        $app->container->get('catalog')->flush();
+        $c = $app->container->get('catalog');
+        $a = $c->save(['name' => 'Dyson V11 Rulo Fırça', 'price' => 671.9, 'category_id' => $dyson, 'category_ids' => [$dyson], 'active' => 1, 'stock' => 3,
+            'description' => '<p>Dyson V11 robot süpürge ile uyumlu. Robotu kapatın ve yumuşak bir zemine ters çevirin.</p>']);
+        $b = $c->save(['name' => 'Roborock S7 Yan Fırça', 'price' => 100, 'category_id' => $robot, 'category_ids' => [$robot], 'active' => 1, 'stock' => 3,
+            'description' => '<p>Roborock S7 robot süpürge ile uyumlu. Robotu kapatın.</p>']);
+
+        // Sayfada düzeltilmiş görünür (kayıt değişmeden de)
+        $slug = (string) $db->value('SELECT slug FROM products WHERE id = ?', [$a]);
+        $page = $this->request('GET', '/urun/' . $slug)->body;
+        $this->assertContains('Dyson V11 süpürge ile uyumlu', $page);
+        $this->assertContains('Süpürgeyi kapatın', $page);
+
+        $n = \Sp\Modules\Catalog\StickPartText::fixStored($db);
+        $this->assertSame(1, $n);
+        $this->assertContains('Süpürgeyi kapatın ve şarjdan çıkarın.', (string) $db->value('SELECT description FROM products WHERE id = ?', [$a]));
+        $this->assertContains('Robotu kapatın', (string) $db->value('SELECT description FROM products WHERE id = ?', [$b]), 'robot parçalarına dokunulmamalı');
+        $this->assertSame(0, \Sp\Modules\Catalog\StickPartText::fixStored($db), 'ikinci kez çalışınca değişiklik yok');
+    }
 }

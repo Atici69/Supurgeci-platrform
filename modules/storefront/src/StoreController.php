@@ -122,6 +122,12 @@ class StoreController extends Controller
         }
         $this->app->events()->dispatch('storefront.product_viewed', ['id' => (int) $p['id']]);
         $path = $this->catalog()->categoryPath((int) $p['category_id']);
+        // Dikey süpürge parçasıysa içe aktarmadan gelen "robot" ifadelerini göstermeden düzelt (sonraki XML güncellemeleri için de)
+        if ($path && ($path[0]['slug'] ?? '') === \Sp\Modules\Catalog\CategoryLayout::DIKEY_PARTS) {
+            foreach (['short_description', 'description', 'seo_description'] as $col) {
+                $p[$col] = \Sp\Modules\Catalog\StickPartText::fix((string) ($p[$col] ?? ''));
+            }
+        }
         $related = $p['category_id'] ? array_values(array_filter($this->catalog()->query(['category' => (int) $p['category_id'], 'in_stock' => true], 1, 9)['rows'],
             fn($x) => (int) $x['id'] !== (int) $p['id'])) : [];
         return $this->view('product', [
