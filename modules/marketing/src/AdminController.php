@@ -123,7 +123,7 @@ final class AdminController extends BaseAdmin
         $minPct = (int) $int('min_pct', 1, 50);
         $maxPct = max($minPct, (int) $int('max_pct', 1, 50));
         $s->set('marketing.auto_deals', $r->input('enabled') ? '1' : '0');
-        $s->set('marketing.auto_deals_parallel', $int('parallel', 1, 12));
+        $s->set('marketing.auto_deals_parallel', $int('parallel', 1, 30));
         $s->set('marketing.auto_deals_minutes', $int('minutes', 10, 1440));
         $s->set('marketing.auto_deals_min_pct', (string) $minPct);
         $s->set('marketing.auto_deals_max_pct', (string) $maxPct);

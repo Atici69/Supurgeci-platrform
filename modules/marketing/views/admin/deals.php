@@ -57,7 +57,7 @@ $excluded = array_flip(array_filter(array_map('intval', explode(',', (string) $a
         <label>Sıraya girmeyecek kategoriler (alt kategoriler de çıkar)
             <select name="exclude[]" multiple size="6"><?php foreach ($categoryOptions as $cid => $cname): ?><option value="<?= (int) $cid ?>" <?= isset($excluded[(int) $cid]) ? 'selected' : '' ?>><?= e($cname) ?></option><?php endforeach; ?></select></label>
         <label class="check"><input type="checkbox" name="no_cost" value="1" <?= $auto['no_cost'] === '1' ? 'checked' : '' ?>> Alış fiyatı girilmemiş ürünler de sıraya girsin</label>
-        <p class="muted small">Stokta olmayan, pasif ve varyantlarının ayrı fiyatı olan ürünler sıraya girmez. Ana sayfadaki fırsat bölümü varsayılan olarak 2 ürün gösterir.</p>
+        <p class="muted small">Stokta olmayan, pasif ve varyantlarının ayrı fiyatı olan ürünler sıraya girmez. Ana sayfadaki fırsat bölümü yayındaki fırsatların hepsini sağa doğru kayan bir şeritte gösterir (en çok 30).</p>
         <div class="form-actions"><button class="btn btn-primary">Kaydet</button></div>
     </form>
 </section>

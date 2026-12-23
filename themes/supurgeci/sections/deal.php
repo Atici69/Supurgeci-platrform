@@ -6,16 +6,18 @@ use Sp\Modules\Catalog\Catalog;
 if (!app()->container->has('deals')) {
     return;
 }
-$deals = app()->container->get('deals')->showcase((int) ($section['config']['limit'] ?? 2));
+$dealSvc = app()->container->get('deals');
+$deals = $dealSvc->showcase(method_exists($dealSvc, 'showcaseLimit') ? $dealSvc->showcaseLimit((int) ($section['config']['limit'] ?? 2)) : (int) ($section['config']['limit'] ?? 2));
 if (!$deals) {
     return;
 }
+$marquee = count($deals) >= 3;   // 3 ve üstü fırsat: sağa doğru kayan şerit (üstüne gelince durur)
 ?>
 <section class="container section deal-sec">
     <div class="section-head"><h2><?= e($section['title'] ?: 'Saatlik fırsat') ?></h2></div>
-    <div class="deal-grid deal-n<?= count($deals) ?>">
-    <?php foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
-        <article class="deal">
+    <?php if ($marquee): ?><div class="deal-marquee" style="--deal-dur:<?= max(24, count($deals) * 7) ?>s"><div class="deal-track"><?php else: ?><div class="deal-grid deal-n<?= count($deals) ?>"><?php endif; ?>
+    <?php foreach ($marquee ? [false, true] : [false] as $clone): foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
+        <article class="deal<?= $marquee ? ' deal-card' : '' ?>"<?= $clone ? ' aria-hidden="true" inert' : '' ?>>
             <a class="deal-media" href="<?= e($url) ?>">
                 <?php if ($d['image']): ?><img src="<?= e($store->productImg($d['image'], 'medium')) ?>" alt="<?= e($d['name']) ?>" loading="lazy" width="400" height="400"><?php else: ?><span class="noimg-p">Ürün fotoğrafı hazırlanıyor</span><?php endif; ?>
                 <?php if ($disc >= 1): ?><span class="badge b-sale">%<?= $disc ?> indirim</span><?php endif; ?>
@@ -33,6 +35,6 @@ if (!$deals) {
                     <button class="btn btn-primary" type="submit" <?= $d['left'] === 0 ? 'disabled' : '' ?>><?= ic('cart', 18) ?> <?= $d['left'] === 0 ? 'Tükendi' : 'Sepete ekle' ?></button></form>
             </div>
         </article>
-    <?php endforeach; ?>
-    </div>
+    <?php endforeach; endforeach; ?>
+    <?php if ($marquee): ?></div></div><?php else: ?></div><?php endif; ?>
 </section>

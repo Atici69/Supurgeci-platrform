@@ -160,7 +160,9 @@ https://claude.ai/artifact/A2JLjgwnYAH5oRFQQD79iS (örnek ürünlerle; gerçek f
   Hepsi 'untested': canlı deneme her pazaryerinin satıcı API bilgileriyle yapılacak. Kargo bildirme (takip no'yu pazaryerine gönderme) ve pazaryerinde ürün açma yok.
 
 - 2026-12-23: Saatlik fırsatlar (Yakup): biten/iptal edilen fırsata "Tekrar başlat" düğmesi (aynı süre, aynı indirim oranı, aynı fırsat stoğu ve başlık; şimdi başlar).
-  Otomatik fırsat sırası: fırsat alanı hiç boş kalmaz; aynı anda N ürün (varsayılan 2) M dakika (varsayılan 60) fırsatta kalır, biri bitince (süre ya da fırsat stoğu) sıradaki başlar.
+  Otomatik fırsat sırası: fırsat alanı hiç boş kalmaz; aynı anda N ürün (varsayılan 10) M dakika (varsayılan 60) fırsatta kalır, biri bitince (süre ya da fırsat stoğu) sıradaki başlar.
   Sıra: hiç otomatik fırsata girmemiş ürünler önce, sonra en uzun süredir girmeyen; tüm uygun ürünler dönünce baştan. İndirim %3-5, fiyat ,90 ile biter, alış fiyatının %10 üstünün altına inmez.
   Alış fiyatı girilmemiş, stokta olmayan, pasif ve varyantlarının ayrı fiyatı olan ürünler girmez; kategoriler dışarıda bırakılabilir. Ayarların hepsi panelde (Saatlik fırsatlar sayfası).
   Pazaryerine fırsat fiyatı gitmez kuralı aynı. Panel listesi 30 sn'de bir sayfa yenilenmeden güncellenir. Veritabanı güncellemesi gerekir (deals.source, deals.parent_id). Dal feature/saatlik-firsat-otomatik.
+  Aynı gün (Yakup): fırsat alanında en az 10 ürün olsun ve sağa doğru akarak geçsin. Varsayılan aynı anda 10 ürün (panelden en çok 30); ana sayfa bölümü yayındaki fırsatların hepsini gösterir,
+  3 ve üstü fırsatta sağa doğru kayan şerit (üstüne gelince durur, hareket azaltma ayarı açık cihazlarda kaydırılabilir liste).

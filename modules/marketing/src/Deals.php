@@ -19,7 +19,7 @@ final class Deals
     /** Otomatik sıra (fırsat alanı hiç boş kalmasın) ayarları ve varsayılanları. Panelden değişir. */
     public const AUTO_DEFAULTS = [
         'marketing.auto_deals' => '1',                // 1: açık
-        'marketing.auto_deals_parallel' => '2',       // aynı anda kaç ürün (ana sayfa fırsat bölümü de 2 gösterir)
+        'marketing.auto_deals_parallel' => '10',      // aynı anda kaç ürün (ana sayfa fırsat şeridi hepsini gösterir)
         'marketing.auto_deals_minutes' => '60',       // her ürün kaç dakika fırsatta kalır
         'marketing.auto_deals_min_pct' => '3',
         'marketing.auto_deals_max_pct' => '5',
@@ -161,7 +161,7 @@ final class Deals
         $db = $this->app->db();
         $now ??= time();
         $stamp = date('Y-m-d H:i:s', $now);
-        $parallel = max(1, min(12, (int) $cfg['parallel']));
+        $parallel = max(1, min(30, (int) $cfg['parallel']));
         $active = (int) $db->value("SELECT COUNT(*) FROM deals WHERE source = 'auto' AND status IN ('scheduled', 'running') AND starts_at <= ? AND ends_at > ?", [$stamp, $stamp]);
         $need = $parallel - $active;
         if ($need <= 0) {
@@ -421,6 +421,14 @@ final class Deals
             $r['ends_ts'] = strtotime((string) $r['ends_at']);
         }
         return $rows;
+    }
+
+    /** Ana sayfa fırsat bölümünde kaç ürün gösterilsin: bölüm ayarı ya da otomatik sıradaki ürün sayısı, hangisi büyükse (en çok 30). */
+    public function showcaseLimit(int $configured): int
+    {
+        $cfg = $this->autoConfig();
+        $auto = $cfg['enabled'] === '1' ? (int) $cfg['parallel'] : 0;
+        return max(1, min(30, max($configured, $auto)));
     }
 
     /** Sıradaki planlı fırsat (vitrinde "yakında" için). @return array<string, mixed>|null */

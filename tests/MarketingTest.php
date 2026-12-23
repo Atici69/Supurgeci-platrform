@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Sp\Tests;
 
+use Sp\Modules\Marketing\Deals;
+
 final class MarketingTest extends TestCase
 {
     private function app2(): \Sp\Core\App
@@ -264,6 +266,17 @@ final class MarketingTest extends TestCase
         $deals->tick(true);
         $running = array_map('intval', array_column($db->all("SELECT product_id FROM deals WHERE source = 'auto' AND status = 'running' ORDER BY product_id"), 'product_id'));
         $this->assertSame([$pid, $g], $running, 'en uzun süredir fırsata girmeyen ürün');
+
+        // varsayılan: aynı anda 10 ürün; 3 ve üstü fırsat ana sayfada sağa kayan şeritte (kopyası ekran okuyucudan gizli)
+        $s->set('marketing.auto_deals_parallel', Deals::AUTO_DEFAULTS['marketing.auto_deals_parallel']);
+        $this->assertSame('10', $deals->autoConfig()['parallel']);
+        $this->assertSame(10, $deals->showcaseLimit(2));
+        $deals->tick(true);
+        $this->assertSame(3, (int) $db->value("SELECT COUNT(*) FROM deals WHERE source = 'auto' AND status = 'running'"), 'uygun 3 ürünün hepsi yayında');
+        $home = $this->request('GET', '/')->body;
+        $this->assertContains('deal-marquee', $home);
+        $this->assertSame(6, substr_count($home, 'deal-clock'), 'şerit kesintisiz dönsün diye iki kez');
+        $this->assertSame(3, substr_count($home, 'aria-hidden="true" inert'));
 
         // kategori dışarıda bırakma ve alışı girilmemiş ürünler
         $this->request('POST', '/yonetim/firsatlar/otomatik', ['enabled' => '1', 'parallel' => '2', 'minutes' => '60', 'min_pct' => '3', 'max_pct' => '5',
