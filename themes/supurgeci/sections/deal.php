@@ -12,7 +12,8 @@ if (!$deals) {
     return;
 }
 $marquee = count($deals) >= 3;
-$copies = $marquee ? max(2, (int) ceil(16 / count($deals))) : 1;   // şerit geniş ekranda da kesintisiz dönsün diye en az 16 kart   // 3 ve üstü fırsat: sağa doğru kayan şerit (üstüne gelince durur, oklarla ve parmakla kaydırılır)
+$repeat = $marquee ? max(1, (int) ceil(8 / count($deals))) : 1;   // şeridin yarısında en az 8 kart olsun (geniş ekranda boşluk kalmasın)
+$copies = $marquee ? $repeat * 2 : 1;                                // iki eş yarı: CSS kaydırması -%50'de başa döner   // 3 ve üstü fırsat: sağa doğru kayan şerit (üstüne gelince durur, oklarla ve parmakla kaydırılır)
 ?>
 <section class="container section deal-sec">
     <div class="section-head"><h2><?= e($section['title'] ?: '2 Saatlik Fırsat') ?></h2>
@@ -20,7 +21,7 @@ $copies = $marquee ? max(2, (int) ceil(16 / count($deals))) : 1;   // şerit gen
             <a class="more" href="<?= e(url('/firsatlar')) ?>">Tümünü gör →</a>
             <?php if ($marquee): ?><button type="button" class="deal-nav" data-deal-prev aria-label="Önceki fırsatlar">&#8249;</button><button type="button" class="deal-nav" data-deal-next aria-label="Sonraki fırsatlar">&#8250;</button><?php endif; ?>
         </div></div>
-    <?php if ($marquee): ?><div class="deal-marquee" data-deal-strip data-copies="<?= $copies ?>" tabindex="0" aria-label="Fırsat ürünleri, kaydırılabilir"><div class="deal-track"><?php else: ?><div class="deal-grid deal-n<?= count($deals) ?>"><?php endif; ?>
+    <?php if ($marquee): ?><div class="deal-marquee" data-deal-strip tabindex="0" aria-label="Fırsat ürünleri, kaydırılabilir"><div class="deal-shift"><div class="deal-track" style="--deal-dur:<?= max(30, count($deals) * $repeat * 2 * 5) ?>s"><?php else: ?><div class="deal-grid deal-n<?= count($deals) ?>"><?php endif; ?>
     <?php for ($copy = 0; $copy < $copies; $copy++): $clone = $copy > 0; foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
         <article class="deal<?= $marquee ? ' deal-card' : '' ?>"<?= $clone ? ' aria-hidden="true" inert' : '' ?>>
             <a class="deal-media" href="<?= e($url) ?>">
@@ -41,5 +42,5 @@ $copies = $marquee ? max(2, (int) ceil(16 / count($deals))) : 1;   // şerit gen
             </div>
         </article>
     <?php endforeach; endfor; ?>
-    <?php if ($marquee): ?></div></div><?php else: ?></div><?php endif; ?>
+    <?php if ($marquee): ?></div></div></div><?php else: ?></div><?php endif; ?>
 </section>

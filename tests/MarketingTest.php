@@ -278,7 +278,7 @@ final class MarketingTest extends TestCase
         $this->assertSame(3, (int) $db->value("SELECT COUNT(*) FROM deals WHERE source = 'auto' AND status = 'running'"), 'uygun 3 ürünün hepsi yayında');
         $home = $this->request('GET', '/')->body;
         $this->assertContains('deal-marquee', $home);
-        $this->assertSame(18, substr_count($home, 'deal-clock'), 'şerit geniş ekranda da kesintisiz dönsün diye 6 kopya (en az 16 kart)');
+        $this->assertSame(18, substr_count($home, 'deal-clock'), 'şerit geniş ekranda da kesintisiz dönsün diye iki eş yarı, her yarıda 9 kart');
         $this->assertSame(15, substr_count($home, 'aria-hidden="true" inert'), 'kopyalar ekran okuyucudan gizli');
         $this->assertContains('Tümünü gör', $home);
         $this->assertContains('data-deal-prev', $home);

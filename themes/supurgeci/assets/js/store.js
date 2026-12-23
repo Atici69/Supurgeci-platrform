@@ -168,70 +168,61 @@
   }
 })();
 
-// Fırsat şeridi: kendiliğinden sağa doğru akar; oklar, parmak, fare tekerleği ve klavyeyle kaydırılır.
-// Fareyle üstüne gelince durur; dokunmatik ekranda dokunduktan birkaç saniye sonra yeniden akar.
-// (Telefonda dokunma "mouseenter" üretip "mouseleave" üretmediği için duraklatma yalnız fare için yapılır.)
+// Fırsat şeridi: kayma CSS animasyonuyla yapılır (telefonda da akıcı). Oklar ve parmakla kaydırma
+// yalnızca şeridi kaydıran ikinci bir katmanı (--shift) oynatır; animasyona ve sayfa kaydırmaya dokunmaz.
 document.querySelectorAll('[data-deal-strip]').forEach((strip) => {
+  const shift = strip.querySelector('.deal-shift');
+  const track = strip.querySelector('.deal-track');
+  if (!shift || !track) return;
   const sec = strip.closest('section');
-  const reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const copies = Math.max(2, parseInt(strip.dataset.copies || '2', 10));
-  const period = () => strip.scrollWidth / copies;          // kartlar birkaç kez çizili: bir kopya bir tur
-  let pos = 0;                                              // kendi konumumuz (küsuratlı); telefonda 1 px yuvarlanıp kaybolmasın
-  const wrap = () => {                                      // kesintisiz dönsün diye kopyalar arasında atla
-    const p = period();
-    if (p <= 0) return;
-    if (pos < p) pos += p;
-    else if (pos > strip.scrollWidth - strip.clientWidth - p) pos -= p;
-    strip.scrollLeft = pos;
-  };
-  const sync = () => { pos = strip.scrollLeft; };
-  let mouseOver = false, holdUntil = 0, last = 0;
-  const hold = (ms) => { holdUntil = Math.max(holdUntil, Date.now() + ms); };
-  const busy = () => mouseOver || Date.now() < holdUntil || document.hidden;
-  const speed = 30;                                         // piksel / saniye
+  let off = 0, resumeT = 0;
+  const half = () => track.scrollWidth / 2 || 1;
   const card = () => { const c = strip.querySelector('.deal-card'); return c ? c.getBoundingClientRect().width + 16 : 260; };
-  const go = (dir) => {
-    hold(6000); sync(); wrap();
-    strip.scrollBy({ left: dir * card(), behavior: reduce ? 'auto' : 'smooth' });
-    setTimeout(() => { sync(); wrap(); }, 700);
+  const set = (v, animate) => {
+    off = v;
+    if (!animate) {                                         // bir yarı içinde kal (kopyalar eş olduğu için görüntü değişmez)
+      const h = half();
+      off = ((v % h) + h) % h;
+      if (off > h / 2) off -= h;
+    }
+    shift.classList.toggle('is-moving', !!animate);
+    shift.style.setProperty('--shift', off.toFixed(1) + 'px');
   };
+  shift.addEventListener('transitionend', () => set(off, false));
+  const hold = (ms) => {                                    // kısa süre durdur, sonra akmaya devam et
+    strip.classList.add('is-held');
+    clearTimeout(resumeT);
+    resumeT = setTimeout(() => strip.classList.remove('is-held'), ms);
+  };
+  const go = (dir) => { hold(5000); set(off - dir * card(), true); };
   if (sec) {
     const prev = sec.querySelector('[data-deal-prev]'), next = sec.querySelector('[data-deal-next]');
     if (prev) prev.addEventListener('click', (e) => { e.preventDefault(); go(-1); });
     if (next) next.addEventListener('click', (e) => { e.preventDefault(); go(1); });
   }
-  strip.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') mouseOver = true; });
-  strip.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') mouseOver = false; });
-  strip.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') hold(5000); });
-  strip.addEventListener('touchstart', () => hold(5000), { passive: true });
-  strip.addEventListener('touchend', () => hold(3000), { passive: true });
-  strip.addEventListener('wheel', () => hold(4000), { passive: true });
-  strip.addEventListener('scroll', () => {                  // kullanıcı kaydırdıysa konumu al, durunca kopyalar arasında düzelt
-    if (busy()) { clearTimeout(strip._w); strip._w = setTimeout(() => { sync(); wrap(); }, 200); }
-  }, { passive: true });
   strip.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); }
     if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
   });
-  const start = () => { pos = period(); strip.scrollLeft = pos; };
-  if (strip.scrollWidth > 0) start(); else window.addEventListener('load', start, { once: true });
-  if (reduce) {                                             // hareket azaltma açıksa: akmak yerine 5 sn'de bir kart ilerler
-    setInterval(() => { if (!busy()) { sync(); pos -= card(); wrap(); } }, 5000);
-    return;
-  }
-  const step = (t) => {
-    if (last && !busy()) {
-      const dt = Math.min(100, t - last);                   // sekme arka plandan dönünce zıplamasın
-      pos -= speed * dt / 1000;                             // içerik sağa akar
-      wrap();
-      strip.scrollLeft = pos;
-    } else if (busy()) {
-      sync();
-    }
-    last = t;
-    requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+  // Parmakla / fareyle sürükleme (dikey sayfa kaydırması tarayıcıda kalır: touch-action: pan-y)
+  let down = false, startX = 0, startOff = 0, moved = false;
+  strip.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    down = true; moved = false; startX = e.clientX; startOff = off;
+    strip.classList.add('is-held'); clearTimeout(resumeT);
+  });
+  strip.addEventListener('pointermove', (e) => {
+    if (!down) return;
+    const dx = e.clientX - startX;
+    if (Math.abs(dx) > 6) moved = true;
+    if (moved) set(startOff + dx, false);
+  });
+  const up = () => { if (!down) return; down = false; hold(3000); };
+  strip.addEventListener('pointerup', up);
+  strip.addEventListener('pointercancel', up);
+  strip.addEventListener('pointerleave', (e) => { if (down && e.pointerType === 'mouse') up(); });
+  strip.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  strip.addEventListener('dragstart', (e) => e.preventDefault());
 });
 
 // onay isteyen düğmeler (ör. talep iptali)
