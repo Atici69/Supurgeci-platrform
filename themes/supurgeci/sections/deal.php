@@ -1,8 +1,5 @@
 <?php
-/** Saatlik fırsat ürünü: geri sayım ve kalan adet. @var array $section @var \Sp\Modules\Storefront\Storefront $store */
-require_once dirname(__DIR__) . '/icons.php';
-use Sp\Modules\Catalog\Catalog;
-
+/** Saatlik fırsat ürünleri: geri sayım, kalan adet, "Tümünü gör" ve sağ-sol oklu kayan şerit. @var array $section @var \Sp\Modules\Storefront\Storefront $store */
 if (!app()->container->has('deals')) {
     return;
 }
@@ -11,30 +8,22 @@ $deals = $dealSvc->showcase(method_exists($dealSvc, 'showcaseLimit') ? $dealSvc-
 if (!$deals) {
     return;
 }
-$marquee = count($deals) >= 3;   // 3 ve üstü fırsat: sağa doğru kayan şerit (üstüne gelince durur)
+$marquee = count($deals) >= 3;   // 3 ve üstü fırsat: oklu, kendiliğinden sağa kayan şerit (dokununca / üstüne gelince durur)
+$chev = fn(string $d) => '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $d . '"/></svg>';
 ?>
 <section class="container section deal-sec">
-    <div class="section-head"><h2><?= e($section['title'] ?: '2 Saatlik Fırsat') ?></h2></div>
-    <?php if ($marquee): ?><div class="deal-marquee" style="--deal-dur:<?= max(24, count($deals) * 7) ?>s"><div class="deal-track"><?php else: ?><div class="deal-grid deal-n<?= count($deals) ?>"><?php endif; ?>
-    <?php foreach ($marquee ? [false, true] : [false] as $clone): foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
-        <article class="deal<?= $marquee ? ' deal-card' : '' ?>"<?= $clone ? ' aria-hidden="true" inert' : '' ?>>
-            <a class="deal-media" href="<?= e($url) ?>">
-                <?php if ($d['image']): ?><img src="<?= e($store->productImg($d['image'], 'medium')) ?>" alt="<?= e($d['name']) ?>" loading="lazy" width="400" height="400"><?php else: ?><span class="noimg-p">Ürün fotoğrafı hazırlanıyor</span><?php endif; ?>
-                <?php if ($disc >= 1): ?><span class="badge b-sale">%<?= $disc ?> indirim</span><?php endif; ?>
-            </a>
-            <div class="deal-body">
-                <span class="deal-kicker"><?= e($d['title'] !== '' ? $d['title'] : 'Fırsat bitimine') ?></span>
-                <div class="countdown deal-clock" data-end="<?= e(date('c', (int) $d['ends_ts'])) ?>" aria-label="Kalan süre"><span>--</span>:<span>--</span>:<span>--</span></div>
-                <?php if (!empty($d['brand_name'])): ?><span class="card-brand"><?= e($d['brand_name']) ?></span><?php endif; ?>
-                <a class="deal-title" href="<?= e($url) ?>"><?= e($d['name']) ?></a>
-                <div class="price sale"><s><?= e(money((float) $d['original_price'])) ?></s> <b><?= e(money((float) $d['deal_price'])) ?></b></div>
-                <?php if ($d['left'] !== null): $cap = (int) $d['stock_limit'] > 0 ? (int) $d['stock_limit'] : max((int) $d['left'] + (int) $d['sold'], 1); ?>
-                    <div class="deal-left"><span>Son <b><?= (int) $d['left'] ?></b> ürün</span><i style="--p:<?= max(4, min(100, (int) round(100 * (int) $d['left'] / max(1, $cap)))) ?>%"></i></div>
-                <?php endif; ?>
-                <form method="post" action="<?= e(url('/sepet/ekle')) ?>"><?= csrf_field() ?><input type="hidden" name="product_id" value="<?= (int) $d['product_id'] ?>">
-                    <button class="btn btn-primary" type="submit" <?= $d['left'] === 0 ? 'disabled' : '' ?>><?= ic('cart', 18) ?> <?= $d['left'] === 0 ? 'Tükendi' : 'Sepete ekle' ?></button></form>
-            </div>
-        </article>
-    <?php endforeach; endforeach; ?>
-    <?php if ($marquee): ?></div></div><?php else: ?></div><?php endif; ?>
+    <div class="section-head"><h2><?= e($section['title'] ?: '2 Saatlik Fırsat') ?></h2><a class="more" href="<?= e(url('/firsatlar')) ?>">Tümünü gör →</a></div>
+    <?php if ($marquee): ?>
+        <div class="deal-carousel" data-deal-carousel>
+            <button type="button" class="deal-nav prev" data-dir="-1" aria-label="Önceki fırsatlar"><?= $chev('M15 5l-7 7 7 7') ?></button>
+            <div class="deal-marquee" tabindex="-1"><div class="deal-track">
+                <?php foreach ($deals as $d): ?><?= $this->insert('partials/deal-card', ['d' => $d, 'store' => $store, 'card' => true]) ?><?php endforeach; ?>
+            </div></div>
+            <button type="button" class="deal-nav next" data-dir="1" aria-label="Sonraki fırsatlar"><?= $chev('M9 5l7 7-7 7') ?></button>
+        </div>
+    <?php else: ?>
+        <div class="deal-grid deal-n<?= count($deals) ?>">
+            <?php foreach ($deals as $d): ?><?= $this->insert('partials/deal-card', ['d' => $d, 'store' => $store]) ?><?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 </section>

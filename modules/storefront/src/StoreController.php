@@ -43,6 +43,20 @@ class StoreController extends Controller
         return $this->listing($r, ['discounted' => true], 'Kampanyalı ürünler', url('/kampanyalar'));
     }
 
+    /** Süren tüm saatlik fırsatlar (ana sayfa fırsat şeridindeki "Tümünü gör"). Fırsat modülü yoksa kampanyalı ürünlere gider. */
+    public function hourlyDeals(Request $r): Response
+    {
+        if ($m = $this->maintenance()) {
+            return $m;
+        }
+        if (!$this->app->container->has('deals')) {
+            return Response::redirect(url('/kampanyalar'));
+        }
+        $svc = $this->app->container->get('deals');
+        $heading = trim((string) ($svc->autoConfig()['title'] ?? '')) ?: '2 Saatlik Fırsat';
+        return $this->view('deals', ['title' => $heading, 'heading' => $heading, 'canonical' => url('/firsatlar'), 'deals' => $svc->showcase(60)]);
+    }
+
     public function secondHand(Request $r): Response
     {
         return $this->listing($r, ['condition' => 'used'], 'İkinci el robot süpürgeler', url('/ikinci-el'), [

@@ -171,6 +171,9 @@ final class MarketingTest extends TestCase
         $this->assertSame(400.0, (float) $p['price']);
         $this->assertSame(0.0, (float) $p['compare_price']);
         $this->assertNotContains('deal-clock', $this->request('GET', '/')->body);
+        $empty = $this->request('GET', '/firsatlar');
+        $this->assertSame(200, $empty->status);
+        $this->assertContains('Şu an süren bir fırsat yok', $empty->body);
 
         // süresi dolan fırsat; bu arada fiyatı elle değişen ürüne dokunulmaz
         $this->assertSame(null, $deals->save(['product_id' => $pid, 'deal_price' => 350, 'starts_at' => date('Y-m-d H:i', time() - 120), 'ends_at' => date('Y-m-d H:i', time() + 600)]));
@@ -278,8 +281,16 @@ final class MarketingTest extends TestCase
         $this->assertSame(3, (int) $db->value("SELECT COUNT(*) FROM deals WHERE source = 'auto' AND status = 'running'"), 'uygun 3 ürünün hepsi yayında');
         $home = $this->request('GET', '/')->body;
         $this->assertContains('deal-marquee', $home);
-        $this->assertSame(6, substr_count($home, 'deal-clock'), 'şerit kesintisiz dönsün diye iki kez');
-        $this->assertSame(3, substr_count($home, 'aria-hidden="true" inert'));
+        $this->assertContains('data-deal-carousel', $home);
+        $this->assertSame(3, substr_count($home, 'deal-clock'), 'kopyalar sayfada tarayıcıda eklenir, HTML\'de her fırsat bir kez');
+        $this->assertContains('aria-label="Önceki fırsatlar"', $home);
+        $this->assertContains('aria-label="Sonraki fırsatlar"', $home);
+        $this->assertContains('/firsatlar">Tümünü gör', $home);
+        // Tümünü gör: süren tüm fırsatlar
+        $all = $this->request('GET', '/firsatlar');
+        $this->assertSame(200, $all->status);
+        $this->assertSame(3, substr_count($all->body, 'deal-clock'));
+        $this->assertContains('3 ürün fırsatta', $all->body);
 
         // kategori dışarıda bırakma ve alışı girilmemiş ürünler
         $this->request('POST', '/yonetim/firsatlar/otomatik', ['enabled' => '1', 'parallel' => '2', 'minutes' => '60', 'min_pct' => '3', 'max_pct' => '5',

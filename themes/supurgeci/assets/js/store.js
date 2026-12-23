@@ -152,6 +152,58 @@
       const s = $('span', b); if (s) s.textContent = j.favorite ? 'Favorilerde' : 'Favorilere ekle';
     } catch (err) { /* sessiz */ }
   }));
+  // Saatlik fırsat şeridi: sağ-sol oklar + kendiliğinden sağa kayma (dokununca, üstüne gelince durur).
+  // 3+ fırsatta kartların kopyası eklenir; şerit sonsuz döner, oklar hiç kilitlenmez ("sona gelme" olmaz).
+  // Hareket azaltma açıksa kopya ve otomatik kayma yok; uçlara gelince ilgili ok pasifleşir.
+  $$('[data-deal-carousel]').forEach((box) => {
+    const sc = $('.deal-marquee', box); const track = sc && $('.deal-track', sc);
+    const cards = track ? $$('.deal-card', track) : [];
+    if (!cards.length) return;
+    const prev = $('.deal-nav.prev', box); const next = $('.deal-nav.next', box);
+    const loop = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && cards.length >= 3;
+    const step = () => { const c = cards[0]; return c.getBoundingClientRect().width + (parseFloat(getComputedStyle(c).marginRight) || 0); };
+    const period = () => step() * cards.length;   // bir tam tur (asıl kartlar)
+    const max = () => sc.scrollWidth - sc.clientWidth;
+    // Ekran ne kadar genişse o kadar kopya: kaydırılabilir alan en az bir tur + iki kart olmalı.
+    const fill = () => {
+      if (!loop) return;
+      let guard = 0;
+      while (max() < period() + 2 * step() + 8 && guard++ < 12) {
+        cards.forEach((c) => { const k = c.cloneNode(true); k.setAttribute('aria-hidden', 'true'); k.inert = true; $$('a,button', k).forEach((el) => el.setAttribute('tabindex', '-1')); track.appendChild(k); });
+      }
+    };
+    const jump = (x) => { sc.style.scrollSnapType = 'none'; sc.scrollLeft = x; void sc.offsetWidth; sc.style.scrollSnapType = ''; };
+    const wrap = (dir) => {
+      if (!loop) return;
+      const p = period(); const s = step(); const x = sc.scrollLeft;
+      if (dir <= 0 && x < s + 2) jump(x + Math.max(1, Math.floor((max() - s - 2 - x) / p)) * p);
+      else if (dir >= 0 && x > max() - s - 2) jump(x - Math.max(1, Math.floor((x - s - 2) / p)) * p);
+    };
+    const mark = () => {
+      const scrollable = max() > 2;
+      box.classList.toggle('no-scroll', !scrollable);
+      if (loop) { if (prev) prev.disabled = false; if (next) next.disabled = false; return; }
+      if (prev) prev.disabled = sc.scrollLeft <= 8;
+      if (next) next.disabled = sc.scrollLeft >= max() - 8;
+    };
+    const go = (dir) => { wrap(dir); sc.scrollBy({ left: dir * step(), behavior: 'smooth' }); };
+    let hold = 0; let hover = false;
+    const kbFocus = () => { try { return !!box.querySelector(':focus-visible'); } catch (err) { return false; } };
+    const pause = (ms = 7000) => { hold = Date.now() + ms; };
+    const auto = () => { if (!hover && Date.now() > hold && !document.hidden && !kbFocus()) go(-1); };
+    [prev, next].forEach((b) => b && b.addEventListener('click', () => { pause(); go(Number(b.dataset.dir)); }));
+    box.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hover = true; });
+    box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hover = false; });
+    sc.addEventListener('pointerdown', () => pause(), { passive: true });
+    sc.addEventListener('touchstart', () => pause(), { passive: true });
+    sc.addEventListener('wheel', () => pause(), { passive: true });
+    let settle;
+    sc.addEventListener('scroll', () => { window.requestAnimationFrame(mark); clearTimeout(settle); settle = setTimeout(() => { wrap(0); mark(); }, 160); }, { passive: true });
+    window.addEventListener('resize', () => { fill(); wrap(0); mark(); });
+    if (loop) { fill(); jump(period()); setInterval(auto, 3200); }
+    mark();
+  });
+
   // Geri sayım (saatlik fırsat). Süre bitince sayfayı bir kez yeniler, fiyat eski haline döner.
   const clocks = $$('.countdown[data-end]');
   if (clocks.length) {

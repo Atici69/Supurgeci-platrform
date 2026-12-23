@@ -498,16 +498,26 @@ details.box summary{cursor:pointer}
 .deal-inline .countdown{color:var(--sale);font-variant-numeric:tabular-nums}
 .consents{border:0;padding:0;margin:4px 0;display:flex;flex-direction:column;gap:6px}
 .consents legend{margin-bottom:4px;color:var(--ink-2)}
-.deal-marquee{overflow:hidden;margin:0 -4px;padding:4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.deal-track{display:flex;width:max-content;animation:deal-slide var(--deal-dur,40s) linear infinite}
-.deal-marquee:hover .deal-track,.deal-marquee:focus-within .deal-track{animation-play-state:paused}
-@keyframes deal-slide{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-.deal.deal-card{grid-template-columns:1fr;width:250px;margin-right:16px;padding:14px;gap:10px;align-content:start}
+.deal-carousel{position:relative}
+.deal-marquee{overflow-x:auto;overflow-y:hidden;scroll-behavior:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -4px;padding:4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.deal-marquee::-webkit-scrollbar{display:none}
+.deal-track{display:flex;width:max-content}
+.deal.deal-card{grid-template-columns:1fr;width:250px;margin-right:16px;padding:14px;gap:10px;align-content:start;scroll-snap-align:start}
 .deal-card .deal-media{max-width:none}
 .deal-card .deal-clock{font-size:16px}.deal-card .deal-clock span{min-width:36px;padding:4px 0}
 .deal-card .deal-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
 .deal-card .btn{align-self:stretch;justify-content:center}
-@media(prefers-reduced-motion:reduce){.deal-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}.deal-track{animation:none}.deal-track [aria-hidden="true"]{display:none}}
+.deal-nav{position:absolute;top:38%;z-index:3;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--navy);border:1px solid var(--line);box-shadow:var(--shadow-h);cursor:pointer;transition:background .15s,color .15s,opacity .15s}
+.deal-nav.prev{left:-10px}.deal-nav.next{right:-10px}
+.deal-nav:hover:not(:disabled){background:var(--navy);color:#fff;border-color:var(--navy)}
+.deal-nav:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.deal-nav:disabled{opacity:.35;cursor:default;box-shadow:none}
+.deal-carousel.no-scroll .deal-nav{display:none}
+.deal-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;margin-bottom:40px}
+.deal-list .deal.deal-card{width:auto;margin:0}
+.deals-head{margin-top:8px}.deals-head h1{font-size:28px}
+.empty-deals{text-align:center;display:grid;gap:14px;justify-items:center;margin-bottom:40px}
+@media(max-width:560px){.deal-nav{width:36px;height:36px}.deal-nav.prev{left:2px}.deal-nav.next{right:2px}.deal.deal-card{width:220px;margin-right:12px}.deal-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.deal-list .deal.deal-card{padding:10px}.deal-list .deal-card .btn{padding-inline:8px;font-size:14px;gap:6px}.deal-list .deal-clock span{min-width:30px}.deals-head{flex-direction:column;align-items:flex-start;gap:4px}.deals-head h1{font-size:22px}}
 @media(max-width:560px){.deal{grid-template-columns:1fr}.deal-media{max-width:260px;margin:0 auto;width:100%}.deal-clock span{min-width:40px}}
 /* satış artırma: takım, soru-cevap, pop-up, sepet önerileri, sadakat */
 .bundle{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin:12px 0;background:var(--card)}

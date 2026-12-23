@@ -60,6 +60,7 @@ final class Module extends BaseModule
         $r->get('/', [StoreController::class, 'home'])->name('home');
         $r->get('/urunler', [StoreController::class, 'all'])->name('products');
         $r->get('/kampanyalar', [StoreController::class, 'deals'])->name('deals');
+        $r->get('/firsatlar', [StoreController::class, 'hourlyDeals'])->name('hourly_deals');
         $r->get('/ikinci-el', [StoreController::class, 'secondHand'])->name('secondhand');
         $r->get('/ara', [StoreController::class, 'search'])->name('search');
         $r->get('/ara/oneri', [StoreController::class, 'suggest']);
