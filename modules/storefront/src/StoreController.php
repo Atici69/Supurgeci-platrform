@@ -80,16 +80,31 @@ class StoreController extends Controller
         if (!$c) {
             throw new HttpException(404);
         }
+        // Cihaz köklerinin altında marka adını taşıyan kategori (ör. Robot Süpürgeler › Roborock): markanın bütün ürünleri
+        // marka sayfasında, Robot / Dikey / Yedek Parça başlıklarıyla durur
+        $hub = new \Sp\Modules\Catalog\BrandHub($this->app);
+        if ($brandOf = $hub->brandForCategory($c)) {
+            return Response::redirect(url('/marka/' . $brandOf['slug']), 301);
+        }
         $all = $this->catalog()->categories();
         $filled = $this->catalog()->filledCategoryIds();
         $base = ['category' => (int) $c['id']];
+        $brandLinks = [];
+        if ((int) $c['parent_id'] === 0 && in_array($c['slug'], [\Sp\Modules\Catalog\CategoryLayout::ROBOT, \Sp\Modules\Catalog\CategoryLayout::DIKEY], true)) {
+            $section = $c['slug'] === \Sp\Modules\Catalog\CategoryLayout::ROBOT ? 'robot' : 'dikey';
+            foreach ($hub->brandsIn((string) $c['slug']) as $b) {
+                $brandLinks[] = ['label' => $b['name'], 'url' => url('/marka/' . $b['slug'] . '?bolum=' . $section)];
+            }
+        }
         if (in_array($c['slug'], [\Sp\Modules\Catalog\CategoryLayout::ROBOT_PARTS, \Sp\Modules\Catalog\CategoryLayout::DIKEY_PARTS], true)) {
             $base['rank_categories'] = (new \Sp\Modules\Catalog\CategoryLayout($this->app))->rankIds((string) $c['slug']);
         }
         return $this->listing($r, $base, (string) $c['name'], url('/kategori/' . $c['slug']), [
             'category' => $c,
             'breadcrumbs' => array_map(fn($x) => ['label' => $x['name'], 'url' => Catalog::categoryUrl($x)], $this->catalog()->categoryPath((int) $c['id'])),
-            'subcategories' => array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']), fn($x) => $x['active'] && isset($filled[(int) $x['id']]))),
+            'subcategories' => array_values(array_filter(array_map(fn($id) => $all[$id], $c['children']),
+                fn($x) => $x['active'] && isset($filled[(int) $x['id']]) && !$hub->brandForCategory($x))),
+            'brand_links' => $brandLinks,
             'seo_title' => $c['seo_title'], 'seo_description' => $c['seo_description'], 'bottom_text' => $c['description'], 'auto_seo' => true,
         ]);
     }
@@ -100,9 +115,43 @@ class StoreController extends Controller
         if (!$b) {
             throw new HttpException(404);
         }
-        return $this->listing($r, ['brand' => (int) $b['id']], (string) $b['name'], url('/marka/' . $b['slug']), [
-            'brand' => $b, 'seo_title' => $b['seo_title'], 'seo_description' => $b['seo_description'], 'bottom_text' => $b['description'], 'auto_seo' => true,
-            'breadcrumbs' => [['label' => 'Markalar', 'url' => url('/markalar')], ['label' => $b['name'], 'url' => url('/marka/' . $b['slug'])]],
+        // Markanın bütün ürünleri: Robot Süpürge, Dikey Süpürge ve Yedek Parça başlıkları (?bolum=robot|dikey|parca)
+        $hub = new \Sp\Modules\Catalog\BrandHub($this->app);
+        $scopes = $hub->scopes($b);
+        $counts = $hub->counts($b);
+        $section = $r->str('bolum');
+        if (!isset($counts[$section])) {
+            $section = '';
+        }
+        $brandUrl = url('/marka/' . $b['slug']);
+        $base = ['scopes' => $section !== '' ? $scopes[$section] : array_merge(...array_values(array_intersect_key($scopes, $counts ?: $scopes)))];
+        if (!$counts) {
+            $base = ['brand' => (int) $b['id']];   // markanın hiçbir kökte ürünü yok (eski düzen): marka filtresi yeter
+        }
+        $parts = $scopes['parca'] ?? [];
+        if ($section === '' && $parts && isset($counts['parca']) && count($counts) > 1) {
+            // "Tümü"nde önce süpürgeler, sonra parçalar
+            $partCats = array_values(array_unique(array_merge(...array_map(fn($s) => $s['cats'], $parts))));
+            $base['demote_categories'] = array_values(array_unique(array_merge($partCats, $this->cleaningCategoryIds())));
+        }
+        $chips = [];
+        if (count($counts) > 1 || $section !== '') {
+            $chips[] = ['label' => 'Tümü (' . number_format(array_sum($counts), 0, ',', '.') . ')', 'url' => $brandUrl, 'active' => $section === ''];
+            foreach ($counts as $key => $n) {
+                $chips[] = ['label' => \Sp\Modules\Catalog\BrandHub::SECTIONS[$key] . ' (' . number_format($n, 0, ',', '.') . ')',
+                    'url' => $brandUrl . '?bolum=' . $key, 'active' => $section === $key];
+            }
+        }
+        $crumbs = [['label' => 'Markalar', 'url' => url('/markalar')], ['label' => $b['name'], 'url' => $brandUrl]];
+        $title = (string) $b['name'];
+        if ($section !== '') {
+            $crumbs[] = ['label' => \Sp\Modules\Catalog\BrandHub::SECTIONS[$section], 'url' => $brandUrl . '?bolum=' . $section];
+            $title .= ' ' . \Sp\Modules\Catalog\BrandHub::SECTIONS[$section] . ($section === 'parca' ? 'ları' : 'leri');
+        }
+        return $this->listing($r, $base, $title, $section !== '' ? $brandUrl . '?bolum=' . $section : $brandUrl, [
+            'brand' => $b, 'seo_title' => $section === '' ? $b['seo_title'] : '', 'seo_description' => $section === '' ? $b['seo_description'] : '',
+            'bottom_text' => $section === '' ? $b['description'] : '', 'auto_seo' => true,
+            'breadcrumbs' => $crumbs, 'chips' => $chips,
         ]);
     }
 
@@ -217,7 +266,7 @@ class StoreController extends Controller
         $facetBase = $base;
         unset($facetBase['brand']);
         $brandFacet = $this->brandFacet($facetBase);
-        $filtered = count($r->query) > 0 && !(count($r->query) === 1 && isset($r->query['q']));
+        $filtered = (bool) array_diff_key($r->query, ['q' => 1, 'bolum' => 1]);   // marka sayfası başlıkları dizine girer
         return $this->view('listing', $result + $extra + [
             'title' => !empty($extra['auto_seo']) ? Seo::listingTitle($title, (string) ($extra['seo_title'] ?? '')) : (($extra['seo_title'] ?? '') ?: $title),
             'heading' => $title,

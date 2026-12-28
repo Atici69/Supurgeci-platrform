@@ -70,14 +70,19 @@ final class CheckController extends AdminController
         if ($margin < 0 || $margin > 300) {
             return $this->redirect('/yonetim/urun-kontrol?sekme=piyasa', 'Kâr oranı 0 ile 300 arasında olmalı.', 'error');
         }
-        $market = MarketPrice::parse((string) $r->input('prices', ''));
+        $resolved = (new MarketPrice($this->app))->resolve((string) $r->input('prices', ''));
+        $market = $resolved['prices'];
         if (!$market) {
-            return $this->redirect('/yonetim/urun-kontrol?sekme=piyasa', 'Fiyat satırı bulunamadı. Her satıra "ürün no;piyasa fiyatı" yazın.', 'error');
+            return $this->redirect('/yonetim/urun-kontrol?sekme=piyasa', 'Fiyat satırı bulunamadı. Her satıra "ürün no;piyasa fiyatı" ya da "ürün adresi;piyasa fiyatı" yazın.'
+                . ($resolved['unknown'] ? ' Bulunamayan adres: ' . implode(', ', array_slice($resolved['unknown'], 0, 5)) : ''), 'error');
         }
         $this->app->container->get('settings')->set('catalog.market_margin', (string) $margin);
         $res = (new MarketPrice($this->app))->apply($market, $margin, (bool) $r->input('lock', 1));
         Activity::log('catalog.market_price', 'product', 0, ['updated' => $res['updated'], 'margin' => $margin, 'backup' => $res['backup']]);
         $msg = $res['updated'] . ' süpürgenin fiyatı piyasa fiyatı + %' . rtrim(rtrim(number_format($margin, 2, ',', ''), '0'), ',') . ' olarak güncellendi.';
+        if ($resolved['unknown']) {
+            $msg .= ' Sitede bulunamayan ' . count($resolved['unknown']) . ' adres atlandı (' . implode(', ', array_slice($resolved['unknown'], 0, 5)) . ').';
+        }
         if ($res['skipped']) {
             $msg .= ' Listede olmayan ' . count($res['skipped']) . ' satır atlandı (no: ' . implode(', ', array_slice($res['skipped'], 0, 10)) . ').';
         }

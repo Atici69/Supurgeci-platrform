@@ -36,7 +36,7 @@ $tl = fn($v) => money((float) $v);
 <section class="card">
     <div class="card-head"><h2>Piyasa fiyatına göre fiyatlandır</h2><span class="muted"><?= count($devices) ?> robot ve dikey süpürge yayında</span></div>
     <p class="muted">Her süpürge için piyasadaki en ucuz yeni ürün fiyatını (ör. Akakçe veya Cimri'deki en ucuz satıcı) her satıra
-        <code>ürün no;fiyat</code> olarak yazın. Satış fiyatı = piyasa fiyatı + kâr oranı (x,90 ile yuvarlanır). Piyasa fiyatı alış maliyeti olarak kaydedilir,
+        <code>ürün no;fiyat</code> ya da <code>ürün adresi;fiyat</code> (ör. <code>https://…/urun/roborock-s8-pro;14995</code>) olarak yazın. Satış fiyatı = piyasa fiyatı + kâr oranı (x,90 ile yuvarlanır). Piyasa fiyatı alış maliyeti olarak kaydedilir,
         fiyat kilitlenir; XML güncellemesi bu fiyatları değiştirmez. Listede olmayan ürünler atlanır. Uygulamadan önce eski fiyatlar yedeklenir.</p>
     <form method="post" action="<?= e(url('/yonetim/urun-kontrol/piyasa')) ?>">
         <?= csrf_field() ?>
@@ -44,7 +44,7 @@ $tl = fn($v) => money((float) $v);
             <label>Kâr oranı (%)<input type="text" name="margin" value="<?= e(rtrim(rtrim(number_format($margin, 2, ',', ''), '0'), ',')) ?>" inputmode="decimal"></label>
             <label class="check" style="align-self:end"><input type="checkbox" name="lock" value="1" checked> Fiyatı kilitle</label>
         </div>
-        <label>Piyasa fiyatları<textarea name="prices" rows="10" placeholder="12345;13499&#10;12346;8.749,90"></textarea></label>
+        <label>Piyasa fiyatları<textarea name="prices" rows="10" placeholder="12345;13499&#10;roborock-s8-pro-akilli-robot-supurge-beyaz;14995"></textarea></label>
         <button class="btn btn-primary" data-confirm="Yazılan süpürgelerin fiyatı güncellensin mi?">Fiyatları uygula</button>
     </form>
     <?php if ($lastBackup): ?>

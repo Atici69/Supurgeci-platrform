@@ -164,7 +164,8 @@ final class Catalog
      * Filtreli ürün listesi.
      * @param array{q?: string, category?: int, brand?: int|list<int>, min?: float, max?: float, in_stock?: bool,
      *              condition?: string, featured?: bool, discounted?: bool, ids?: list<int>, sort?: string, active?: bool|null,
-     *              missing_images?: bool, supplier?: int} $f
+     *              missing_images?: bool, supplier?: int,
+     *              scopes?: list<array{cats: list<int>, brand?: int}>} $f
      * @return array{rows: list<array<string, mixed>>, total: int, page: int, pages: int, per: int}
      */
     public function query(array $f, int $page = 1, int $per = 24): array
@@ -193,6 +194,23 @@ final class Catalog
         if (!empty($f['exclude_categories'])) {
             $ex = implode(',', array_map('intval', (array) $f['exclude_categories']));
             $where[] = "(p.category_id NOT IN ($ex) AND NOT EXISTS (SELECT 1 FROM product_categories xc WHERE xc.product_id = p.id AND xc.category_id IN ($ex)))";
+        }
+        if (!empty($f['scopes'])) {
+            // marka sayfası başlıkları: kapsamlardan birine uyan ürünler (kategori ağacı, isteğe bağlı marka)
+            $or = [];
+            foreach ((array) $f['scopes'] as $s) {
+                $cats = array_values(array_filter(array_map('intval', (array) ($s['cats'] ?? []))));
+                if (!$cats) {
+                    continue;
+                }
+                $in = implode(',', $cats);
+                $cond = "(p.category_id IN ($in) OR p.id IN (SELECT product_id FROM product_categories WHERE category_id IN ($in)))";
+                if (!empty($s['brand'])) {
+                    $cond = '(p.brand_id = ' . (int) $s['brand'] . ' AND ' . $cond . ')';
+                }
+                $or[] = $cond;
+            }
+            $where[] = $or ? '(' . implode(' OR ', $or) . ')' : '1 = 0';
         }
         if (!empty($f['brand'])) {
             $where[] = 'p.brand_id IN (' . implode(',', array_map('intval', (array) $f['brand'])) . ')';

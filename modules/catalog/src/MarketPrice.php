@@ -11,7 +11,7 @@ use Sp\Modules\Importer\Pricing;
  * Piyasa fiyatına göre süpürge fiyatlandırma.
  *
  * Yönetici (ya da asistan) her robot / dikey süpürge için piyasadaki en ucuz yeni ürün fiyatını bulur ve
- * "ürün no;fiyat" satırlarıyla yapıştırır. Satış fiyatı = piyasa fiyatı × (1 + kâr %), x,90 ile yuvarlanır;
+ * "ürün no;fiyat" (ya da "ürün adresi;fiyat") satırlarıyla yapıştırır. Satış fiyatı = piyasa fiyatı × (1 + kâr %), x,90 ile yuvarlanır;
  * piyasa fiyatı alış maliyeti olarak kaydedilir ve fiyat kilitlenir, böylece XML güncellemesi değiştirmez.
  * Her uygulamadan önce eski fiyatlar yedeklenir; "Son değişikliği geri al" yedeği geri yükler.
  */
@@ -79,6 +79,57 @@ final class MarketPrice
             }
         }
         return $out;
+    }
+
+    /**
+     * "ürün no;fiyat" satırlarına ek olarak ürün adresiyle yazılmış satırları da okur
+     * ("https://…/urun/roborock-s8-pro;14995" ya da "roborock-s8-pro;14995"), adresleri ürün numarasına çevirir.
+     * @return array{prices: array<int, float>, unknown: list<string>}
+     */
+    public function resolve(string $text): array
+    {
+        $prices = self::parse($text);
+        $bySlug = [];
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            $line = trim($line);
+            if ($line === '' || str_starts_with($line, '#')) {
+                continue;
+            }
+            $parts = preg_split('/\s*[;\t|]\s*/u', $line, 3);
+            if (!$parts || count($parts) < 2 || ctype_digit(trim($parts[0]))) {
+                continue;
+            }
+            $ref = trim($parts[0]);
+            if (preg_match('~/urun/([^/?#\s]+)~u', $ref, $m)) {
+                $ref = $m[1];
+            }
+            $ref = rawurldecode($ref);
+            if (!preg_match('/^[a-z0-9][a-z0-9-]*$/', $ref)) {
+                continue;   // başlık satırı ya da bozuk satır
+            }
+            $price = Detector::number(trim(str_ireplace('TL', '', $parts[1])));
+            if ($price !== null && $price > 0) {
+                $bySlug[$ref] = $price;
+            }
+        }
+        $unknown = [];
+        if ($bySlug) {
+            $found = [];
+            foreach (array_chunk(array_keys($bySlug), 400) as $chunk) {
+                $in = implode(',', array_fill(0, count($chunk), '?'));
+                foreach ($this->app->db()->all("SELECT id, slug FROM products WHERE slug IN ($in)", $chunk) as $row) {
+                    $found[(string) $row['slug']] = (int) $row['id'];
+                }
+            }
+            foreach ($bySlug as $slug => $price) {
+                if (isset($found[$slug])) {
+                    $prices[$found[$slug]] = $price;
+                } else {
+                    $unknown[] = (string) $slug;
+                }
+            }
+        }
+        return ['prices' => $prices, 'unknown' => $unknown];
     }
 
     public static function salePrice(float $market, float $margin): float

@@ -25,6 +25,7 @@ $pageUrl = function (int $n) use ($query) {
     <div class="listing">
         <form class="filters" id="filters" method="get">
             <?php if ($q('q') !== ''): ?><input type="hidden" name="q" value="<?= e($q('q')) ?>"><?php endif; ?>
+            <?php if ($q('bolum') !== ''): ?><input type="hidden" name="bolum" value="<?= e($q('bolum')) ?>"><?php endif; ?>
             <div style="display:flex;justify-content:space-between;align-items:center"><h3>Filtrele</h3><button class="btn btn-ghost filter-toggle" type="button" data-open="#filters" aria-label="Kapat"><?= ic('close') ?></button></div>
             <?php if ($brandFacet && empty($brand)): ?>
                 <section><h3>Marka</h3>
@@ -43,7 +44,8 @@ $pageUrl = function (int $n) use ($query) {
             </section>
             <input type="hidden" name="sirala" value="<?= e($sort) ?>">
             <button class="btn btn-primary btn-block" type="submit">Uygula</button>
-            <?php if (array_diff_key($query, ['q' => 1])): ?><a class="btn btn-ghost btn-block" href="?<?= e($q('q') !== '' ? 'q=' . rawurlencode($q('q')) : '') ?>">Filtreleri temizle</a><?php endif; ?>
+            <?php $keep = array_filter(['q' => $q('q'), 'bolum' => $q('bolum')], fn($v) => $v !== ''); ?>
+            <?php if (array_diff_key($query, ['q' => 1, 'bolum' => 1])): ?><a class="btn btn-ghost btn-block" href="?<?= e(http_build_query($keep)) ?>">Filtreleri temizle</a><?php endif; ?>
         </form>
 
         <div>
@@ -82,6 +84,15 @@ $pageUrl = function (int $n) use ($query) {
                 <?php if ($moreSubs): ?>
                     <details class="subcats-more"><summary><?= count($moreSubs) ?> kategori daha</summary>
                         <div class="subcats"><?php foreach ($moreSubs as $sc): ?><a href="<?= e(Catalog::categoryUrl($sc)) ?>" title="<?= e($sc['name']) ?>"><?= e($short($sc)) ?></a><?php endforeach; ?></div>
+                    </details>
+                <?php endif; ?>
+            <?php endif; ?>
+            <?php if (!empty($brand_links)): /* cihaz kökünde markalar: her marka kendi sayfasında Robot / Dikey / Yedek Parça başlıklarıyla */ ?>
+                <?php $firstBrands = array_slice($brand_links, 0, 10); $moreBrands = array_slice($brand_links, 10); ?>
+                <div class="subcats brand-links" aria-label="Markalar"><span class="subcats-label">Markalar:</span><?php foreach ($firstBrands as $bl): ?><a href="<?= e($bl['url']) ?>"><?= e($bl['label']) ?></a><?php endforeach; ?></div>
+                <?php if ($moreBrands): ?>
+                    <details class="subcats-more"><summary><?= count($moreBrands) ?> marka daha</summary>
+                        <div class="subcats"><?php foreach ($moreBrands as $bl): ?><a href="<?= e($bl['url']) ?>"><?= e($bl['label']) ?></a><?php endforeach; ?></div>
                     </details>
                 <?php endif; ?>
             <?php endif; ?>
