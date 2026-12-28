@@ -193,9 +193,11 @@ final class Customers
         $db = $this->app->db();
         if ($db->value('SELECT id FROM favorites WHERE customer_id = ? AND product_id = ?', [$customerId, $productId])) {
             $db->delete('favorites', ['customer_id' => $customerId, 'product_id' => $productId]);
+            $this->app->events()->dispatch('favorite.toggled', ['customer_id' => $customerId, 'product_id' => $productId, 'on' => false]);
             return false;
         }
         $db->insert('favorites', ['customer_id' => $customerId, 'product_id' => $productId, 'created_at' => $db->now()]);
+        $this->app->events()->dispatch('favorite.toggled', ['customer_id' => $customerId, 'product_id' => $productId, 'on' => true]);
         return true;
     }
 }

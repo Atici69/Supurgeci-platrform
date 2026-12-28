@@ -10,6 +10,7 @@ bağımlı olmayan modüler e-ticaret platformu. FriSay'den hiçbir kod içermez
 - **Güncelleme ve geri dönüş:** [docs/GUNCELLEME.md](docs/GUNCELLEME.md)
 - **Canlıya geçiş planı:** [docs/CANLIYA-GECIS.md](docs/CANLIYA-GECIS.md)
 - **Plan, istekler ve durum:** [docs/PLAN.md](docs/PLAN.md)
+- **Ziyaretçi analizi (kaynak, il, cihaz, ürün, sepet, favori):** [docs/ZIYARETCI-ANALIZI.md](docs/ZIYARETCI-ANALIZI.md)
 
 ## Gereksinimler
 

@@ -219,6 +219,7 @@ final class AccountController extends StoreController
     {
         $c = $this->customers()->current();
         if (!$c) {
+            $this->app->events()->dispatch('favorite.login_required', ['product_id' => (int) $r->param('id')]);
             return $r->wantsJson() ? Response::json(['login' => url('/hesabim/giris')], 401) : $this->redirect('/hesabim/giris', 'Favorilere eklemek için giriş yapın.', 'error');
         }
         $on = $this->customers()->toggleFavorite((int) $c['id'], (int) $r->param('id'));

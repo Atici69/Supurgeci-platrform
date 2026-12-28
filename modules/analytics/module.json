@@ -1,0 +1,8 @@
+{
+    "slug": "analytics",
+    "name": "Ziyaretçi analizi",
+    "version": "1.0.0",
+    "description": "Siteye gelen ziyaretçilerin nereden geldiği (Google, reklam, Instagram, doğrudan, UTM kampanyası), il ve ilçe, mobil / tablet / masaüstü, işletim sistemi ve tarayıcı, giriş ve çıkış sayfaları, kalma süresi, baktığı ürünler, sepete ve favoriye eklenenler, ödeme adımı ve sipariş. Çerez onayı veren ziyaretçiler sayılır, IP adresi saklanmaz. Yaş ve cinsiyet Google Analytics 4 demografisinden çekilir.",
+    "requires": { "core": ">=0.1.0", "modules": { "catalog": ">=1.0.0", "shop": ">=1.0.0", "storefront": ">=1.0.0" } },
+    "permissions": { "analytics.view": "Ziyaretçi analizini görüntüle", "analytics.manage": "Ziyaretçi analizi ayarlarını değiştir" }
+}

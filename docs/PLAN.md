@@ -112,6 +112,7 @@ Testler: 96 test SQLite ve MariaDB üzerinde geçiyor (`php tests/run.php`).
 | marketing | Kupon, yorum, alarm, saatlik fırsat, İYS izinleri, feed'ler |
 | ai | Claude ile ürün açıklaması, SEO alanları, kampanya metni taslağı; kullanım ve maliyet kaydı |
 | crm | Müşteri segmentleri, toplu e-posta/SMS, kurye paneli, ürün özel alanları, ölçüm kodları, paylaş butonları |
+| analytics | Ziyaretçi analizi: kaynak/kanal/UTM, il-ilçe, cihaz, ürün görüntüleme, sepet, favori, ödeme hunisi, tek tek ziyaretler, GA4 yaş/cinsiyet ([ayrıntı](ZIYARETCI-ANALIZI.md)) |
 | growth | Satıcıya sor, takım ürün, affiliate, koleksiyon, sepet önerileri, çöp kutusu, pop-up, sadakat, iade kodu |
 
 ## Tasarım önizlemesi
