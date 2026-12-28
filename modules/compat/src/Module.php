@@ -14,7 +14,23 @@ final class Module extends BaseModule
     public function register(App $app): void
     {
         $app->container->set('compat', fn() => new Compat($app));
+        $app->container->set('compat.assistant', fn() => new Assistant($app));
         $ev = $app->events();
+
+        // Parça asistanı: mağaza sayfalarında sol altta "Parça asistanı" düğmesi ve sohbet kutusu
+        $currentPath = '/';
+        $ev->on('http.request', function (array $p) use (&$currentPath) {
+            $currentPath = (string) $p['request']->path;
+        });
+        $ev->on('storefront.body_end', function (array $blocks) use ($app, &$currentPath) {
+            $path = $currentPath;
+            if (setting('compat.assistant', '1') !== '1' || setting('compat.assistant_widget', '1') !== '1'
+                || preg_match('#^/(odeme|parca-asistani|hesap|yonetim)#', $path)) {
+                return $blocks;
+            }
+            $blocks[] = $app->view()->render('compat::store/assistant', ['inline' => false, 'q' => '', 'answer' => null]);
+            return $blocks;
+        });
 
         // Ana sayfa bölümleri
         $ev->on('storefront.section_types', function (array $types) {
@@ -67,6 +83,10 @@ final class Module extends BaseModule
             $sections[] = ['title' => 'Parça bulucu', 'fields' => [
                 ['key' => 'compat.parts_category', 'label' => 'Yedek parça kategorisinin adresi (slug)', 'type' => 'text', 'help' => 'Varsayılan: yedek-parca-ve-aksesuar'],
                 ['key' => 'compat.auto_match', 'label' => 'Ürün eklenince adından modelleri otomatik eşleştir (1: açık, 0: kapalı)', 'type' => 'text'],
+                ['key' => 'compat.assistant', 'label' => 'Parça asistanı (1: açık, 0: kapalı)', 'type' => 'text', 'help' => 'Müşteri robotunun modelini yazar, uyan parçalar listelenir. Sayfası: /parca-asistani'],
+                ['key' => 'compat.assistant_widget', 'label' => 'Parça asistanı düğmesi tüm sayfalarda sol altta görünsün (1: evet, 0: hayır)', 'type' => 'text'],
+                ['key' => 'compat.assistant_ai', 'label' => 'Anlaşılamayan sorularda yapay zekadan yardım al (1: açık, 0: kapalı)', 'type' => 'text',
+                    'help' => 'Varsayılan kapalı. Açılırsa yalnızca kurallarla modeli bulunamayan sorular, Yapay zeka metinleri ekranındaki anahtarla Anthropic\'e gönderilir (soru başına ücretli). Ürünler yine katalogdan seçilir.'],
             ]];
             return $sections;
         });
@@ -75,6 +95,9 @@ final class Module extends BaseModule
     public function routes(Router $r, App $app): void
     {
         $r->get('/parca-bul', [FinderController::class, 'find'])->name('compat.find');
+        $r->get('/parca-asistani', [AssistantController::class, 'page'])->name('compat.assistant');
+        $r->get('/parca-asistani/sor', [AssistantController::class, 'ask'])->middleware('throttle:40,60');
+        $r->get('/parca-asistani/liste', [AssistantController::class, 'list']);
         $r->get('/yedek-parca', [FinderController::class, 'brands'])->name('compat.brands');
         $r->get('/yedek-parca/{brand}', [FinderController::class, 'brand'])->name('compat.brand');
         $r->get('/yedek-parca/{brand}/{model}', [FinderController::class, 'model'])->name('compat.model');
@@ -84,6 +107,7 @@ final class Module extends BaseModule
             $r->post('/kaydet', [AdminController::class, 'save']);
             $r->post('/toplu', [AdminController::class, 'bulk']);
             $r->post('/eslestir', [AdminController::class, 'match']);
+            $r->post('/modelleri-al', [AdminController::class, 'importModels']);
             $r->get('/otomatik', [AdminController::class, 'review']);
             $r->post('/otomatik', [AdminController::class, 'decide']);
             $r->get('/{id:int}', [AdminController::class, 'form']);

@@ -451,5 +451,6 @@ final class Compat
     {
         $this->app->cache()->forget('compat.selector');
         $this->app->cache()->forget('compat.partbrands');
+        $this->app->cache()->forget('compat.assistant');
     }
 }

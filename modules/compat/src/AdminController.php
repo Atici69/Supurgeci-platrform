@@ -98,6 +98,16 @@ final class AdminController extends BaseAdmin
         return $this->redirect('/yonetim/parca-bulucu', $n ? "Ürün adlarından $n yeni eşleşme bulundu. Kontrol etmek için 'Otomatik eşleşmeler'e bakabilirsiniz." : 'Yeni eşleşme bulunmadı.');
     }
 
+    /** Ürün adlarından bulunan modelleri (en az 2 ürünü olanlar) model listesine ekler ve eşleştirir. */
+    public function importModels(Request $r): Response
+    {
+        $res = $this->app->container->get('compat.assistant')->importModels(2);
+        Activity::log('compat.import_models', 'device_model', 0, $res);
+        return $this->redirect('/yonetim/parca-bulucu', $res['models'] || $res['links']
+            ? "Ürün adlarından {$res['models']} model eklendi, {$res['links']} ürün bağlandı. Yanlış olanları modelin sayfasından kapatabilir ya da silebilirsiniz."
+            : 'Eklenecek yeni model bulunamadı.');
+    }
+
     public function addProducts(Request $r): Response
     {
         $id = (int) $r->param('id');

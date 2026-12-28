@@ -7,9 +7,11 @@
 </div>
 <div class="toolbar">
     <form method="post" action="<?= e(url('/yonetim/parca-bulucu/eslestir')) ?>"><?= csrf_field() ?><button class="btn btn-primary">Ürün adlarından eşleştir</button></form>
+    <form method="post" action="<?= e(url('/yonetim/parca-bulucu/modelleri-al')) ?>" onsubmit="return confirm('Ürün adlarında geçen modeller (en az 2 parçası olanlar) model listesine eklenecek ve ürünler bağlanacak. Hiçbir şey silinmez. Devam edilsin mi?')"><?= csrf_field() ?><button class="btn">Modelleri ürün adlarından oluştur</button></form>
     <a class="btn" href="<?= e(url('/yonetim/parca-bulucu/otomatik')) ?>">Otomatik eşleşmeler (<?= $autoCount ?>)</a>
     <a class="btn btn-ghost" href="<?= e(url('/yedek-parca')) ?>" target="_blank" rel="noopener">Vitrinde gör ↗</a>
 </div>
+<p class="help">Parça asistanı (<a href="<?= e(url('/parca-asistani')) ?>" target="_blank" rel="noopener">/parca-asistani</a>) model listesi boş olsa da ürün adlarından çalışır. "Modelleri ürün adlarından oluştur" düğmesi bu modelleri listeye ekler; böylece ana sayfadaki marka/model seçici de dolar.</p>
 <p class="help">Müşteri ana sayfadaki "Robotunuza uygun parçayı bulun" alanında marka ve model seçer, o modele bağlı ürünler listelenir.
     Ürün adında marka ve model geçiyorsa (ör. "Roborock S7 yan fırça") eşleşme kendiliğinden yapılır; yanlış olanları "Otomatik eşleşmeler"den kaldırabilirsiniz.</p>
 
