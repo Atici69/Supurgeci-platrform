@@ -48,6 +48,8 @@ final class AssistantTest extends TestCase
             ['Süpürgeci Xiaomi Vacuum Cleaner 1S (SDJQR03RR) Robot Süpürge Uyumlu 2\'li Yan Fırça Seti', 'XIAOMI', ['Vacuum Cleaner 1S']],
             ['Süpürgeci Dyson V6 Cord-Free Süpürge Uyumlu Ana Fırça (Parça Kodu 966871-01)', 'DYSON', ['V6 Cord-Free']],
             ['Süpürgeci Ecovacs Deebot X2 Combo Robot Süpürge Uyumlu Ana Fırça', 'ECOVACS', ['Deebot X2 Combo']],
+            ['Süpürgeci Roborock S7 Robor Süpürge Uyumlu Yan Fırça', 'Roborock', ['S7']],   // tedarikçi yazım hatası
+            ['Süpürgeci Eufy RoboVac 11S Robot Süpürge Uyumlu Yan Fırça', 'EUFY', ['RoboVac 11S']],
         ];
         foreach ($cases as [$name, $brand, $want]) {
             $this->assertSame($want, Assistant::modelsFromName($name, $brand), $name);

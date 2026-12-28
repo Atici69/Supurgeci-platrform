@@ -23,22 +23,47 @@
     };
     const scroll = () => { log.scrollTop = log.scrollHeight; };
 
+    const backdrop = root.querySelector('.pa-backdrop');
+    const inline = root.classList.contains('pa-inline');
+    let pushed = false;   // geri tuşu için geçmişe eklediğimiz kayıt
+    const isOpen = () => !panel.hidden;
+
     const open = () => {
       panel.hidden = false;
+      if (backdrop) backdrop.hidden = false;
       fab?.setAttribute('aria-expanded', 'true');
       root.classList.add('is-open');
-      setTimeout(() => input.focus(), 50);
+      document.documentElement.classList.add('pa-lock');
+      // telefonda geri tuşu sayfadan çıkmak yerine pencereyi kapatsın
+      if (!inline && !pushed && window.matchMedia('(max-width: 760px)').matches) {
+        try { history.pushState({ paOpen: true }, ''); pushed = true; } catch (err) { /* sessiz */ }
+      }
+      if (window.matchMedia('(min-width: 761px)').matches) setTimeout(() => input.focus(), 50);
       scroll();
     };
-    const close = () => {
+    const close = (fromHistory) => {
+      if (!isOpen()) return;
       panel.hidden = true;
+      if (backdrop) backdrop.hidden = true;
       fab?.setAttribute('aria-expanded', 'false');
       root.classList.remove('is-open');
-      fab?.focus();
+      document.documentElement.classList.remove('pa-lock');
+      if (pushed) {
+        pushed = false;
+        if (fromHistory !== true && history.state && history.state.paOpen) history.back();
+      }
+      fab?.focus({ preventScroll: true });
     };
-    fab?.addEventListener('click', () => (panel.hidden ? open() : close()));
-    root.querySelector('[data-pa-close]')?.addEventListener('click', close);
-    root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !root.classList.contains('pa-inline')) close(); });
+    fab?.addEventListener('click', () => (isOpen() ? close() : open()));
+    root.querySelectorAll('[data-pa-close]').forEach((b) => b.addEventListener('click', () => close()));
+    root.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !inline) close(); });
+    window.addEventListener('popstate', () => { if (pushed && isOpen()) close(true); });
+    // pencerenin dışına dokununca kapanır
+    if (!inline) {
+      document.addEventListener('pointerdown', (e) => {
+        if (isOpen() && !root.contains(e.target)) close();
+      });
+    }
 
     // ürün sayfasında alttaki sabit "Sepete ekle" çubuğunun üstünde dur
     if (document.querySelector('.sticky-buy')) root.classList.add('pa-raise');

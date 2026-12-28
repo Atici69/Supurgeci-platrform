@@ -10,7 +10,8 @@ $examples = ['Roborock S7 yan fırça', 'Dreame L10s filtre', 'Xiaomi S10 mop'];
 <link rel="stylesheet" href="<?= e(asset('modules/compat/assets/assistant.css')) ?>">
 <div class="pa <?= $inline ? 'pa-inline' : '' ?>" data-pa data-endpoint="<?= e(url('/parca-asistani/sor')) ?>" data-cart="<?= e(url('/sepet/ekle')) ?>">
     <?php if (!$inline): ?>
-        <button class="pa-fab" type="button" aria-expanded="false" aria-controls="pa-panel" data-pa-open>
+        <div class="pa-backdrop" data-pa-close hidden></div>
+        <button class="pa-fab" type="button" aria-expanded="false" aria-controls="pa-panel" aria-label="Parça asistanı" data-pa-open>
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 2a9 9 0 0 0-7.8 13.5L3 21l5.6-1.2A9 9 0 1 0 12 2Zm-3.5 8.5a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm3.5 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Zm3.5 0a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/></svg>
             <span>Parça asistanı</span>
         </button>
@@ -18,7 +19,7 @@ $examples = ['Roborock S7 yan fırça', 'Dreame L10s filtre', 'Xiaomi S10 mop'];
     <section class="pa-panel" id="pa-panel" <?= $inline ? '' : 'hidden role="dialog" aria-modal="false"' ?> aria-label="Parça asistanı">
         <header class="pa-head">
             <div><b>Parça asistanı</b><small>Robotunuzun modelini yazın, uyan parçaları gösterelim.</small></div>
-            <?php if (!$inline): ?><button class="pa-x" type="button" aria-label="Kapat" data-pa-close>×</button><?php endif; ?>
+            <?php if (!$inline): ?><button class="pa-x" type="button" aria-label="Asistanı kapat" data-pa-close><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg><span>Kapat</span></button><?php endif; ?>
         </header>
         <div class="pa-log" aria-live="polite" data-pa-log>
             <div class="pa-msg pa-bot">

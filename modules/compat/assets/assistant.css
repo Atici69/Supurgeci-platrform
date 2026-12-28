@@ -5,13 +5,17 @@
 .pa-fab{display:flex;align-items:center;gap:9px;border:0;border-radius:999px;background:var(--navy,#0b1f3a);color:#fff;padding:12px 18px 12px 14px;font-weight:600;cursor:pointer;box-shadow:0 10px 30px rgba(11,31,58,.3)}
 .pa-fab:hover{background:var(--navy-2,#14305a)}
 .pa-fab:focus-visible,.pa-chip:focus-visible,.pa-btn:focus-visible,.pa-x:focus-visible,.pa-form button:focus-visible{outline:3px solid var(--blue,#0aa2d8);outline-offset:2px}
-.pa:not(.pa-inline) .pa-panel{position:absolute;left:0;bottom:62px;width:min(390px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--pa-line);border-radius:18px;box-shadow:0 20px 60px rgba(11,31,58,.25);overflow:hidden}
+.pa:not(.pa-inline) .pa-panel{position:absolute;left:0;bottom:62px;width:min(390px,calc(100vw - 32px));max-height:min(620px,calc(100vh - 110px));max-height:min(620px,calc(100dvh - 110px));display:flex;flex-direction:column;background:#fff;border:1px solid var(--pa-line);border-radius:18px;box-shadow:0 20px 60px rgba(11,31,58,.25);overflow:hidden}
 .pa:not(.pa-inline) .pa-panel[hidden]{display:none}
 .pa-inline .pa-panel{display:flex;flex-direction:column;border:1px solid var(--pa-line);border-radius:18px;background:#fff;overflow:hidden;margin-top:18px}
 .pa-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:14px 16px;background:var(--navy,#0b1f3a);color:#fff}
 .pa-head b{display:block;font-size:15px}.pa-head small{display:block;opacity:.8;font-size:12.5px;line-height:1.4}
-.pa-x{background:transparent;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0 4px}
-.pa-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg,#f5f8fc);min-height:180px}
+.pa-head{position:relative;flex:none}
+.pa-x{flex:none;display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;font-size:13px;font-weight:600;line-height:1;cursor:pointer;padding:7px 12px 7px 9px;min-height:36px}
+.pa-x:hover{background:rgba(255,255,255,.28)}
+.pa-backdrop{display:none}
+.pa-log{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg,#f5f8fc);}
+.pa-form,.pa-note{flex:none}
 .pa-inline .pa-log{max-height:620px}
 .pa-msg{max-width:92%;border-radius:14px;padding:10px 12px;line-height:1.45}
 .pa-msg p{margin:0}
@@ -48,6 +52,10 @@
   .pa:not(.pa-inline){left:14px;bottom:14px}
   .pa.pa-raise:not(.pa-inline){bottom:84px}
   .pa-fab span{display:none}.pa-fab{padding:14px}
-  .pa:not(.pa-inline).is-open{left:8px;right:8px}
-  .pa:not(.pa-inline) .pa-panel{width:calc(100vw - 16px);max-height:calc(100vh - 100px)}
+  /* telefonda alttan açılan pencere: ekranın en fazla dörtte üçü, sonuçlar içinde kayar, çarpı hep görünür */
+  .pa:not(.pa-inline).is-open .pa-fab{display:none}
+  .pa:not(.pa-inline) .pa-backdrop:not([hidden]){display:block;position:fixed;inset:0;background:rgba(11,31,58,.45);z-index:-1}
+  .pa:not(.pa-inline) .pa-panel{position:fixed;left:8px;right:8px;bottom:8px;width:auto;max-height:75vh;max-height:75dvh;border-radius:18px}
+  html.pa-lock,html.pa-lock body{overflow:hidden}
+  .pa-msg{max-width:100%}
 }

@@ -167,6 +167,14 @@ final class Assistant
             if (in_array($f, self::STOP, true) || preg_match('/^\d+(li|lu|lı|lü|adet|mah|w|v|ml|cm|mm)$/u', $f) || preg_match('/^\d+\s?(mah)$/', $f)) {
                 break;
             }
+            // yazım hatalı durak kelimeleri ("Robor Süpürge", "Supurg") de modeli bitirir
+            if (strlen($f) >= 4 && !preg_match('/\d/', $f)) {
+                foreach (['robot', 'supurge', 'uyumlu', 'dikey'] as $sw) {
+                    if (levenshtein($f, $sw) <= 1 || (strlen($f) >= 5 && str_starts_with($sw, $f))) {
+                        break 2;
+                    }
+                }
+            }
             foreach (explode(' ', $f) as $piece) {
                 if (in_array($piece, self::STOP, true)) {
                     $flush();
