@@ -61,7 +61,7 @@ final class SettingsController extends AdminController
     }
 
     /** @return list<array{title: string, fields: list<array<string, mixed>>}> */
-    private function sections(): array
+    public function sections(): array
     {
         $base = [
             ['title' => 'Mağaza', 'fields' => [

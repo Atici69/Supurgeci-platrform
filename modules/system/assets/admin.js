@@ -72,3 +72,90 @@ document.querySelectorAll('.adm-group').forEach((g) => {
     document.querySelectorAll('.adm-group[open]').forEach((o) => { if (o !== g) o.open = false; });
   });
 });
+
+// Üst çubukta genel arama: Ctrl+K (Mac'te ⌘K) ya da "/" ile açılır, yazarken sonuçlar gruplu listelenir
+(() => {
+  const form = document.querySelector('.adm-search');
+  if (!form) return;
+  const input = form.querySelector('input');
+  const pop = form.querySelector('.adm-search-pop');
+  const kbd = form.querySelector('kbd');
+  const base = form.dataset.searchUrl;
+  if (/Mac|iPhone|iPad/.test(navigator.platform) && kbd) kbd.textContent = '⌘K';
+  let timer = 0; let seq = 0; let links = []; let active = -1;
+  const fold = (s) => s.replace(/İ/g, 'i').replace(/I/g, 'ı').toLocaleLowerCase('tr')
+    .replace(/[çğıöşüâîû]/g, (m) => ({ ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' }[m]));
+  // eşleşen kısmı vurgula (harf duyarsız; her harf tek harfe sadeleştiği için konumlar aynı kalır)
+  const mark = (el, text, terms) => {
+    const f = fold(text); const hit = new Array(text.length).fill(false);
+    terms.forEach((t) => { if (!t) return; let i = f.indexOf(t); while (i >= 0) { for (let k = i; k < i + t.length; k++) hit[k] = true; i = f.indexOf(t, i + t.length); } });
+    let buf = ''; let on = false;
+    const flush = () => { if (!buf) return; if (on) { const m = document.createElement('mark'); m.textContent = buf; el.append(m); } else el.append(buf); buf = ''; };
+    text.split('').forEach((ch, i) => { if (hit[i] !== on) { flush(); on = hit[i]; } buf += ch; });
+    flush();
+  };
+  const close = () => { pop.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; };
+  const setActive = (i) => {
+    links.forEach((a) => a.classList.remove('is-active'));
+    active = links.length ? (i + links.length) % links.length : -1;
+    if (active >= 0) { links[active].classList.add('is-active'); links[active].scrollIntoView({ block: 'nearest' }); input.setAttribute('aria-activedescendant', links[active].id); }
+  };
+  const render = (q, groups) => {
+    pop.replaceChildren(); links = [];
+    const terms = fold(q).split(/[\s,;]+/).filter(Boolean);
+    if (!groups.length) {
+      const p = document.createElement('p'); p.textContent = `"${q}" için sonuç yok.`; pop.append(p);
+    }
+    groups.forEach((g) => {
+      const h = document.createElement('h3'); h.textContent = g.group; pop.append(h);
+      g.items.forEach((it) => {
+        const a = document.createElement('a'); a.href = it.url; a.id = 'adm-s-' + links.length; a.setAttribute('role', 'option');
+        mark(a, it.label, terms);
+        const s = document.createElement('span'); s.textContent = it.hint; a.append(s);
+        pop.append(a); links.push(a);
+      });
+    });
+    if (groups.length) {
+      const all = document.createElement('a'); all.className = 'all'; all.href = base + '?q=' + encodeURIComponent(q); all.textContent = 'Tüm sonuçları sayfada göster';
+      all.id = 'adm-s-' + links.length; pop.append(all); links.push(all);
+    }
+    pop.hidden = false; input.setAttribute('aria-expanded', 'true'); setActive(0);
+  };
+  const run = () => {
+    const q = input.value.trim();
+    if (fold(q).replace(/\s/g, '').length < 2) { close(); return; }
+    const my = ++seq;
+    fetch(base + '?bicim=json&q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((d) => { if (my === seq && document.activeElement === input) render(q, d.groups || []); })
+      .catch(() => {});
+  };
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 160); });
+  input.addEventListener('focus', () => { if (input.value.trim() && links.length) { pop.hidden = false; input.setAttribute('aria-expanded', 'true'); } });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' && !pop.hidden) { e.preventDefault(); setActive(active + 1); }
+    else if (e.key === 'ArrowUp' && !pop.hidden) { e.preventDefault(); setActive(active - 1); }
+    else if (e.key === 'Enter' && !pop.hidden && active >= 0) { e.preventDefault(); links[active].click(); }
+    else if (e.key === 'Escape') { if (!pop.hidden) close(); else input.blur(); }
+  });
+  document.addEventListener('click', (e) => { if (!form.contains(e.target)) close(); });
+  document.addEventListener('keydown', (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
+    if ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); input.focus(); input.select(); }
+    else if (e.key === '/' && !typing) { e.preventDefault(); input.focus(); }
+  });
+})();
+
+// Aramadan bir ayar açılınca (ör. /yonetim/ayarlar#ayar-site__phone) o kutuya kaydır ve kısa süre vurgula
+(() => {
+  const show = () => {
+    if (!location.hash.startsWith('#ayar-')) return;
+    const el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (!el) return;
+    el.scrollIntoView({ block: 'center' });
+    el.classList.remove('is-found'); void el.offsetWidth; el.classList.add('is-found');
+    el.querySelector('input:not([type=hidden]),select,textarea')?.focus({ preventScroll: true });
+  };
+  show();
+  window.addEventListener('hashchange', show);
+})();

@@ -65,6 +65,13 @@ $icon = fn(string $n) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="
     <header class="adm-top">
         <button class="adm-burger" type="button" data-toggle="#adm-side" aria-label="Menü">☰</button>
         <h1><?= e($title) ?></h1>
+        <form class="adm-search" method="get" action="<?= e(url('/yonetim/arama')) ?>" role="search" data-search-url="<?= e(url('/yonetim/arama')) ?>">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" name="q" placeholder="Ara: sayfa, ayar, ürün, sipariş…" aria-label="Panelde ara" autocomplete="off" spellcheck="false"
+                role="combobox" aria-expanded="false" aria-controls="adm-search-list" aria-autocomplete="list">
+            <kbd>Ctrl K</kbd>
+            <div class="adm-search-pop" id="adm-search-list" role="listbox" hidden></div>
+        </form>
         <div class="adm-top-right">
             <a class="btn btn-ghost" href="<?= e(url('/')) ?>" target="_blank" rel="noopener">Mağazayı aç ↗</a>
             <span class="adm-user"><?= e($user['name'] ?? '') ?></span>

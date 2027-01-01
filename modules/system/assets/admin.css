@@ -206,3 +206,24 @@ body.adm{background:linear-gradient(180deg,#eef4ff 0,#f5f7fb 340px) no-repeat,va
 details.bank-card>summary{cursor:pointer;list-style:none}
 details.bank-card>summary::-webkit-details-marker{display:none}
 details.bank-card:not([open])>summary{margin-bottom:0}
+
+/* üst çubukta genel arama (Ctrl+K) */
+.adm-search{position:relative;display:flex;align-items:center;gap:8px;width:min(420px,40vw);background:#f1f5f9;border:1px solid var(--line);border-radius:10px;padding:0 10px;color:var(--muted);margin:0}
+.adm-search:focus-within{background:#fff;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-l)}
+.adm-search input{flex:1;min-width:0;border:0;background:transparent;padding:9px 0;font:inherit;color:var(--ink);outline:0}
+.adm-search input::-webkit-search-cancel-button{display:none}
+.adm-search kbd{font:11px/1 ui-monospace,Menlo,monospace;color:var(--muted);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 5px;background:#fff;white-space:nowrap}
+.adm-search-pop{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(15,23,42,.14);max-height:min(70vh,520px);overflow:auto;padding:6px;z-index:20}
+.adm-search-pop h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:8px 8px 4px;font-weight:600}
+.adm-search-pop a{display:block;padding:7px 10px;border-radius:8px;color:var(--ink)}
+.adm-search-pop a:hover,.adm-search-pop a.is-active{background:var(--blue-l);text-decoration:none}
+.adm-search-pop a span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adm-search-pop mark{background:#fff3b0;color:inherit;border-radius:3px;padding:0 1px}
+.adm-search-pop p{margin:10px;color:var(--muted)}
+.adm-search-pop .all{border-top:1px solid var(--line);margin-top:6px;border-radius:0 0 8px 8px;color:var(--blue);font-weight:500}
+.adm-search-list{margin:0;padding-left:18px}.adm-search-list li{margin:6px 0}
+.adm-search-page input{margin-top:6px}
+.is-found{animation:adm-found 2.4s ease-out;border-radius:8px}
+@keyframes adm-found{0%,40%{background:#fff3b0;box-shadow:0 0 0 6px #fff3b0}100%{background:transparent;box-shadow:0 0 0 6px transparent}}
+@media (max-width:900px){.adm-search{width:auto;flex:1}.adm-top h1{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}}
+@media (max-width:640px){.adm-top{flex-wrap:wrap}.adm-search{order:5;flex-basis:100%}.adm-search kbd{display:none}.adm-top h1{flex:1;max-width:none}}

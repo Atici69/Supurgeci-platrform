@@ -59,6 +59,7 @@ final class Module extends BaseModule
 
         $r->group('/yonetim', ['auth'], function (Router $r) {
             $r->get('/', [DashboardController::class, 'index'])->name('admin.dashboard')->middleware('perm:system.dashboard');
+            $r->get('/arama', [SearchController::class, 'index'])->name('admin.search');
 
             $r->group('/moduller', ['perm:system.modules'], function (Router $r) {
                 $r->get('/', [ModulesController::class, 'index'])->name('admin.modules');
