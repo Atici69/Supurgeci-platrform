@@ -41,6 +41,8 @@ final class Module extends BaseModule
                 ['key' => 'store.shipping_fee', 'label' => 'Kargo ücreti (TL)', 'type' => 'number'],
                 ['key' => 'store.dispatch_text', 'label' => 'Ürün sayfasında kargo bilgisi', 'type' => 'text', 'help' => 'Ör. "1-2 iş gününde kargoda"'],
                 ['key' => 'store.exchange_days', 'label' => 'Değişim/iade süresi (gün)', 'type' => 'number'],
+                ['key' => 'store.description_template', 'label' => 'Ürün açıklaması şablonu (1: açık, 0: kapalı)', 'type' => 'text',
+                    'help' => 'Açıkken her ürünün açıklaması aynı bölümlerle gösterilir: ürün hakkında, öne çıkanlar, kutu içeriği, teknik özellikler, garanti ve kargo. Kayıtlı açıklamalar değişmez. Varsayılan: açık'],
                 ['key' => 'store.instagram', 'label' => 'Instagram adresi', 'type' => 'text'],
                 ['key' => 'store.facebook', 'label' => 'Facebook adresi', 'type' => 'text'],
                 ['key' => 'store.youtube', 'label' => 'YouTube adresi', 'type' => 'text'],

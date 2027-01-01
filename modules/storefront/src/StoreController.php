@@ -177,6 +177,19 @@ class StoreController extends Controller
                 $p[$col] = \Sp\Modules\Catalog\StickPartText::fix((string) ($p[$col] ?? ''));
             }
         }
+        // Ürün açıklaması şablonu (Panel > Ayarlar > Vitrin'den kapatılabilir)
+        $desc = null;
+        if (setting('store.description_template', '1') !== '0') {
+            $last = $path ? end($path) : null;
+            $desc = \Sp\Modules\Catalog\ProductDescription::build($p, $path ? (string) ($path[0]['slug'] ?? '') : '', [
+                'free_limit' => $this->app->container->get('storefront')->freeShippingLimit(),
+                'dispatch' => setting('store.dispatch_text'),
+                'exchange_days' => setting_int('store.exchange_days', 14, 1),
+                'return_url' => url('/sayfa/iade-ve-degisim'),
+                'parts_url' => $last ? Catalog::categoryUrl($last) : '',
+                'parts_label' => $last ? $last['name'] . ': tüm parçaları gör' : '',
+            ]);
+        }
         $related = $p['category_id'] ? array_values(array_filter($this->catalog()->query(['category' => (int) $p['category_id'], 'in_stock' => true], 1, 9)['rows'],
             fn($x) => (int) $x['id'] !== (int) $p['id'])) : [];
         return $this->view('product', [
@@ -189,6 +202,7 @@ class StoreController extends Controller
             'breadcrumbs' => array_merge(array_map(fn($x) => ['label' => $x['name'], 'url' => Catalog::categoryUrl($x)], $path), [['label' => $p['name'], 'url' => Catalog::productUrl($p)]]),
             'related' => array_slice($related, 0, 8),
             'og_image' => $p['images'] ? $this->app->container->get('media')->url($p['images'][0]['path'], 'large') : '',
+            'desc' => $desc,
         ]);
     }
 

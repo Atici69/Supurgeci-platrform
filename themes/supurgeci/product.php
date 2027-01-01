@@ -13,12 +13,15 @@ $compare = Catalog::comparePrice($p);
 $free = $store->freeShippingLimit();
 $wa = $store->whatsappLink('Merhaba, bu ürün hakkında bilgi almak istiyorum: ' . $p['name'] . ' (' . $p['sku'] . ') ' . Catalog::productUrl($p));
 $exchangeDays = setting_int('store.exchange_days', 14, 1);
+$desc = $desc ?? null;                       // ürün açıklaması şablonu (kapalıysa null)
+$kind = $desc['kind'] ?? '';
+$isStickPart = $kind === \Sp\Modules\Catalog\ProductDescription::DIKEY_PART;
 $variants = array_values(array_filter($p['variants'], fn($v) => $v['active']));
 $variantJson = array_map(fn($v) => ['id' => (int) $v['id'], 'options' => $v['options'], 'in_stock' => Catalog::inStock($p, $v),
     'price_text' => money(Catalog::price($p, $v)), 'old_text' => Catalog::comparePrice($p, $v) ? money(Catalog::comparePrice($p, $v)) : ''], $variants);
 $ld = [
     '@context' => 'https://schema.org', '@type' => 'Product', 'name' => $p['name'], 'sku' => $p['sku'],
-    'description' => mb_substr(trim(strip_tags((string) ($p['short_description'] ?: $p['description']))) ?: $description, 0, 500), 'url' => Catalog::productUrl($p), 'mpn' => $p['sku'],
+    'description' => mb_substr(trim(strip_tags((string) ($p['short_description'] ?: ($desc['summary'] ?? '') ?: $p['description']))) ?: $description, 0, 500), 'url' => Catalog::productUrl($p), 'mpn' => $p['sku'],
     'image' => array_map(fn($i) => $store->img($i['path'], 'large'), array_slice($p['images'], 0, 5)),
     'offers' => ['@type' => 'Offer', 'url' => Catalog::productUrl($p), 'priceCurrency' => 'TRY', 'price' => number_format((float) $p['price'], 2, '.', ''),
         'availability' => $inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
@@ -117,11 +120,11 @@ $extraTabs = (array) app()->events()->filter('storefront.product_tabs', [], ['pr
                 <div class="fits">
                     <h4><?= ic('check', 18) ?> Uyumlu modeller</h4>
                     <div class="subcats chips"><?php foreach (array_slice($fits, 0, 24) as $f): ?><a href="<?= e(url('/yedek-parca/' . $f['brand_slug'] . '/' . $f['slug'])) ?>"><?= e($f['brand_name'] . ' ' . $f['name']) ?></a><?php endforeach; ?><?php if (count($fits) > 24): ?><span class="muted small">+<?= count($fits) - 24 ?> model</span><?php endif; ?></div>
-                    <p class="muted small">Robotunun modeli listede yoksa WhatsApp'tan sor, birlikte kontrol edelim.</p>
+                    <p class="muted small"><?= $isStickPart ? 'Süpürgenin' : 'Robotunun' ?> modeli listede yoksa WhatsApp'tan sor, birlikte kontrol edelim.</p>
                 </div>
             <?php endif; ?>
             <div class="assure">
-                <div><span class="ti"><?= ic('swap', 20) ?></span><span><strong>Uymazsa ücretsiz değişim</strong>Robotuna uymazsa değiştiriyoruz</span></div>
+                <div><span class="ti"><?= ic('swap', 20) ?></span><span><strong>Uymazsa ücretsiz değişim</strong><?= $isStickPart ? 'Süpürgene' : 'Robotuna' ?> uymazsa değiştiriyoruz</span></div>
                 <div><span class="ti"><?= ic('truck', 20) ?></span><span><strong><?= $free > 0 ? e(number_format($free, 0, ',', '.')) . ' TL üzeri kargo bedava' : 'Hızlı kargo' ?></strong>Kargo takip numarası e-postanda</span></div>
                 <div><span class="ti"><?= ic('shield', 20) ?></span><span><strong><?= (int) $p['warranty_months'] > 0 ? (int) $p['warranty_months'] . ' ay garanti' : 'Faturalı ürün' ?></strong>Faturalı ve belgeli</span></div>
                 <div><span class="ti"><?= ic('lock', 20) ?></span><span><strong>Güvenli ödeme</strong><?= $exchangeDays ?> gün içinde iade hakkı</span></div>
@@ -132,23 +135,31 @@ $extraTabs = (array) app()->events()->filter('storefront.product_tabs', [], ['pr
     <section class="pd-tabs" data-tabs>
         <nav role="tablist">
             <button type="button" class="is-active" data-tab="t-desc" role="tab">Ürün açıklaması</button>
-            <?php if ($p['specs']): ?><button type="button" data-tab="t-specs" role="tab">Teknik özellikler</button><?php endif; ?>
-            <button type="button" data-tab="t-ship" role="tab">Kargo ve iade</button>
+            <?php if (!$desc): ?>
+                <?php if ($p['specs']): ?><button type="button" data-tab="t-specs" role="tab">Teknik özellikler</button><?php endif; ?>
+                <button type="button" data-tab="t-ship" role="tab">Kargo ve iade</button>
+            <?php endif; ?>
             <?php foreach ($extraTabs as $tab): ?><button type="button" data-tab="<?= e($tab['id']) ?>" role="tab"><?= e($tab['label']) ?></button><?php endforeach; ?>
         </nav>
         <div class="tab-panel is-active" id="t-desc" role="tabpanel">
-            <?= trim(strip_tags((string) $p['description'])) !== '' ? clean_html((string) $p['description']) : '<p class="muted">Bu ürün için ayrıntılı açıklama hazırlanıyor. Sorunuzu WhatsApp hattımıza yazabilirsiniz.</p>' ?>
+            <?php if ($desc): ?>
+                <?= $this->insert('partials/product-description', ['desc' => $desc]) ?>
+            <?php else: ?>
+                <?= trim(strip_tags((string) $p['description'])) !== '' ? clean_html((string) $p['description']) : '<p class="muted">Bu ürün için ayrıntılı açıklama hazırlanıyor. Sorunuzu WhatsApp hattımıza yazabilirsiniz.</p>' ?>
+            <?php endif; ?>
         </div>
-        <?php if ($p['specs']): ?>
+        <?php if (!$desc && $p['specs']): ?>
             <div class="tab-panel" id="t-specs" role="tabpanel">
                 <table class="specs"><tbody><?php foreach ($p['specs'] as $s): ?><tr><th><?= e($s['k']) ?></th><td><?= e($s['v']) ?></td></tr><?php endforeach; ?></tbody></table>
             </div>
         <?php endif; ?>
+        <?php if (!$desc): ?>
         <div class="tab-panel" id="t-ship" role="tabpanel">
             <p><strong>Kargo:</strong> <?= $free > 0 ? e(money($free)) . ' ve üzeri siparişlerde kargo ücretsizdir.' : 'Kargo ücreti sepette gösterilir.' ?> <?= e(setting('store.dispatch_text')) ?></p>
             <p><strong>Uymazsa ücretsiz değişim:</strong> Aldığınız parça robotunuza uymazsa, kullanılmamış olarak geri gönderin; doğru parçayı ek ücret almadan gönderelim.</p>
             <p><strong>İade:</strong> Teslimattan itibaren <?= $exchangeDays ?> gün içinde iade talebi oluşturabilirsiniz. Ayrıntılar: <a href="<?= e(url('/sayfa/iade-ve-degisim')) ?>" style="color:var(--action)">İade ve değişim</a>.</p>
         </div>
+        <?php endif; ?>
         <?php foreach ($extraTabs as $tab): ?><div class="tab-panel" id="<?= e($tab['id']) ?>" role="tabpanel"><?= $tab['html'] ?></div><?php endforeach; ?>
     </section>
 

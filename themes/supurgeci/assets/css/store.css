@@ -650,3 +650,34 @@ a.btn-primary,a.btn-navy,a.btn-wa{color:#fff;text-decoration:none}
 .buy-2{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:1024px){.shop-grid{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:480px){.buy-2 .btn{padding-inline:10px;font-size:14px;white-space:normal;text-align:center}}
+
+/* ürün açıklaması şablonu */
+.pdx{max-width:980px}
+.pdx-toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.pdx-toc a{border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13.5px;font-weight:500;color:var(--ink-2);background:#fff}
+.pdx-toc a:hover{border-color:var(--blue);color:var(--action)}
+.pdx-sec{padding:22px 0;border-top:1px solid var(--line);scroll-margin-top:150px}
+.pdx-sec:first-of-type{border-top:0;padding-top:0}
+.pdx-sec h3{font-size:18px;color:var(--navy);margin-bottom:12px}
+.pdx-sec p{margin:0 0 10px;line-height:1.7}.pdx-sec p:last-child{margin-bottom:0}
+.pdx-list,.pdx-box{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px}
+.pdx-list li,.pdx-box li{display:flex;gap:10px;align-items:flex-start;line-height:1.5}
+.pdx-list b{color:var(--navy);font-weight:600}
+.pdx-ic{width:26px;height:26px;border-radius:8px;background:var(--sky);color:var(--action);display:grid;place-items:center;flex:none;margin-top:-1px}
+.pdx-box li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;align-items:center}
+.pdx-steps{margin:0;padding:0;list-style:none;counter-reset:st;display:grid;gap:10px}
+.pdx-steps li{counter-increment:st;display:flex;gap:12px;align-items:flex-start;line-height:1.55}
+.pdx-steps li::before{content:counter(st);width:28px;height:28px;border-radius:50%;background:var(--action);color:#fff;font-weight:600;font-size:14px;display:grid;place-items:center;flex:none}
+.pdx-service{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pdx-service>div{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+.pdx-service .ti{width:40px;height:40px;border-radius:12px;background:var(--sky);color:var(--action);display:grid;place-items:center;flex:none}
+.pdx-service strong{display:block;font-size:14.5px;color:var(--navy);margin-bottom:2px}
+.pdx-service span{font-size:14px;line-height:1.55}
+.pdx-service a,.pdx-more a{color:var(--action);font-weight:600}
+.pdx-more{margin:18px 0 0}.pdx-more a{display:inline-flex;align-items:center;gap:6px}
+@media (max-width:720px){
+  .pdx-list,.pdx-box,.pdx-service{grid-template-columns:1fr}
+  .pdx-sec h3{font-size:16.5px}
+  .pdx-toc{flex-wrap:nowrap;overflow-x:auto;margin-inline:-4px;padding:0 4px 4px}
+  .pdx-toc a{white-space:nowrap}
+}
