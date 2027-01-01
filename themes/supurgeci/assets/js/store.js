@@ -205,16 +205,17 @@ document.querySelectorAll('[data-deal-strip]').forEach((strip) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
   });
   // Parmakla / fareyle sürükleme (dikey sayfa kaydırması tarayıcıda kalır: touch-action: pan-y)
-  let down = false, startX = 0, startOff = 0, moved = false;
+  // Dokunmada parmak birkaç piksel kayar: 12 pikselden azı sürükleme değil dokunmadır (tıklama yutulmasın)
+  let down = false, startX = 0, startOff = 0, moved = false, slop = 6;
   strip.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    down = true; moved = false; startX = e.clientX; startOff = off;
+    down = true; moved = false; startX = e.clientX; startOff = off; slop = e.pointerType === 'mouse' ? 6 : 12;
     strip.classList.add('is-held'); clearTimeout(resumeT);
   });
   strip.addEventListener('pointermove', (e) => {
     if (!down) return;
     const dx = e.clientX - startX;
-    if (Math.abs(dx) > 6) moved = true;
+    if (Math.abs(dx) > slop) moved = true;
     if (moved) set(startOff + dx, false);
   });
   const up = () => { if (!down) return; down = false; hold(3000); };

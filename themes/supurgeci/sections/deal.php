@@ -23,8 +23,9 @@ $copies = $marquee ? $repeat * 2 : 1;                                // iki eş 
         </div></div>
     <?php if ($marquee): ?><div class="deal-marquee" data-deal-strip tabindex="0" aria-label="Fırsat ürünleri, kaydırılabilir"><div class="deal-shift"><div class="deal-track" style="--deal-dur:<?= max(30, count($deals) * $repeat * 2 * 5) ?>s"><?php else: ?><div class="deal-grid deal-n<?= count($deals) ?>"><?php endif; ?>
     <?php for ($copy = 0; $copy < $copies; $copy++): $clone = $copy > 0; foreach ($deals as $d): $url = Catalog::productUrl($d); $disc = (float) $d['original_price'] > 0 ? (int) round((1 - (float) $d['deal_price'] / (float) $d['original_price']) * 100) : 0; ?>
-        <article class="deal<?= $marquee ? ' deal-card' : '' ?>"<?= $clone ? ' aria-hidden="true" inert' : '' ?>>
-            <a class="deal-media" href="<?= e($url) ?>">
+        <?php $skip = $clone ? ' tabindex="-1"' : ''; /* kopya: ekran okuyucu ve Tab atlar, fare ve parmakla tıklanır */ ?>
+        <article class="deal<?= $marquee ? ' deal-card' : '' ?>"<?= $clone ? ' aria-hidden="true" data-clone' : '' ?>>
+            <a class="deal-media" href="<?= e($url) ?>"<?= $skip ?>>
                 <?php if ($d['image']): ?><img src="<?= e($store->productImg($d['image'], 'medium')) ?>" alt="<?= e($d['name']) ?>" loading="lazy" width="400" height="400"><?php else: ?><span class="noimg-p">Ürün fotoğrafı hazırlanıyor</span><?php endif; ?>
                 <?php if ($disc >= 1): ?><span class="badge b-sale">%<?= $disc ?> indirim</span><?php endif; ?>
             </a>
@@ -32,13 +33,13 @@ $copies = $marquee ? $repeat * 2 : 1;                                // iki eş 
                 <span class="deal-kicker"><?= e($d['title'] !== '' ? $d['title'] : 'Fırsat bitimine') ?></span>
                 <div class="countdown deal-clock" data-end="<?= e(date('c', (int) $d['ends_ts'])) ?>" aria-label="Kalan süre"><span>--</span>:<span>--</span>:<span>--</span></div>
                 <?php if (!empty($d['brand_name'])): ?><span class="card-brand"><?= e($d['brand_name']) ?></span><?php endif; ?>
-                <a class="deal-title" href="<?= e($url) ?>"><?= e($d['name']) ?></a>
+                <a class="deal-title" href="<?= e($url) ?>"<?= $skip ?>><?= e($d['name']) ?></a>
                 <div class="price sale"><s><?= e(money((float) $d['original_price'])) ?></s> <b><?= e(money((float) $d['deal_price'])) ?></b></div>
                 <?php if ($d['left'] !== null): $cap = (int) $d['stock_limit'] > 0 ? (int) $d['stock_limit'] : max((int) $d['left'] + (int) $d['sold'], 1); ?>
                     <div class="deal-left"><span>Son <b><?= (int) $d['left'] ?></b> ürün</span><i style="--p:<?= max(4, min(100, (int) round(100 * (int) $d['left'] / max(1, $cap)))) ?>%"></i></div>
                 <?php endif; ?>
                 <form method="post" action="<?= e(url('/sepet/ekle')) ?>"><?= csrf_field() ?><input type="hidden" name="product_id" value="<?= (int) $d['product_id'] ?>">
-                    <button class="btn btn-primary" type="submit" <?= $d['left'] === 0 ? 'disabled' : '' ?>><?= ic('cart', 18) ?> <?= $d['left'] === 0 ? 'Tükendi' : 'Sepete ekle' ?></button></form>
+                    <button class="btn btn-primary" type="submit"<?= $skip ?> <?= $d['left'] === 0 ? 'disabled' : '' ?>><?= ic('cart', 18) ?> <?= $d['left'] === 0 ? 'Tükendi' : 'Sepete ekle' ?></button></form>
             </div>
         </article>
     <?php endforeach; endfor; ?>

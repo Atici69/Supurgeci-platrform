@@ -279,7 +279,12 @@ final class MarketingTest extends TestCase
         $home = $this->request('GET', '/')->body;
         $this->assertContains('deal-marquee', $home);
         $this->assertSame(18, substr_count($home, 'deal-clock'), 'şerit geniş ekranda da kesintisiz dönsün diye iki eş yarı, her yarıda 9 kart');
-        $this->assertSame(15, substr_count($home, 'aria-hidden="true" inert'), 'kopyalar ekran okuyucudan gizli');
+        $this->assertSame(15, substr_count($home, 'aria-hidden="true" data-clone'), 'kopyalar ekran okuyucudan gizli');
+        // 2027-01-01: kopyalar "inert" olunca tıklanmıyordu; şeritte görünen kartların çoğu kopya
+        $this->assertNotContains(' inert', $home, 'şeritteki hiçbir kart tıklamaya kapalı olmamalı');
+        $strip = substr($home, (int) strpos($home, 'data-deal-strip'));
+        $strip = substr($strip, 0, (int) strpos($strip, '</section>'));
+        $this->assertSame(15 * 3, substr_count($strip, 'tabindex="-1"'), 'kopyalardaki iki bağlantı ve düğme Tab sırasından çıkar');
         $this->assertContains('Tümünü gör', $home);
         $this->assertContains('data-deal-prev', $home);
         $this->assertContains('data-deal-next', $home);
