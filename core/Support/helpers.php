@@ -143,6 +143,13 @@ function slugify(string $text, string $fallback = 'kayit'): string
 function clean_html(string $html): string
 {
     $html = (string) preg_replace('~<(script|style|iframe|object|embed|form|svg|math)\b[^>]*>.*?</\1>~is', '', $html);
+    // izin verilmeyen etiketler silinirken yazı bitişmesin: özellik listesi (dl) tabloya, diğer blok etiketleri paragrafa döner
+    $html = (string) preg_replace_callback('~<dl\b[^>]*>(.*?)</dl>~is', function ($m) {
+        $rows = (string) preg_replace('~<dt\b[^>]*>(.*?)</dt>\s*<dd\b[^>]*>(.*?)</dd>~is', '<tr><td>$1</td><td>$2</td></tr>', $m[1]);
+        return '<table><tbody>' . $rows . '</tbody></table>';
+    }, $html);
+    $html = (string) preg_replace('~<(h1|h6|section|article|header|footer|figure|figcaption|address|pre|dt|dd|main|aside|nav)\b[^>]*>~i', '<p>', $html);
+    $html = (string) preg_replace('~</(h1|h6|section|article|header|footer|figure|figcaption|address|pre|dt|dd|main|aside|nav)>~i', '</p>', $html);
     $html = strip_tags($html, '<p><br><b><strong><i><em><u><ul><ol><li><table><thead><tbody><tr><td><th><h2><h3><h4><h5><span><div><blockquote>');
     return (string) preg_replace('~<(/?)([a-z0-9]+)\b[^>]*?(/?)>~i', '<$1$2$3>', $html);
 }

@@ -169,4 +169,76 @@ final class ProductDescriptionTest extends TestCase
         $this->assertNotContains('class="pdx"', $off);
         $this->assertContains('data-tab="t-ship"', $off);
     }
+
+    /** 2027-01-01 (Rafımda'daki düzeltmenin aynısı): etiketleri silinmiş bitişik özellik metni tabloya ayrılır. */
+    public function testGluedSpecTextIsSplitIntoTable(): void
+    {
+        $app = $this->app();
+        $db = $app->db();
+        $glued = 'Teknik ÖzelliklerÜrün TipiDikey SüpürgeMaksimum güç500Ses Seviyesi75Filtre tipiToz HazneliMaksimum toz haznesi hacmi1Ürün Genişlik0'
+            . 'Şarj göstergesiHayırincl. HandstickHayırFrekans50 Hz / 60Renk (Üreticiye Göre)SiyahAğırlık3.0Kutu İçeriğiDikey Süpürge';
+        $s = self::sections(PD::build(['name' => 'Süpürgeci FANTOM Hamarat P 1500 Elektrikli Dikey Süpürge Siyah', 'price' => 3325.9, 'warranty_months' => 24,
+            'item_condition' => 'new', 'specs' => [], 'description' => $glued], 'dikey-supurgeler', self::STORE));
+        $rows = array_map(fn($r) => $r['k'] . '=' . $r['v'], $s['teknik-ozellikler']['items']);
+        foreach (['Ürün Tipi=Dikey Süpürge', 'Maksimum güç=500', 'Ses Seviyesi=75', 'Filtre tipi=Toz Hazneli', 'incl. Handstick=Hayır', 'Frekans=50 Hz / 60', 'Ağırlık=3.0'] as $row) {
+            $this->assertTrue(in_array($row, $rows, true), $row . ' tabloda olmalı: ' . implode(' | ', $rows));
+        }
+        $this->assertSame(['Dikey Süpürge'], $s['kutu-icerigi']['items'], 'kutu içeriği kendi bölümünde');
+        $this->assertFalse(isset($s['urun-hakkinda']), 'bitişik metin "Ürün hakkında" yazısı olarak kalmaz');
+        $all = json_encode($s, JSON_UNESCAPED_UNICODE);
+        $this->assertNotContains('ÖzelliklerÜrün', $all);
+        $this->assertNotContains('Ürün Genişlik', $all, 'kaynakta 0 yazan (bilgi yok) değer gösterilmez');
+        $this->assertNotContains('500 W', $all, 'birim uydurulmaz');
+
+        // düz yazı bölünmez, yalnız boşluk ve noktalama düzelir (canlıdaki "tasarımı,Elde" ve "sağlar.;")
+        $prose = '<p>iRobot Roomba ile evinizi temizleyin .Güçlü emiş sağlar,sessiz çalışır.LED ekranı vardır. Akıllı haritalama yapar.;</p>'
+            . '<p>Kolay temizlenebilir turbo fırça tasarımı,Elde ve dik kullanım</p>';
+        $s2 = self::sections(PD::build(['name' => 'Robot Süpürge', 'price' => 100, 'warranty_months' => 0, 'specs' => [], 'description' => $prose], 'robot-supurgeler', self::STORE));
+        $this->assertSame(['iRobot Roomba ile evinizi temizleyin. Güçlü emiş sağlar, sessiz çalışır. LED ekranı vardır. Akıllı haritalama yapar.',
+            'Kolay temizlenebilir turbo fırça tasarımı, Elde ve dik kullanım'], $s2['urun-hakkinda']['items']);
+
+        // <dl> özellik listesi sayfada tabloya, kayıtta da tabloya döner (bitişik metnin kaynağı buydu)
+        $cat = $app->container->get('catalog');
+        $id3 = $cat->save(['name' => 'Dikey', 'price' => 100, 'stock' => 1, 'active' => 1,
+            'description' => '<dl><dt>Ürün Tipi</dt><dd>Dikey Süpürge</dd><dt>Renk</dt><dd>Siyah</dd></dl>']);
+        $stored = (string) $db->value('SELECT description FROM products WHERE id = ?', [$id3]);
+        $this->assertContains('<table><tbody><tr><td>Ürün Tipi</td><td>Dikey Süpürge</td></tr>', $stored);
+        $s3 = self::sections(PD::build(['name' => 'Dikey', 'price' => 100, 'specs' => [], 'description' => '<dl><dt>Renk</dt><dd>Siyah</dd><dt>Ağırlık</dt><dd>2 kg</dd></dl>'], '', self::STORE));
+        $this->assertSame([['k' => 'Renk', 'v' => 'Siyah'], ['k' => 'Ağırlık', 'v' => '2 kg']], $s3['teknik-ozellikler']['items']);
+    }
+
+    /** Canlıdaki TORIMA FW-1000: değerlere yapışmış "br" ve tanıtım cümleleri Teknik özellikler tablosuna giriyordu. */
+    public function testGluedBrAndMarketingLinesStayOutOfSpecTable(): void
+    {
+        $this->app();
+        $d = '<ul><li>🌟 Torima FW-1000: Temizliğin Geleceği, Evinizin Yeni Kahramanı! 🚀</li><li>Çift Etkili Devrim: Artık önce süpür, sonra sil derdi yok! Aynı anda süpürür.</li></ul>'
+            . '<p>Teknik Detaylar (Model: FW-1000)</p><p>Maksimum Çalışma Süresi: 30 dakikabr Çalışma Voltajı: 21.6 Vbr Pil: 2500 mAhbr Temiz Su Kapasitesi: 700 mlbr '
+            . 'Ses Seviyesi: 80 dB (Normal bir elektrikli süpürgeye benzer ses seviyesindedir)</p>';
+        $s = self::sections(PD::build(['name' => 'Süpürgeci TORIMA FW-1000 Islak Kuru Dikey Süpürge Beyaz', 'price' => 13591.9, 'warranty_months' => 24, 'item_condition' => 'new',
+            'specs' => [['k' => 'Ürün Genişlik', 'v' => '0'], ['k' => 'Aralık', 'v' => '-']], 'description' => $d], 'dikey-supurgeler', self::STORE));
+        $rows = array_map(fn($r) => $r['k'] . '=' . $r['v'], $s['teknik-ozellikler']['items']);
+        $this->assertSame(['Maksimum Çalışma Süresi=30 dakika', 'Çalışma Voltajı=21.6 V', 'Pil=2500 mAh', 'Temiz Su Kapasitesi=700 ml',
+            'Ses Seviyesi=80 dB (Normal bir elektrikli süpürgeye benzer ses seviyesindedir)'], $rows);
+        $this->assertSame('🌟 Torima FW-1000: Temizliğin Geleceği, Evinizin Yeni Kahramanı! 🚀', $s['one-cikanlar']['items'][0], 'tanıtım satırı öne çıkanlarda kalır');
+        $this->assertNotContains('Teknik Detaylar', json_encode($s, JSON_UNESCAPED_UNICODE));
+    }
+
+    public function testAdminReportCountsGluedDescriptions(): void
+    {
+        $app = $this->app();
+        $cat = $app->container->get('catalog');
+        $cat->save(['name' => 'FANTOM Hamarat P 1500', 'price' => 100, 'stock' => 1, 'active' => 1,
+            'description' => 'Ürün TipiDikey SüpürgeMaksimum güç500Ses Seviyesi75Filtre tipiToz HazneliRenk (Üreticiye Göre)Siyah']);
+        $cat->save(['name' => 'TORIMA FW-1000', 'price' => 100, 'stock' => 1, 'active' => 1, 'description' => '<p>Pil: 2500 mAhbr Temiz Su: 700 mlbr Kirli Su: 600 mlbr</p>']);
+        $cat->save(['name' => 'Düz ürün', 'price' => 100, 'stock' => 1, 'active' => 1, 'description' => '<p>iRobot ile temizlik. LED ekranı vardır.</p>']);
+        $this->loginAsAdmin();
+        $admin = $this->request('GET', '/yonetim/urun-kontrol?sekme=aciklama')->body;
+        $this->assertContains('Bitişik yazılmış açıklamalar', $admin);
+        $this->assertContains('<strong>1</strong> üründe,', $admin);
+        $this->assertContains('<strong>1</strong> üründe ayrıldı', $admin);
+        $this->assertContains('FANTOM Hamarat P 1500', $admin);
+        $this->assertContains('Ürün Tipi: Dikey Süpürge; Maksimum güç: 500', $admin);
+        $this->assertNotContains('Düz ürün', $admin);
+        $this->assertContains('Süpürge fiyatları', $this->request('GET', '/yonetim/urun-kontrol?sekme=fiyat')->body);
+    }
 }

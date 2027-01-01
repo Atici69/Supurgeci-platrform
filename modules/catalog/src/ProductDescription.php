@@ -124,6 +124,13 @@ final class ProductDescription
             $sections[] = ['id' => 'diger-parcalar', 'title' => '', 'type' => 'link', 'items' => [['label' => (string) $store['parts_label'], 'url' => (string) $store['parts_url']]]];
         }
 
+        // Yazım düzeltmeleri (yalnızca yazı bölümleri; tablo değerleri olduğu gibi)
+        foreach ($sections as &$sec) {
+            if (in_array($sec['type'], ['paras', 'bullets', 'steps'], true)) {
+                $sec['items'] = array_values(array_filter(array_map(fn($x) => self::tidy($x), $sec['items']), fn($x) => $x !== ''));
+            }
+        }
+        unset($sec);
         // Dikey süpürge parçalarında içe aktarmadan kalan "robot" ifadeleri düzeltilir (bizim yazdıklarımız zaten doğru)
         if ($kind === self::DIKEY_PART) {
             $sections = self::mapText($sections, fn(string $s) => StickPartText::fix($s));
@@ -181,6 +188,9 @@ final class ProductDescription
         }
         $html = (string) preg_replace('~<(script|style|iframe|object|embed|form|svg)\b[^>]*>.*?</\1>~isu', '', $html);
 
+        // <dl><dt>Ad</dt><dd>değer</dd></dl> özellik listeleri tabloya (etiketler silinince yazılar bitişmesin)
+        $html = (string) preg_replace_callback('~<dl\b[^>]*>(.*?)</dl>~isu', fn($m) => '<table>'
+            . preg_replace('~<dt\b[^>]*>(.*?)</dt>\s*<dd\b[^>]*>(.*?)</dd>~isu', '<tr><td>$1</td><td>$2</td></tr>', $m[1]) . '</table>', $html);
         // Tablolar → teknik özellik satırları
         if (preg_match_all('~<table\b.*?</table>~isu', $html, $tables)) {
             foreach ($tables[0] as $t) {
@@ -202,19 +212,29 @@ final class ProductDescription
         $html = (string) preg_replace_callback('~<p\b[^>]*>\s*<(strong|b)\b[^>]*>(.*?)</\1>\s*</p>~isu',
             fn($m) => mb_strlen(self::plain($m[2])) <= 70 ? "\n## " . $m[2] . "\n" : $m[0], $html);
         $html = (string) preg_replace('~<br\s*/?>|</p>|</div>|</ul>|</ol>|</blockquote>~iu', "\n", $html);
+        $html = (string) preg_replace('~</?(section|article|header|footer|figure|figcaption|label|dt|dd|dl|address|pre|main|aside|nav|tr)\b[^>]*>~iu', "\n", $html);
         $text = html_entity_decode(strip_tags($html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = str_replace(["\r", "\xc2\xa0"], ["\n", ' '], $text);
         // İçe aktarmadan kalan yazı hâlinde "br" (ör. "Temel Özellikler br Emiş Gücü: …")
-        if (preg_match_all('~(?<![\p{L}\d])br(?![\p{L}\d])~u', $text) >= 2) {
-            $text = (string) preg_replace('~[ \t]*(?<![\p{L}\d])br(?![\p{L}\d])[ \t]*~u', "\n", $text);
+        // Değere yapışmış olanlar da ("30 dakikabr Çalışma Voltajı: 21.6 Vbr"): sonrasında boşluk, satır sonu ya da büyük harf gelir
+        $brLoose = '~[ \t]*(?<![\p{L}\d])br(?![\p{L}\d])[ \t]*~u';
+        $brGlued = '~(?<=[\p{L}\d.)%²³])br(?=[ \t\n]|$|\p{Lu})[ \t]*~u';
+        if (preg_match_all($brLoose, $text) + preg_match_all($brGlued, $text) >= 2) {
+            $text = (string) preg_replace([$brLoose, $brGlued], "\n", $text);
         }
 
         $lines = [];
         foreach (explode("\n", $text) as $l) {
             $l = trim((string) preg_replace('/[ \t]+/u', ' ', $l));
-            if ($l !== '' && $l !== '-' && $l !== '##') {
-                $lines[] = $l;
+            if ($l === '' || $l === '-' || $l === '##') {
+                continue;
             }
+            // Etiketleri silinmiş, bitişik özellik metni ("Teknik ÖzelliklerÜrün TipiDikey SüpürgeMaksimum güç500…")
+            if (!str_starts_with($l, '## ') && ($glued = self::gluedPairs(ltrim($l, '-•* ')))) {
+                array_push($out['table'], ...$glued);
+                continue;
+            }
+            $lines[] = $l;
         }
 
         // Başlıklara göre bloklar
@@ -249,10 +269,12 @@ final class ProductDescription
         if ($title !== '' && self::isPromoLine($title)) {
             return;   // "… için başka parça mı lazım?" ve "Tümünü gör →" satırları: yerine gerçek bağlantı konur
         }
-        if (preg_match('/teknik özellik/u', $t)) {
+        if (preg_match('/teknik (özellik|detay|bilgi)/u', $t)) {
             foreach ($items as $l) {
-                if ($kv = self::kv($l)) {
+                if ($kv = self::specKv($l)) {
                     $out['table'][] = $kv;
+                } elseif (self::kv($l)) {
+                    $out['features'][] = $l;   // "Başlık: uzun tanıtım cümlesi" teknik özellik değildir
                 }
             }
             return;
@@ -298,8 +320,10 @@ final class ProductDescription
                 $out['box'] = array_merge($out['box'], self::splitList($kv['v']));
             } elseif ($kv && preg_match('/^uyumlu (model|cihaz)/u', tr_lower($kv['k']))) {
                 $out['compat'][] = $kv['v'];
-            } elseif ($kv) {
+            } elseif ($kv && self::specKv($l)) {
                 $out['features_kv'][] = $kv;
+            } elseif ($kv) {
+                $out['features'][] = $l;
             } else {
                 $out['intro'][] = $l;
             }
@@ -313,7 +337,7 @@ final class ProductDescription
             $kv = self::kv($l);
             if ($kv && preg_match('/^(kutu|paket|set)\s*içeri/u', tr_lower($kv['k']))) {
                 $out['box'] = array_merge($out['box'], self::splitList($kv['v']));
-            } elseif ($kv) {
+            } elseif ($kv && self::specKv($l)) {
                 $out['features_kv'][] = $kv;
             } elseif (!preg_match('/:\s*$/u', $l)) {
                 $out['features'][] = $l;
@@ -329,16 +353,101 @@ final class ProductDescription
         }
         $k = trim($m[1]);
         $v = trim($m[2]);
-        if ($v === '' || mb_strlen($v) > 200 || preg_match('~^//~', $v) || str_word_count($k) > 7) {
+        if ($v === '' || mb_strlen($v) > 200 || preg_match('~^//~', $v) || str_word_count($k) > 7 || substr_count($k, '(') !== substr_count($k, ')')) {
             return null;
         }
         return ['k' => $k, 'v' => $v];
+    }
+
+    /** Teknik özellik sayılan satır: kısa değer, cümle değil, adında simge yok ("🌟 Torima: Temizliğin geleceği!" sayılmaz). */
+    public static function specKv(string $line): ?array
+    {
+        $kv = self::kv($line);
+        if (!$kv || mb_strlen($kv['v']) > 90 || preg_match('/[.!?](\s|$)/u', $kv['v']) || preg_match('/[^\p{L}\p{N}\s()\/.,%²³°+\-&\']/u', $kv['k'])) {
+            return null;
+        }
+        return $kv;
+    }
+
+    /** Kaynakta "bilgi yok" anlamına gelen değerler: gösterilmez. */
+    public static function emptyValue(string $v): bool
+    {
+        return in_array(trim($v), ['0', '-', '—', '--', 'Belirtilmemiş', 'Yok bilgi'], true);
+    }
+
+    /** Evet/Hayır gibi kısa değerlerden sonra küçük harfle başlayan ad bitişik gelebilir ("Hayırincl. Handstick") */
+    private const SHORT_VALUES = ['Hayır', 'Evet', 'Var', 'Yok'];
+
+    /**
+     * Boşluksuz birleşmiş "Ad + değer" dizisini çiftlere ayırır ("Ürün TipiDikey SüpürgeMaksimum güç500Ses Seviyesi75").
+     * Sınır: iki küçük harf, rakam ya da kapanış parantezinden sonra boşluksuz büyük harf; iki küçük harften sonra boşluksuz rakam.
+     * En az 3 çift çıkmazsa ya da metin düz yazıya benziyorsa hiçbir şey yapılmaz; değer uydurulmaz, birim eklenmez.
+     * @return list<array{k: string, v: string}>
+     */
+    public static function gluedPairs(string $text): array
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
+        if (mb_strlen($text) < 20) {
+            return [];
+        }
+        $head = '';
+        if (preg_match('/^(Teknik Özellikler|Ürün Özellikleri|Özellikler)(?=\p{Lu})/u', $text, $m)) {
+            $head = $m[1];
+            $text = mb_substr($text, mb_strlen($head));
+        }
+        $cuts = preg_split('/(?<=\p{Ll}\p{Ll}|\d|\))(?=\p{Lu})|(?<=\p{Ll}\p{Ll})(?=\d)/u', $text) ?: [];
+        $parts = [];
+        foreach ($cuts as $c) {
+            $c = trim($c);
+            if ($c === '') {
+                continue;
+            }
+            foreach (self::SHORT_VALUES as $sv) {
+                if (str_starts_with($c, $sv) && mb_strlen($c) > mb_strlen($sv) && preg_match('/^\p{Ll}/u', mb_substr($c, mb_strlen($sv), 1))) {
+                    $parts[] = $sv;
+                    $c = mb_substr($c, mb_strlen($sv));
+                    break;
+                }
+            }
+            $parts[] = $c;
+        }
+        // düz yazıda cümle sonları ve boşluklu sözcük geçişleri olur; özellik metninde olmaz
+        if (count($parts) - 1 < ($head !== '' ? 4 : 7) || preg_match_all('/\p{Ll}{3,}[.!?] \p{Lu}/u', $text) >= 2) {
+            return [];
+        }
+        $pairs = [];
+        for ($i = 0; $i + 1 < count($parts); $i += 2) {
+            $k = trim($parts[$i], " :");
+            $v = trim($parts[$i + 1], " :");
+            if ($k === '' || $v === '' || mb_strlen($k) > 60 || !preg_match('/^\p{L}/u', $k)) {
+                return [];   // düzen bozuk: metne dokunma
+            }
+            $pairs[] = ['k' => $k, 'v' => $v];
+        }
+        return count($pairs) >= 3 ? $pairs : [];
+    }
+
+    /** Güvenli yazım düzeltmeleri: fazla boşluk, noktalamadan önceki boşluk, noktalamadan sonra eksik boşluk, ".;" gibi çift işaret. Sözcüklere dokunmaz. */
+    public static function tidy(string $t): string
+    {
+        $t = (string) preg_replace('/[ \t]{2,}/u', ' ', $t);
+        $t = (string) preg_replace('/([.!?])[;,]+(?=\s|$)/u', '$1', $t);            // "sağlar.;" → "sağlar."
+        $t = (string) preg_replace('/ +([,;:!?])/u', '$1', $t);
+        $t = (string) preg_replace('/(?<=\p{Ll}\p{Ll}) +\.(?=\s|$)/u', '.', $t);
+        $t = (string) preg_replace('/(?<=\p{Ll}\p{Ll}) +\.(?=\p{Lu}\p{Ll})/u', '. ', $t);   // "temizleyin .Güçlü" → "temizleyin. Güçlü"
+        $t = (string) preg_replace('/(?<=\p{L})([,;])(?=\p{L})/u', '$1 ', $t);      // "tasarımı,Elde" → "tasarımı, Elde"
+        $t = (string) preg_replace('/(?<=\p{Ll}\p{Ll}[.!?])(?=\p{Lu})/u', ' ', $t);   // "kalite.Bu" → "kalite. Bu" (3.0, www.x.com dokunulmaz)
+        return trim($t);
     }
 
     private static function looksLikeHeading(string $l): bool
     {
         $low = tr_lower(rtrim($l, ': '));
         if (preg_match('/^(temel özellikler|özellikler|öne çıkan özellikler|teknik özellikler|kutu içeriği|paket içeriği|set içeriği|uyumlu modeller|nasıl takılır|kullanım)$/u', $low)) {
+            return true;
+        }
+        // "Teknik Detaylar (Model: FW-1000)"
+        if (mb_strlen($l) <= 60 && preg_match('/^teknik (özellikler|detaylar|bilgiler)\b/u', $low)) {
             return true;
         }
         // Kısa soru satırı: "Ne Zaman Değiştirilir?", "Setteki Parçalar Ne İşe Yarar?"
@@ -349,6 +458,40 @@ final class ProductDescription
     {
         $low = tr_lower($l);
         return str_contains($l, '→') || (bool) preg_match('/başka parça mı lazım|parçalarını gör|tümünü gör|tüm .* gör$/u', $low);
+    }
+
+    /**
+     * Yönetim için: açıklaması bitişik yazılmış özellik metni ya da değerlere yapışmış "br" olan (sayfada düzeltilen) ürünler.
+     * Kayıtlı açıklamalar değişmez; bu yalnızca sayım ve örnek.
+     * @param iterable<array{id: mixed, name: mixed, description: mixed}> $rows
+     * @return array{total: int, glued: int, br: int, samples: list<array{id: int, name: string, before: string, after: string}>}
+     */
+    public static function report(iterable $rows, int $limit = 10): array
+    {
+        $total = $glued = $br = 0;
+        $samples = [];
+        foreach ($rows as $r) {
+            $total++;
+            $text = (string) $r['description'];
+            $plain = html_entity_decode(strip_tags((string) preg_replace('~<[^>]+>~', "\n", $text)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $pairs = [];
+            if (preg_match('/\p{Ll}\p{Ll}\p{Lu}/u', $plain)) {
+                foreach (preg_split('/\n+/u', $plain) ?: [] as $line) {
+                    array_push($pairs, ...self::gluedPairs($line));
+                }
+            }
+            $hasBr = preg_match_all('~(?<=[\p{L}\d.)%²³])br(?=[ \t\n]|$|\p{Lu})~u', $plain) >= 2;
+            if (!$pairs && !$hasBr) {
+                continue;
+            }
+            $pairs ? $glued++ : $br++;
+            if (count($samples) < $limit) {
+                $after = $pairs ?: self::parse($text)['table'];
+                $samples[] = ['id' => (int) $r['id'], 'name' => (string) $r['name'], 'before' => mb_strimwidth(trim((string) preg_replace('/\s+/u', ' ', strip_tags($text))), 0, 160, '…'),
+                    'after' => mb_strimwidth(implode('; ', array_map(fn($x) => $x['k'] . ': ' . $x['v'], array_slice($after, 0, 6))), 0, 200, '…')];
+            }
+        }
+        return ['total' => $total, 'glued' => $glued, 'br' => $br, 'samples' => $samples];
     }
 
     /* ------------------------------------------------------------------ bölümler */
@@ -471,7 +614,7 @@ final class ProductDescription
             $k = trim((string) ($s['k'] ?? ''));
             $v = trim((string) ($s['v'] ?? ''));
             $key = tr_lower($k);
-            if ($k === '' || $v === '' || $v === '-' || isset($seen[$key])) {
+            if ($k === '' || $v === '' || self::emptyValue($v) || isset($seen[$key])) {
                 continue;
             }
             $seen[$key] = true;

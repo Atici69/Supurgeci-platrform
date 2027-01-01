@@ -7,7 +7,28 @@ $tl = fn($v) => money((float) $v);
     <a class="btn <?= $tab === 'fiyat' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=fiyat')) ?>">Süpürge fiyatları</a>
     <a class="btn <?= $tab === 'piyasa' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=piyasa')) ?>">Piyasa fiyatı + kâr</a>
     <a class="btn <?= $tab === 'duzen' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=duzen')) ?>">Kategori düzeni</a>
+    <a class="btn <?= $tab === 'aciklama' ? 'btn-primary' : '' ?>" href="<?= e(url('/yonetim/urun-kontrol?sekme=aciklama')) ?>">Açıklamalar</a>
 </div>
+
+<?php if ($tab === 'aciklama'): /** @var array $report @var bool $templateOn */ ?>
+<section class="card">
+    <div class="card-head"><h2>Bitişik yazılmış açıklamalar</h2><span class="muted"><?= number_format($report['total'], 0, ',', '.') ?> açıklama tarandı</span></div>
+    <p>Bitişik yazılmış özellik metni (ör. "Ürün TipiDikey SüpürgeMaksimum güç500") <strong><?= number_format($report['glued'], 0, ',', '.') ?></strong> üründe,
+        değerlere yapışmış "br" (ör. "30 dakikabr") <strong><?= number_format($report['br'], 0, ',', '.') ?></strong> üründe ayrıldı.</p>
+    <p class="muted">Ürün sayfasında bu metinler "ad: değer" olarak Teknik özellikler tablosuna, kutu içeriği kendi bölümüne gider. Birim eklenmez, "0" ya da "-" yazan
+        değerler gösterilmez, fazla boşluk ve noktalama çevresindeki boşluklar düzeltilir; sözcüklerin yazılışı değiştirilmez. Kayıtlı açıklamalar değişmez.
+        Yeni eklenen ya da düzenlenen açıklamalarda özellik listeleri kayıtta da tabloya dönüşür.</p>
+    <?php if (!$templateOn): ?><p><strong>Ürün açıklaması şablonu kapalı</strong> (Ayarlar › Vitrin). Düzeltmeler şablon açıkken görünür.</p><?php endif; ?>
+    <?php if ($report['samples']): ?>
+    <table class="table">
+        <thead><tr><th>Ürün</th><th>Önce (kayıtlı metin)</th><th>Sayfada</th></tr></thead>
+        <tbody><?php foreach ($report['samples'] as $s): ?>
+            <tr><td><a href="<?= e(url('/yonetim/urunler/' . $s['id'])) ?>"><?= e($s['name']) ?></a></td><td class="small"><?= e($s['before']) ?></td><td class="small"><?= e($s['after']) ?></td></tr>
+        <?php endforeach; ?></tbody>
+    </table>
+    <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <?php if ($tab === 'duzen'): /** @var array $plan @var bool $applied @var array $roots */ ?>
 <section class="card">
@@ -99,7 +120,7 @@ $tl = fn($v) => money((float) $v);
     <?php endif; ?>
 </section>
 
-<?php else: /** @var array $report */ $rep = $report; ?>
+<?php elseif ($tab === 'fiyat'): /** @var array $report */ $rep = $report; ?>
 <section class="card">
     <div class="card-head"><h2>Aynı ürünün pahalı kopyaları</h2><span class="muted"><?= count($rep['duplicates']) ?> ürün grubu · <?= (int) $rep['checked'] ?> süpürge tarandı</span></div>
     <p class="muted">Aynı barkod ya da aynı marka ve model koduyla birden fazla kez eklenmiş ürünler. En ucuzu (en uygun kaynak fiyatı + kâr) satışta kalır,

@@ -44,7 +44,7 @@ $kvLine = function (string $line): string {
                 case 'service': ?>
                     <div class="pdx-service">
                         <?php foreach ($s['items'] as $c): ?>
-                            <div><span class="ti"><?= ic($c['icon'], 20) ?></span><span><strong><?= e($c['title']) ?></strong><?= e($c['text']) ?><?php if (!empty($c['url'])): ?> <a href="<?= e($c['url']) ?>">İade ve değişim koşulları</a><?php endif; ?></span></div>
+                            <div><span class="ti"><?= ic($c['icon'], 20) ?></span><span><strong><?= e($c['title']) ?></strong> <?= e($c['text']) ?><?php if (!empty($c['url'])): ?> <a href="<?= e($c['url']) ?>">İade ve değişim koşulları</a><?php endif; ?></span></div>
                         <?php endforeach; ?>
                     </div>
                     <?php break;

@@ -13,7 +13,7 @@ final class CheckController extends AdminController
 {
     public function index(Request $r): Response
     {
-        $tab = in_array($r->str('sekme'), ['fiyat', 'piyasa', 'duzen'], true) ? $r->str('sekme') : 'kategori';
+        $tab = in_array($r->str('sekme'), ['fiyat', 'piyasa', 'duzen', 'aciklama'], true) ? $r->str('sekme') : 'kategori';
         $data = ['tab' => $tab];
         if ($tab === 'kategori') {
             $audit = new CategoryAudit($this->app);
@@ -27,6 +27,9 @@ final class CheckController extends AdminController
         } elseif ($tab === 'duzen') {
             $layout = new CategoryLayout($this->app);
             $data += ['plan' => $layout->plan(), 'applied' => $layout->applied(), 'roots' => CategoryLayout::ROOTS];
+        } elseif ($tab === 'aciklama') {
+            $rows = $this->app->db()->all("SELECT id, name, description FROM products WHERE description <> '' ORDER BY id");
+            $data += ['report' => ProductDescription::report($rows), 'templateOn' => setting('store.description_template', '1') !== '0'];
         } elseif ($tab === 'piyasa') {
             $mp = new MarketPrice($this->app);
             $data += ['devices' => $mp->devices(), 'listText' => $mp->listText(), 'lastBackup' => $mp->lastBackup(), 'types' => CategoryAudit::TYPES,
